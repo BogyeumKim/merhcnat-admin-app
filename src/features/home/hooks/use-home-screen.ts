@@ -44,8 +44,6 @@ export function useHomeScreen() {
     openTransactions: () => navigateOnce(() => router.navigate('/transactions')),
     // 가맹점 정보는 웹 전체메뉴로 옮겨 갈 예정이다(웹 경로가 정해지기 전까지 임시 화면).
     openStores: () => openMenuItem('stores'),
-    // 설정 진입점: 웹 전체메뉴의 "설정"(`nav.openNative`)이 웹에 반영되기 전까지의 임시 경로(`docs/pending-decisions.md`).
-    openSettings: () => openMenuItem('settings'),
     openNotices: () => openMenuItem('notices'),
     openFailedTransactions: () => openMenuItem('failedTransactions'),
   };

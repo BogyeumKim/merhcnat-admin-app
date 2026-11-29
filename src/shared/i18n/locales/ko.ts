@@ -277,7 +277,6 @@ export const ko: typeof en = {
     benefitTitle: "이번 달 무이자 혜택",
     benefitHint: "카드사별 무이자 할부 혜택을 확인하세요",
     notifications: '알림',
-    settings: '설정',
     benefitTag: '혜택',
     noticeTag: '공지',
     failedToday: '오늘 결제 실패',

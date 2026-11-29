@@ -32,10 +32,7 @@ export default function HomeScreen() {
       header={
         <AppHeader
           title={summary?.storeName}
-          actions={[
-            { icon: icons.notifications, label: t('home.notifications'), testID: 'home-notifications', onPress: home.openNotices },
-            { icon: icons.settings, label: t('home.settings'), testID: 'home-settings', onPress: home.openSettings },
-          ]}
+          actions={[{ icon: icons.notifications, label: t('home.notifications'), testID: 'home-notifications', onPress: home.openNotices }]}
         />
       }>
       {summary ? (
