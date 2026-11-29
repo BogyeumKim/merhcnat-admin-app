@@ -32,7 +32,7 @@ otp/verify ───────────────────────
 ## 요청 / 응답
 
 1. `POST /api/auth/login` `{ userId, password, device }`
-   - `device`: `{ deviceId(≤64), platform: "IOS"|"ANDROID", osVersion?, deviceModel?, appVersion? }` (`features/auth/model/device-info.ts`)
+   - `device`: `{ deviceId(≤64), platform: "IOS"|"ANDROID", osVersion?, deviceModel?, appVersion? }`, deviceSecret?, integrity? }` (`features/auth/model/device-info.ts`, `integrity`는 아래 "기기 무결성")
    - **200 `step: SUCCESS`** = 로그인 완료 (등록 기기 + loginType 1). `{ step, userId, accessToken, loginType, userType, deviceState: "MATCH", passwordChangeRequired, passwordChangeSkippable, passwordChangedAt, deviceSecret? }`. 변경 요구 플래그 두 개는 **항상 `false`**다(서버 main c93ea55 확정, "나중에 바꾸기" 기능 없음). 앱은 검증하지 않고 통과시키며 분기에 쓰지 않는다. 비밀번호를 바꿔야 하는 계정은 `SUCCESS`가 아니라 아래 `PASSWORD_CHANGE_REQUIRED`로만 온다
    - **200 `step: MFA_REQUIRED`** = 비밀번호 통과, 추가 인증 필요 (**로그인이 아님**). `{ step, message, userId, loginType, userType, deviceState: "NONE"|"MATCH"|"CHANGED", channels, lastUsedChannel?, challengeToken, registeredUserIdMasked?, deviceRegisteredToOtherAccount? }`.
    - **200 `step: PASSWORD_CHANGE_REQUIRED`** = 임시비밀번호·90일 만료. `{ step, message, userId, challengeToken, reason }`(아래 "보안 변경"). `challengeToken`은 5분이며, `otp/send`가 성공할 때마다 "새 OTP 만료 + 60초"까지 연장된다(로그인 후 최대 15분, 서버 DB가 관리, 토큰 값은 그대로). 상한을 넘기면 401 `CHALLENGE_EXPIRED` → 처음부터 로그인. 비밀번호 변경 토큰은 5분 고정.
@@ -58,6 +58,7 @@ otp/verify ───────────────────────
 | 400 `UNSUPPORTED_LOGIN_TYPE` | 인라인 |
 | 400 `LOGIN_NOT_ALLOWED` ("로그인 권한이 없습니다.", 비밀번호는 맞지만 계정 상태가 "사용 중"이 아님, 2026-11-23 추가) | 인라인 |
 | 400 `DEVICE_REQUIRED` / `DEVICE_INVALID` | 토스트 (앱 버그 성격) |
+| 400 `DEVICE_INSECURE` (ENFORCE 모드에서만, 아이디·비밀번호보다 먼저 검사) | 보안 위험 기기 화면 `/insecure-device` (비밀번호 실패로 세지 않음, 아래 "기기 무결성") |
 | 401 `OTP_INVALID` + `data.remainingAttempts` | 코드 필드 아래 "N번 더 틀리면 다시 로그인" |
 | 401 `OTP_EXPIRED` | 인라인 + 다시 받기 즉시 활성화 |
 | 401 `CHALLENGE_EXPIRED` | 토스트 + 로그인 화면으로 (토큰 만료: 처음부터) |
@@ -148,3 +149,25 @@ envelope가 없는 응답(프록시·CDN·WAF HTML 등)은 503만 `MAINTENANCE`�
 - 같은 503이라도 `code`로 구분한다: `MAINTENANCE`는 점검 화면, `SESSION_STORE_UNAVAILABLE`은 토스트·재시도(위 단일 세션 표). envelope가 없는 503(프록시 HTML 등)은 점검으로 본다. 403은 envelope `code`가 `UPDATE_REQUIRED`일 때만 필수 업데이트이고, envelope 없는 403(WAF 등)은 `UNKNOWN`이다.
 - 로그인 전(login/otp 등 인증 mutation, `useErrorPresenter`)과 로그인 후(쿼리 최종 실패, `QueryCache.onError`) 모두 같은 화면으로 보낸다(`shared/api/blocking-error-route.ts`). 점검과 4xx는 자동 재시도하지 않는다.
 - 상태만 확인하는 API(점검/버전)는 두지 않는다: 화면을 벗어날 때는 다음 요청이 다시 판단한다. [로그인 화면으로]는 종료 시각과 무관하게 항상 로그인 화면으로 간다(기기 시각은 믿을 수 없다). 점검이 계속되면 다음 요청이 503 `MAINTENANCE`로 다시 점검 화면을 띄운다.
+
+## 기기 무결성 (2026-11-29, 1단계: 구조만, 서버 AUDIT 모드)
+
+**API**
+- `POST /api/auth/integrity/nonce` (Bearer 없음, 일반 `X-App-*` 헤더) `{ deviceId }` → 200 `{ nonce, expiresInSeconds: 300 }`. `nonce`는 43자 base64url, **1회용이고 이 기기에 묶인다**. `deviceId`는 로그인 `device.deviceId`와 같아야 한다. 빈 `deviceId`는 400 `BAD_REQUEST`(`data.fieldErrors`). 앱: `features/auth/api/integrity-api.ts` `requestIntegrityNonce`(zod 검증, 형식 base64url·64자 이하).
+- 로그인 `device.integrity` = `{ token, nonce, keyId? }`(선택, `keyId`는 iOS App Attest용). 보내면 `token`·`nonce`는 필수(없으면 400). 길이 상한: `token` 16384, `nonce` 64, `keyId` 256. 재사용한 nonce나 다른 기기의 nonce는 실패(FAILED)로 기록된다.
+- 400 `DEVICE_INSECURE`: ENFORCE 모드에서만, 아이디·비밀번호 검사 전에 온다. 지금(AUDIT)은 결과를 기록만 한다.
+
+**앱 동작 (`features/auth/model/device-integrity.ts`)**
+- provider 인터페이스 `getIntegrity(nonce) => Promise<{ token, keyId? } | null>`. **1단계는 두 플랫폼 모두 provider가 없다**(네이티브 증명 미구현).
+- **provider가 없으면 nonce도 요청하지 않는다**: 쓰지 않을 nonce 때문에 매 로그인에 왕복 하나(최대 타임아웃만큼 지연)를 더하지 않기 위해서다. nonce API 함수와 스키마는 구현돼 있어 2단계는 provider만 넣으면 된다.
+- provider가 있으면 로그인 시도마다(재시도 포함) `getDeviceInfo()`가 새 nonce를 받아 provider에 넘기고, 결과를 `device.integrity`로 붙인다.
+- **최선 노력**: nonce 요청 실패, provider 예외·`null`, 5초 예산 초과, 길이 상한 초과면 `integrity`를 통째로 생략하고 로그인을 진행한다. 오류를 화면에 보여주지 않는다. ENFORCE가 켜진 뒤 생략·실패를 어떻게 처리할지는 서버가 정한다.
+- 개발 mock(`EXPO_PUBLIC_API_MOCK=1`)에서는 수집하지 않는다(mock `insecure` 시나리오로 차단 화면 확인).
+- `DEVICE_INSECURE`는 기존 경로 그대로: `presentationOf` → `insecure` → `routeBlockingError`가 메모리 표시 값(`holdBlockingPayload`, 데이터 없음)을 채우고 `/insecure-device`를 띄운다. `useErrorPresenter`가 차단 오류로 처리해 `onInline`을 부르지 않으므로 비밀번호 칸을 지우지 않고 비밀번호 실패로 세지 않는다.
+- token·nonce는 로그에 남기지 않는다.
+
+**2단계 (아직 아님)**
+- Android: Play Integrity **standard request**, nonce를 `requestHash`로 사용. Google Cloud **프로젝트 번호**가 필요하다(Play Console에서 앱과 연결).
+- iOS: App Attest. 키 등록용 `POST /api/auth/integrity/attest`(서버 신규) 후 로그인에는 `keyId` + assertion을 `token`으로 보낸다. Apple Developer에서 **App Attest capability**와 entitlement(`com.apple.developer.devicecheck.appattest-environment`, config plugin으로 설정)가 필요하다.
+- 에뮬레이터·시뮬레이터는 실패하거나 지원되지 않는다: 개발 서버는 AUDIT로 유지한다.
+

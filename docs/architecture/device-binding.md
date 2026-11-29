@@ -92,6 +92,18 @@
 - 푸시 토큰은 식별자이므로 로그/커밋/문서에 남기지 않는다.
 - **지금 앱에는 푸시를 쓰는 기능이 정해져 있지 않다.** 무엇을 알릴지(거래 알림 등)가 정해질 때 구현한다. `user_device.push_token`은 비워 둬도 된다.
 
+## 기기 무결성 (2026-11-29)
+
+계약·오류 처리 상세: `docs/backend-contract/app-migration-server-login.md` "기기 무결성".
+
+| 단계 | 서버 | 앱 |
+| --- | --- | --- |
+| 1단계 (지금) | AUDIT: `device.integrity`를 기록만 함. nonce API 제공 | 구조만: `model/device-integrity.ts`(provider 인터페이스, provider 없음), `api/integrity-api.ts`(nonce 요청). provider가 없어 nonce도 요청하지 않고 `integrity`를 보내지 않는다 |
+| 2단계 | Play Integrity·App Attest 검증, iOS 키 등록 `POST /api/auth/integrity/attest`. 운영은 ENFORCE로 전환 가능(개발은 AUDIT 유지) | 플랫폼 provider만 추가(로그인 흐름 변경 없음): Android Play Integrity standard request(`requestHash` = nonce), iOS App Attest(`keyId` + assertion) |
+
+- 로그인 시도마다 새 nonce(1회용, 이 `deviceId`에 묶임). 실패·시간 초과·길이 초과는 필드 생략(최선 노력)이며 로그인을 막지 않는다. 막을지는 서버가 `DEVICE_INSECURE`로 정한다 → 보안 위험 기기 화면.
+- 2단계에 필요한 것: **Google Cloud 프로젝트 번호**(Play Integrity standard request, Play Console 연결), **Apple App Attest capability + entitlement**(`appattest-environment`, config plugin). 둘 다 네이티브 모듈이라 prebuild 재빌드가 필요하고, 에뮬레이터·시뮬레이터에서는 동작하지 않는다.
+
 ## 이번에 하지 않는 것
 
-하드웨어 키 기반 바인딩, 챌린지 서명, 앱 무결성 증명(Play Integrity / App Attest), 루팅 탐지.
+하드웨어 키 기반 바인딩, 챌린지 서명, 루팅 탐지, 앱 무결성 증명의 네이티브 구현(Play Integrity / App Attest, 위 2단계).

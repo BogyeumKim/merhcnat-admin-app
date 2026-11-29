@@ -3,6 +3,7 @@ import * as Crypto from 'expo-crypto';
 import * as Device from 'expo-device';
 import * as SecureStore from 'expo-secure-store';
 
+import { collectDeviceIntegrity, type DeviceIntegrity } from './device-integrity';
 import { loadDeviceSecret } from './device-secret';
 import { DEVICE_SECURE_KEYS, ensureFreshInstallHandled } from './fresh-install';
 
@@ -15,6 +16,8 @@ export type DeviceInfo = {
   appVersion?: string;
   /** 서버가 등록 때 준 기기 비밀키(`device-secret`). 없으면 보내지 않으며 서버가 OTP 단계로 보낸다. */
   deviceSecret?: string;
+  /** 앱 무결성 증명(`device-integrity`). 얻지 못하면 보내지 않는다(최선 노력). */
+  integrity?: DeviceIntegrity;
 };
 
 let deviceIdPromise: Promise<string> | null = null;
@@ -46,16 +49,22 @@ function getDeviceId() {
   return deviceIdPromise;
 }
 
-/** 로그인 요청과 함께 보내는 기기 신호. 다른 곳에 로깅하거나 저장하지 않는다. */
+/**
+ * 로그인 요청과 함께 보내는 기기 신호. 다른 곳에 로깅하거나 저장하지 않는다.
+ * 로그인 시도마다 부른다: 무결성 nonce는 1회용이라 재시도에도 새로 받아야 한다.
+ */
 export async function getDeviceInfo(): Promise<DeviceInfo> {
   const isAndroid = process.env.EXPO_OS === 'android';
+  const deviceId = await getDeviceId();
+  const integrity = await collectDeviceIntegrity(deviceId);
 
   return {
-    deviceId: await getDeviceId(),
+    deviceId,
     platform: isAndroid ? 'ANDROID' : 'IOS',
     osVersion: Device.osVersion ?? undefined,
     deviceModel: Device.modelName ?? undefined,
     appVersion: Application.nativeApplicationVersion ?? undefined,
     deviceSecret: await loadDeviceSecret(),
+    ...(integrity ? { integrity } : {}),
   };
 }
