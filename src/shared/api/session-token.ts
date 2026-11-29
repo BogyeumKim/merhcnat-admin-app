@@ -11,21 +11,40 @@ import type { ErrorCode } from './errors';
  * 끝났으면 자신의 응답(새 토큰, 401)을 무시한다. 그래서 늦게 온 응답이 로그아웃된 세션을 되살리거나
  * 다음 세션을 로그아웃시키지 못한다.
  */
-type TokenState = { accessToken: string | null; generation: number };
+type TokenState = {
+  accessToken: string | null;
+  generation: number;
+  /**
+   * 토큰이 바뀔 때마다(로그인 완료, 비밀번호 변경 교체, 로그아웃) 1씩 오른다. WebView 브리지의 `gen`이다:
+   * 웹은 더 낮은 `gen`의 토큰을 무시하고, 앱은 현재 값과 같은 `gen`의 `auth.unauthorized`만 처리한다(교체 전 토큰의 401 무시).
+   */
+  revision: number;
+};
 
-const tokenStore = createStore<TokenState>()(() => ({ accessToken: null, generation: 0 }));
+const tokenStore = createStore<TokenState>()(() => ({ accessToken: null, generation: 0, revision: 0 }));
 
 let unauthorizedHandler: ((code: ErrorCode) => void) | null = null;
 
 export const getAccessToken = () => tokenStore.getState().accessToken;
 export const getSessionGeneration = () => tokenStore.getState().generation;
+export const getTokenRevision = () => tokenStore.getState().revision;
 
 export const setAccessToken = (token: string | null) => {
   tokenStore.setState((state) => ({
     accessToken: token,
     generation: token === null ? state.generation + 1 : state.generation,
+    revision: state.revision + 1,
   }));
 };
+
+/**
+ * 토큰 변경 구독(WebView 브리지가 교체된 토큰·로그아웃을 웹에 알리는 용도). 같은 토큰으로 다시 설정해도 `revision`이 바뀌므로 호출된다.
+ * 리스너에 토큰을 넘기지만 로그에 남기지 않는다.
+ */
+export const subscribeAccessToken = (listener: (token: string | null, revision: number) => void) =>
+  tokenStore.subscribe((state, previous) => {
+    if (state.revision !== previous.revision) listener(state.accessToken, state.revision);
+  });
 
 /** auth feature가 등록: 토큰을 실은 요청이 401로 돌아왔을 때 응답 `code`(종료 이유)와 함께 호출된다. */
 export const setUnauthorizedHandler = (handler: ((code: ErrorCode) => void) | null) => {

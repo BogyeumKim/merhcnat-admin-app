@@ -5,6 +5,13 @@ const schema = z.object({
   apiBaseUrl: __DEV__
     ? z.url()
     : z.url({ protocol: /^https$/, error: 'EXPO_PUBLIC_API_BASE_URL must use https:// in release builds' }),
+  /**
+   * WebView로 여는 웹(거래·정산·전체메뉴 SPA)의 기준 주소. 출처(origin)만 허용 목록이 되므로 경로 없이 적는다.
+   * 릴리스 빌드는 https만 허용한다(토큰을 넘기는 출처라 평문 HTTP 금지).
+   */
+  webBaseUrl: __DEV__
+    ? z.url()
+    : z.url({ protocol: /^https$/, error: 'EXPO_PUBLIC_WEB_BASE_URL must use https:// in release builds' }),
   /** 개발 전용: 네트워크 대신 앱 내 mock에서 인증 응답을 제공한다. 릴리스 빌드에서는 무시된다. */
   apiMock: z.boolean(),
   /** 개발 전용: 로그인 안내 팝업을 fixture에서 제공한다. 릴리스 빌드에서는 무시된다. */
@@ -22,6 +29,7 @@ const schema = z.object({
  */
 const parsed = schema.parse({
   apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
+  webBaseUrl: process.env.EXPO_PUBLIC_WEB_BASE_URL,
   apiMock: process.env.EXPO_PUBLIC_API_MOCK === '1',
   noticeMock: process.env.EXPO_PUBLIC_NOTICE_MOCK === '1',
   forceInsecureDevice: __DEV__ && process.env.EXPO_PUBLIC_FORCE_INSECURE === '1',
@@ -31,7 +39,7 @@ const parsed = schema.parse({
 /**
  * 개발 전용: Android 에뮬레이터에서 `localhost`는 에뮬레이터 자신이며 호스트 머신은 `10.0.2.2`다.
  * iOS 시뮬레이터는 호스트 네트워크를 공유하므로 `localhost`가 동작한다. 실제 기기는 PC의 LAN IP를
- * `EXPO_PUBLIC_API_BASE_URL`에 적어야 한다(`localhost`가 아니므로 그대로 둔다).
+ * `EXPO_PUBLIC_API_BASE_URL`/`EXPO_PUBLIC_WEB_BASE_URL`에 적어야 한다(`localhost`가 아니므로 그대로 둔다).
  */
 function resolveBaseUrl(url: string): string {
   if (!__DEV__ || process.env.EXPO_OS !== 'android') return url;
@@ -41,4 +49,4 @@ function resolveBaseUrl(url: string): string {
   return target.toString().replace(/\/$/, '');
 }
 
-export const env = { ...parsed, apiBaseUrl: resolveBaseUrl(parsed.apiBaseUrl) };
+export const env = { ...parsed, apiBaseUrl: resolveBaseUrl(parsed.apiBaseUrl), webBaseUrl: resolveBaseUrl(parsed.webBaseUrl) };

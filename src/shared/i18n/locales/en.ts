@@ -25,8 +25,14 @@ export const en = {
   tabs: {
     home: 'Home',
     transactions: 'Transactions',
-    stores: 'Stores',
+    settlement: 'Settlement',
     menu: 'Menu',
+  },
+  /** WebView 탭(거래·정산·전체메뉴)의 네이티브 로딩·오류 화면. */
+  web: {
+    loading: 'Loading the screen',
+    loadFailedTitle: "Couldn't load this screen",
+    loadFailedMessage: 'Check your internet connection and try again.',
   },
   validation: {
     USER_ID_REQUIRED: 'Enter your ID.',
@@ -268,6 +274,7 @@ export const en = {
     benefitTitle: "This month's interest-free offers",
     benefitHint: "See the installment offers by card company",
     notifications: 'Notifications',
+    settings: 'Settings',
     benefitTag: 'Perk',
     noticeTag: 'Notice',
     failedToday: 'Failed payments today',
@@ -304,13 +311,6 @@ export const en = {
       message: "You'll need to sign in again to continue.",
     },
     preparing: 'This screen is coming soon.',
-    categories: {
-      payment: 'Payments',
-      lookup: 'Lookup',
-      settlement: 'Settlement',
-      support: 'Support',
-      account: 'Account',
-    },
     items: {
       manualPay: { title: 'Manual payment' },
       smsPay: { title: 'SMS payment' },
@@ -347,9 +347,5 @@ export const en = {
     hideToday: "Don't show today",
     confirm: 'Got it',
     position: '{{index}} / {{count}}',
-  },
-  stores: {
-    detailHint: 'Details and status of your store.',
-    listHint: 'The stores below your account.',
   },
 };

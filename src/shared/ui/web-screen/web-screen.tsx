@@ -1,0 +1,155 @@
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { Linking, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
+
+import { useScreenTopInset } from '@/shared/lib/use-screen-top-inset';
+import { useNativeColors, useWindowLayout } from '@/shared/theme';
+
+import { parseWebMessage, serializeAppMessage, type AppMessage, type WebMessage } from './bridge-messages';
+import { isWebOrigin, originOf, WEB_ORIGIN, webUrl } from './web-origin';
+import { WebScreenStatus } from './web-screen-status';
+
+/** 문서는 받았는데 웹이 첫 화면(`nav.state`)을 알리지 않으면 실패로 본다. 토큰 왕복과 lazy chunk를 받기에 충분한 시간. */
+const READY_TIMEOUT_MS = 15_000;
+
+/** WebView 내장 허용 목록(밖의 주소는 WebView가 외부 앱·브라우저로 넘긴다). 기본값 `http://*`/`https://*`를 쓰지 않는다. */
+const WHITELIST = [WEB_ORIGIN];
+
+export type WebScreenController = {
+  /** 앱 → 웹 메시지. 문서가 웹 출처일 때만 보낸다(다른 문서가 열려 있으면 토큰이 새지 않게). 보냈으면 `true`. */
+  post: (message: AppMessage) => boolean;
+};
+
+type WebScreenProps = {
+  /** 웹 출처 기준 경로(`/transactions`). */
+  path: `/${string}`;
+  /**
+   * 첫 화면 전에 웹이 읽을 표시 값(`theme`, `lang`). 마운트와 재시도 때만 주소에 붙인다: 값이 바뀌어도 문서를 다시 불러오지 않고
+   * 변경은 브리지 `prefs`로 보낸다. 토큰·개인정보는 절대 넣지 않는다(주소는 기록·로그에 남는다).
+   */
+  initialQuery?: Readonly<Record<string, string>>;
+  /** 웹 출처에서 온, 계약 스키마를 통과한 메시지만 넘어온다. */
+  onMessage: (message: WebMessage) => void;
+  /** 문서를 처음부터 다시 불러오기 시작했다(재시도, 프로세스 종료 후 복구). 웹 상태(경로·뒤로가기)를 잊어야 한다. */
+  onReload?: () => void;
+  ref?: Ref<WebScreenController>;
+};
+
+type Phase = 'loading' | 'ready' | 'error';
+
+/**
+ * 모든 웹 화면이 거치는 단 하나의 `react-native-webview` 호스트(`.claude/rules/webview.md`).
+ * - 허용 출처는 `EXPO_PUBLIC_WEB_BASE_URL`의 출처 하나: `originWhitelist`(밖이면 WebView가 외부 앱·브라우저로 연다) + `onShouldStartLoadWithRequest`(정확히 같은 출처만).
+ * - 로딩: 웹이 첫 `nav.state`를 보낼 때까지 네이티브 스피너가 웹 위를 덮는다(흰 화면·반쯤 그려진 화면을 보이지 않음). 배경은 웹과 같은 `canvas`.
+ * - 오류: 연결 실패(`onError`), 문서 HTTP 오류(`onHttpError`), 시간 초과는 네이티브 오류 + 다시 시도(`key`로 다시 마운트).
+ *   웹 프로세스 종료(iOS `onContentProcessDidTerminate`, Android `onRenderProcessGone`)는 빈 화면이 되므로 바로 다시 마운트한다.
+ * - 웹 안의 인셋: 위쪽 상태 표시줄·좌우는 여기서 패딩으로 처리한다(웹의 `env(safe-area-inset-*)`는 0이 된다). 아래 탭 바는 탭 레이아웃 흐름 안에 있다.
+ * - 글꼴: Android는 시스템 글꼴 배율을 `textZoom`으로 적용한다. iOS는 WKWebView가 Dynamic Type을 따르지 않아 브리지 `prefs.fontScale`로 보낸다.
+ * 토큰은 URL·쿠키·`injectedJavaScript`로 넣지 않는다. 브리지(`post`)로만 보내며, 보내는 쪽(`features/web-tabs`)이 시점을 정한다.
+ */
+export function WebScreen({ path, initialQuery, onMessage, onReload, ref }: WebScreenProps) {
+  const webViewRef = useRef<WebView<object>>(null);
+  /** 지금 WebView에 열린 문서 주소. 메시지·토큰은 이 주소가 웹 출처일 때만 주고받는다. */
+  const currentUrlRef = useRef<string | undefined>(undefined);
+  const [attempt, setAttempt] = useState(0);
+  // 주소는 마운트(와 재시도) 때 한 번 정한다. `initialQuery`가 바뀔 때마다 `source`가 바뀌면 WebView가 문서를 다시 불러온다.
+  const [uri, setUri] = useState(() => webUrl(path, initialQuery));
+  const [phase, setPhase] = useState<Phase>('loading');
+  const [loadedAt, setLoadedAt] = useState<number | null>(null);
+  const colors = useNativeColors();
+  const insets = useSafeAreaInsets();
+  const topInset = useScreenTopInset();
+  const { fontScale } = useWindowLayout();
+
+  useImperativeHandle(ref, () => ({
+    post: (message) => {
+      const webView = webViewRef.current;
+      if (!webView || !isWebOrigin(currentUrlRef.current)) return false;
+      webView.postMessage(serializeAppMessage(message));
+      return true;
+    },
+  }));
+
+  function fail(reason: string) {
+    // 개발 로그만(주소·토큰 없음). warn은 개발 화면에 LogBox 알림을 띄워 오류 화면을 가린다.
+    if (__DEV__) console.info('[web-screen] 불러오기 실패', reason);
+    setPhase('error');
+  }
+
+  function remount() {
+    currentUrlRef.current = undefined;
+    setLoadedAt(null);
+    setPhase('loading');
+    setUri(webUrl(path, initialQuery));
+    setAttempt((value) => value + 1);
+    onReload?.();
+  }
+
+  // 문서는 왔는데 웹이 화면을 알리지 않음(스크립트 오류, 브리지 불일치): 무한 스피너 대신 오류 + 다시 시도.
+  useEffect(() => {
+    if (phase !== 'loading' || loadedAt === null) return undefined;
+    const timer = setTimeout(() => fail('READY_TIMEOUT'), READY_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [phase, loadedAt]);
+
+  function handleMessage(event: WebViewMessageEvent) {
+    // 출처가 보장되지 않는 입력: 웹 출처 문서에서 온, 계약에 맞는 메시지만 처리한다.
+    if (!isWebOrigin(event.nativeEvent.url)) return;
+    const message = parseWebMessage(event.nativeEvent.data);
+    if (!message) return;
+    if (message.type === 'nav.state' && phase === 'loading') setPhase('ready');
+    onMessage(message);
+  }
+
+  function shouldStartLoad(request: ShouldStartLoadRequest) {
+    if (isWebOrigin(request.url)) return true;
+    // `originWhitelist`가 먼저 걸러 여기 오는 일은 드물다(출처 문자열이 패턴과만 맞는 경우). 사용자가 누른 https 링크만 밖에서 연다.
+    if (request.isTopFrame !== false && originOf(request.url)?.startsWith('https://')) void Linking.openURL(request.url);
+    return false;
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.canvas, paddingTop: topInset, paddingLeft: insets.left, paddingRight: insets.right }}>
+      {/* 상태 화면(`absoluteFill`)이 패딩 안쪽(상태 표시줄 아래)만 덮도록 한 층을 더 둔다. */}
+      <View style={{ flex: 1 }}>
+        {/* 타입 인자: 패키지 타입의 기본 `P = undefined`가 strict 모드에서 props를 `never`로 만든다(14.0.1). */}
+        <WebView<object>
+          key={attempt}
+          ref={webViewRef}
+          source={{ uri }}
+          originWhitelist={WHITELIST}
+          onShouldStartLoadWithRequest={shouldStartLoad}
+          setSupportMultipleWindows={false}
+          javaScriptCanOpenWindowsAutomatically={false}
+          allowsBackForwardNavigationGestures={false}
+          allowsLinkPreview={false}
+          webviewDebuggingEnabled={__DEV__}
+          incognito={false}
+          textZoom={process.env.EXPO_OS === 'android' ? Math.round(fontScale * 100) : undefined}
+          style={{ flex: 1, backgroundColor: colors.canvas }}
+          containerStyle={{ backgroundColor: colors.canvas }}
+          onLoadStart={({ nativeEvent }) => {
+            currentUrlRef.current = nativeEvent.url;
+          }}
+          onNavigationStateChange={({ url }) => {
+            currentUrlRef.current = url;
+          }}
+          onLoadEnd={({ nativeEvent }) => {
+            currentUrlRef.current = nativeEvent.url;
+            setLoadedAt(Date.now());
+          }}
+          onMessage={handleMessage}
+          onError={({ nativeEvent }) => fail(`network:${nativeEvent.code}`)}
+          onHttpError={({ nativeEvent }) => {
+            if (nativeEvent.statusCode >= 400) fail(`http:${nativeEvent.statusCode}`);
+          }}
+          onContentProcessDidTerminate={remount}
+          onRenderProcessGone={remount}
+        />
+        {phase === 'ready' ? null : <WebScreenStatus failed={phase === 'error'} onRetry={remount} />}
+      </View>
+    </View>
+  );
+}

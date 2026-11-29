@@ -1,1 +1,1 @@
-export { MenuScreen as default } from '@/features/menu';
+export { MenuTabScreen as default } from '@/features/web-tabs';

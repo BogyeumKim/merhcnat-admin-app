@@ -27,9 +27,15 @@ export const ko: typeof en = {
   },
   tabs: {
     home: '홈',
-    transactions: '거래내역',
-    stores: '가맹점',
+    transactions: '거래',
+    settlement: '정산',
     menu: '전체메뉴',
+  },
+  /** WebView 탭(거래·정산·전체메뉴)의 네이티브 로딩·오류 화면. */
+  web: {
+    loading: '화면을 불러오는 중',
+    loadFailedTitle: '화면을 불러오지 못했어요',
+    loadFailedMessage: '인터넷 연결을 확인한 뒤 다시 시도해 주세요.',
   },
   validation: {
     USER_ID_REQUIRED: '아이디를 입력해 주세요.',
@@ -271,6 +277,7 @@ export const ko: typeof en = {
     benefitTitle: "이번 달 무이자 혜택",
     benefitHint: "카드사별 무이자 할부 혜택을 확인하세요",
     notifications: '알림',
+    settings: '설정',
     benefitTag: '혜택',
     noticeTag: '공지',
     failedToday: '오늘 결제 실패',
@@ -307,13 +314,6 @@ export const ko: typeof en = {
       message: '다시 이용하려면 로그인해야 해요.',
     },
     preparing: '이 화면은 준비 중입니다.',
-    categories: {
-      payment: '결제',
-      lookup: '조회',
-      settlement: '정산',
-      support: '고객지원',
-      account: '계정',
-    },
     items: {
       manualPay: { title: '수기결제' },
       smsPay: { title: 'SMS결제' },
@@ -350,9 +350,5 @@ export const ko: typeof en = {
     hideToday: "오늘 하루 보지 않기",
     confirm: '확인',
     position: '{{index}} / {{count}}',
-  },
-  stores: {
-    detailHint: '내 가맹점의 정보와 상태입니다.',
-    listHint: '내 계정 아래 가맹점 목록입니다.',
   },
 };

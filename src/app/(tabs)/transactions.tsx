@@ -1,1 +1,1 @@
-export { TransactionsScreen as default } from '@/features/transactions';
+export { TransactionsTabScreen as default } from '@/features/web-tabs';

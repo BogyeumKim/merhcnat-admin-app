@@ -26,8 +26,8 @@ export default function AppTabs() {
 
   return (
     <NativeTabs minimizeBehavior="onScrollDown" {...androidColors}>
-      {TAB_ITEMS.map(({ name, labelKey, sf, md }) => (
-        <NativeTabs.Trigger key={name} name={name}>
+      {TAB_ITEMS.map(({ name, labelKey, sf, md, web }) => (
+        <NativeTabs.Trigger key={name} name={name} disableScrollToTop={web} disablePopToTop={web}>
           <NativeTabs.Trigger.Label>{t(labelKey)}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf={sf} md={md} />
         </NativeTabs.Trigger>

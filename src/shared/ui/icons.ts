@@ -26,6 +26,7 @@ export const icons = {
   refresh: Icon.select({ ios: 'arrow.clockwise', android: import('@expo/material-symbols/refresh.xml') }),
   download: Icon.select({ ios: 'arrow.down.to.line', android: import('@expo/material-symbols/download.xml') }),
   notifications: Icon.select({ ios: 'bell', android: import('@expo/material-symbols/notifications.xml') }),
+  settings: Icon.select({ ios: 'gearshape', android: import('@expo/material-symbols/settings.xml') }),
   /** 입력 지우기. Android는 채운 cancel 벡터(Material Symbols에 채운 변형이 없어 프로젝트 에셋). */
   clear: Icon.select({ ios: 'xmark.circle.fill', android: import('@/assets/icons/cancel-filled.xml') }),
   passwordShow: Icon.select({ ios: 'eye', android: import('@expo/material-symbols/visibility.xml') }),

@@ -5,6 +5,7 @@ import { env } from '@/shared/config/env';
 import { getCurrentLanguage } from '@/shared/i18n';
 
 import { ApiError, toErrorCode } from './errors';
+import { markSessionActivity } from './session-activity';
 import { getAccessToken, getSessionGeneration, notifyUnauthorized, setAccessToken } from './session-token';
 
 /** 스펙: 서버 응답이 10초를 넘으면 네트워크 오류와 똑같이 처리한다(`TIMEOUT`). */
@@ -15,11 +16,19 @@ const TIMEOUT_MS = 10_000;
  * 함께 오거나 둘 다 없어야 하며, 한쪽만 있거나 형식이 틀리면 400 `BAD_REQUEST`다. 그래서 설치 버전을 그 형식으로 읽지 못하면
  * (일부 개발 환경에서 `null`) 둘 다 보내지 않는다. 앱 실행 중 바뀌지 않으므로 모듈 로드 때 한 번만 만든다.
  */
-const APP_VERSION_HEADERS = ((): Readonly<Record<string, string>> => {
+export type AppPlatform = 'IOS' | 'ANDROID';
+
+/** 헤더와 WebView 브리지(`auth.token`의 `appVersion`/`appPlatform`)가 같은 값을 쓴다. 형식에 맞지 않으면 둘 다 `null`. */
+export const APP_VERSION_INFO = ((): { appVersion: string; appPlatform: AppPlatform } | { appVersion: null; appPlatform: null } => {
   const appVersion = Application.nativeApplicationVersion;
-  if (!appVersion || !/^\d+\.\d+\.\d+$/.test(appVersion)) return {};
-  return { 'X-App-Version': appVersion, 'X-App-Platform': process.env.EXPO_OS === 'ios' ? 'IOS' : 'ANDROID' };
+  if (!appVersion || !/^\d+\.\d+\.\d+$/.test(appVersion)) return { appVersion: null, appPlatform: null };
+  return { appVersion, appPlatform: process.env.EXPO_OS === 'ios' ? 'IOS' : 'ANDROID' };
 })();
+
+const APP_VERSION_HEADERS: Readonly<Record<string, string>> =
+  APP_VERSION_INFO.appVersion === null
+    ? {}
+    : { 'X-App-Version': APP_VERSION_INFO.appVersion, 'X-App-Platform': APP_VERSION_INFO.appPlatform };
 
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -133,6 +142,8 @@ async function send(path: string, options: RequestOptions): Promise<Sent> {
     }
     throw error;
   }
+  // 토큰을 실은 성공 응답은 서버가 세션 유휴 시간을 늘렸다는 뜻이다.
+  if (token && sameSession) markSessionActivity();
   return { response, generation, timeout };
 }
 
