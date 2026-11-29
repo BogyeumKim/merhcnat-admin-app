@@ -1,5 +1,8 @@
+import { Redirect } from 'expo-router';
+
 import { useTranslation } from '@/shared/i18n';
 import { useBlockBackButton } from '@/shared/lib/use-block-back-button';
+import { blockingFallbackHref } from '@/shared/model/blocking-payload';
 import { BlockingScreenLayout } from '@/shared/ui/blocking-screen-layout';
 import { icons } from '@/shared/ui/icons';
 import { InfoRows } from '@/shared/ui/info-rows';
@@ -14,9 +17,11 @@ import { useMaintenance } from '../hooks/use-maintenance';
  */
 export default function MaintenanceScreen() {
   const { t } = useTranslation();
-  const { from, until, goToSignIn } = useMaintenance();
+  const { isInternal, from, until, goToSignIn } = useMaintenance();
 
   useBlockBackButton(true, 'exit');
+
+  if (!isInternal) return <Redirect href={blockingFallbackHref()} />;
 
   const rows = [
     ...(from ? [{ label: t('maintenance.start'), value: from }] : []),

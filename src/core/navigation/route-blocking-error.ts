@@ -4,6 +4,7 @@ import { isSignedInNow, signOutLocally } from '@/features/auth';
 import { blockingErrorRoute, type BlockingPresentation } from '@/shared/api/blocking-error-route';
 import type { ApiError } from '@/shared/api/errors';
 import { setBlockingNavigator } from '@/shared/lib/blocking-navigation';
+import { holdBlockingPayload } from '@/shared/model/blocking-payload';
 
 import { getCurrentPath } from './current-path';
 
@@ -33,14 +34,17 @@ const CLEARS_TO_SIGN_IN: ReadonlySet<BlockingPresentation> = new Set(['locked', 
  * - 그 밖(로그인 중 잠김·정지, 보안 위험 기기, 로그인 전 점검·업데이트): 지금 화면 위에 띄운다(`push`). 뒤로가기는 각 화면이 막는다(앱 종료).
  * 같은 틱의 `dismissAll` + `push`/`replace`는 안전하다: expo-router 58은 이동을 큐에 넣고 순서대로 상태에 적용해 한 번에 커밋하므로
  * `push`는 닫힌 뒤의 스택 기준으로 계산되고, 네이티브는 [시트 닫기 → 안내 띄우기]를 한 번의 갱신으로 받는다.
+ * 표시 값(가린 아이디·시각·버전)은 `holdBlockingPayload`로 넘기고 경로에는 파라미터를 싣지 않는다. 차단 화면은 이 값이 없으면
+ * (외부 딥링크 등) 아무것도 그리지 않는다. 외부 링크는 애초에 `+native-intent`(`./native-intent.ts`)가 차단 화면에 닿지 못하게 한다.
  * 차단 오류가 아니면 `false`.
  */
 export function routeBlockingError(error: ApiError): boolean {
   const blocking = blockingErrorRoute(error);
   if (!blocking) return false;
-  const pathname = typeof blocking.href === 'string' ? blocking.href : blocking.href.pathname;
-  if (getCurrentPath() === pathname || Date.now() < settlingUntil) return true;
+  if (getCurrentPath() === blocking.href || Date.now() < settlingUntil) return true;
   settlingUntil = Date.now() + SETTLE_MS;
+  // 표시 값은 URL이 아니라 메모리로 넘긴다(딥링크 위조 방지). 화면은 마운트 때 이 값을 읽는다.
+  holdBlockingPayload(blocking);
 
   if (ENDS_SESSION.has(blocking.kind) && isSignedInNow()) {
     // 루트 스택에 화면이 하나뿐이면 POP_TO_TOP을 처리할 곳이 없어 개발 경고가 난다.

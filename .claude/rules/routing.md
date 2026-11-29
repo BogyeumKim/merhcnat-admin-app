@@ -20,6 +20,11 @@ paths:
 - 보호할 화면은 `(tabs)` 같은 그룹 단위로 `Stack.Protected guard={isSignedIn}` 안에 선언한다. 비로그인 화면(`sign-in`)은 `guard={!isSignedIn}` (`isSignedIn` = `userType !== null`).
 - 로그인 완료는 `completeSignIn(userType)`, 로그아웃은 `signOutLocally()`만 쓴다.
 
+## 딥링크 (외부 링크)
+
+- 외부 링크는 `src/app/+native-intent.ts`(로직 `core/navigation/native-intent.ts`)의 **허용 목록**만 연다. 목록 밖은 실행 URL이면 `/`, 실행 중이면 무시. 차단 화면·인증 흐름 내부(`verify`, `temp-password`, `login-help`)·공지는 운영에서 절대 열지 않는다. 개발 전용 경로는 `__DEV__`에서만(`DEV_PATHS`). 새 딥링크를 추가하면 `docs/architecture/feedback-ux.md`와 `docs/decisions.md`에 적는다.
+- 차단 화면은 딥링크로 열리지 않고, 표시 값은 URL이 아니라 메모리 store(`shared/model/blocking-payload.ts`)에서 읽는다. URL 파라미터는 공격자가 조작할 수 있으므로 화면에 그대로 보여줄 값을 파라미터로 넘기지 않는다.
+
 ## import 경로 (expo-router skill 기준, SDK 58 설치본으로 확인)
 
 - `Stack`은 `expo-router/stack`, `ThemeProvider`/`DarkTheme`/`DefaultTheme`는 `expo-router/react-navigation`에서 import한다. `@react-navigation/*`를 직접 import하지 않는다.

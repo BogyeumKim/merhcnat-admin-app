@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 
 import { blockingErrorRoute } from '@/shared/api/blocking-error-route';
 import type { ApiError } from '@/shared/api/errors';
+import { holdBlockingPayload } from '@/shared/model/blocking-payload';
 
 type BlockingNavigator = (error: ApiError) => boolean;
 
@@ -9,6 +10,7 @@ type BlockingNavigator = (error: ApiError) => boolean;
 let navigator: BlockingNavigator = (error) => {
   const blocking = blockingErrorRoute(error);
   if (!blocking) return false;
+  holdBlockingPayload(blocking);
   router.push(blocking.href);
   return true;
 };

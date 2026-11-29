@@ -1,7 +1,9 @@
 import { Column, Row, Spacer } from '@expo/ui';
+import { Redirect } from 'expo-router';
 
 import { useTranslation } from '@/shared/i18n';
 import { useBlockBackButton } from '@/shared/lib/use-block-back-button';
+import { blockingFallbackHref } from '@/shared/model/blocking-payload';
 import { radius, spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
 import { BlockingScreenLayout } from '@/shared/ui/blocking-screen-layout';
 import { DecorativeIcon } from '@/shared/ui/decorative-icon';
@@ -16,9 +18,11 @@ import { useUpdateRequired } from '../hooks/use-update-required';
  */
 export default function UpdateRequiredScreen() {
   const { t } = useTranslation();
-  const { current, required, update } = useUpdateRequired();
+  const { isInternal, current, required, update } = useUpdateRequired();
 
   useBlockBackButton(true, 'exit');
+
+  if (!isInternal) return <Redirect href={blockingFallbackHref()} />;
 
   return (
     <BlockingScreenLayout

@@ -10,59 +10,49 @@ const version = z.string().regex(/^\d+(\.\d+){0,3}$/);
 /** 전용 화면으로 보내는 표시 방식. 나머지(`inline`, `toast`)는 화면이 직접 보여준다. */
 export type BlockingPresentation = Exclude<ErrorPresentation, 'inline' | 'toast'>;
 
-/** 서버가 준 선택값(`extras[from]`)을 각각 검증해, 한쪽이 잘못되어도 다른 쪽은 화면 파라미터(`param`)로 전달한다. */
-function pickParams(error: ApiError, fields: Record<string, { from: string; schema: z.ZodType<string> }>) {
-  const params: Record<string, string> = {};
-  for (const [param, { from, schema }] of Object.entries(fields)) {
-    const parsed = schema.safeParse(error.extras[from]);
-    if (parsed.success) params[param] = parsed.data;
+/** 차단 화면이 표시하는 서버 값(모두 선택). URL 파라미터로 넘기지 않고 `shared/model/blocking-payload`에 둔다. */
+export type BlockingPayloads = {
+  maintenance: { startedAt?: string; endsAt?: string };
+  update: { minAppVersion?: string };
+  insecure: Record<never, never>;
+  locked: { userIdMasked?: string; lockedAt?: string };
+  suspended: Record<never, never>;
+};
+
+/** 서버가 준 선택값(`extras[key]`)을 각각 검증해, 한쪽이 잘못되어도 다른 쪽은 화면에 쓴다. */
+function pickExtras<K extends string>(error: ApiError, fields: Record<K, z.ZodType<string>>) {
+  const picked: Partial<Record<K, string>> = {};
+  for (const key of Object.keys(fields) as K[]) {
+    const parsed = fields[key].safeParse(error.extras[key]);
+    if (parsed.success) picked[key] = parsed.data;
   }
-  return params;
+  return picked;
 }
 
 /**
- * 차단 오류(점검, 필수 업데이트, 보안 위험 기기, 계정 잠김, 정지)의 라우트 대상. 인증 흐름과 로그인 후 쿼리가 같은 화면으로
- * 보내므로 라우트 이름과 파라미터를 여기 한 곳에서 만든다(각 화면은 같은 파라미터 이름을 읽는다). `inline`/`toast`이면 `null`.
+ * 차단 오류(점검, 필수 업데이트, 보안 위험 기기, 계정 잠김, 정지)의 화면 경로와 표시 값. 인증 흐름과 로그인 후 쿼리가 같은 화면으로
+ * 보내므로 여기 한 곳에서 만든다. 경로(`href`)에는 파라미터를 싣지 않는다: 외부 링크가 화면 문구를 조작하지 못하게
+ * 표시 값(`data`)은 메모리 store로 전달한다(`core/navigation/route-blocking-error.ts`). `inline`/`toast`이면 `null`.
  */
 export function blockingErrorRoute(error: ApiError) {
   const kind = presentationOf(error.code);
   switch (kind) {
     case 'maintenance':
-      return {
-        kind,
-        // 503 `MAINTENANCE` `data: { startedAt?, endsAt? }`(ISO-8601 + 오프셋, 둘 다 선택). 서버 `message`는 화면에 쓰지 않는다(문구는 i18n).
-        href: {
-          pathname: '/maintenance' as const,
-          params: pickParams(error, {
-            startedAt: { from: 'startedAt', schema: isoDate },
-            endsAt: { from: 'endsAt', schema: isoDate },
-          }),
-        },
-      };
+      // 503 `MAINTENANCE` `data: { startedAt?, endsAt? }`(ISO-8601 + 오프셋, 둘 다 선택). 서버 `message`는 화면에 쓰지 않는다(문구는 i18n).
+      return { kind, href: '/maintenance' as const, data: pickExtras(error, { startedAt: isoDate, endsAt: isoDate }) };
     case 'update':
-      return {
-        kind,
-        // 403 `UPDATE_REQUIRED` `data: { minAppVersion }`: "지금 x → 최신 y" 카드의 y이자 스토어에서 돌아온 뒤 다시 확인할 기준.
-        href: {
-          pathname: '/update-required' as const,
-          params: pickParams(error, { min: { from: 'minAppVersion', schema: version } }),
-        },
-      };
+      // 403 `UPDATE_REQUIRED` `data: { minAppVersion }`: "지금 x → 최신 y" 카드의 y이자 스토어에서 돌아온 뒤 다시 확인할 기준.
+      return { kind, href: '/update-required' as const, data: pickExtras(error, { minAppVersion: version }) };
     case 'insecure':
-      return { kind, href: '/insecure-device' as const };
+      return { kind, href: '/insecure-device' as const, data: {} };
     case 'locked':
       return {
         kind,
-        href: {
-          pathname: '/account-locked' as const,
-          params: pickParams(error, {
-            userIdMasked: { from: 'userIdMasked', schema: nonEmpty },
-            lockedAt: { from: 'lockedAt', schema: isoDate },
-          }),
-        },
+        href: '/account-locked' as const,
+        data: pickExtras(error, { userIdMasked: nonEmpty, lockedAt: isoDate }),
       };
     case 'suspended':
-      return { kind, href: '/account-suspended' as const };
+      return { kind, href: '/account-suspended' as const, data: {} };
     case 'inline':
     case 'toast':
       return null;
