@@ -25,6 +25,11 @@ type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
+  /**
+   * `false`면 토큰을 실은 요청의 401이어도 세션 종료(`notifyUnauthorized`)를 부르지 않는다. 사용자가 시작한 로그아웃(`POST /api/auth/logout`)
+   * 전용: 어차피 로컬 로그아웃이 이어지므로 "로그아웃됐어요" 안내(`sessionEnded`)를 띄우지 않는다. 기본값 `true`.
+   */
+  endSessionOnUnauthorized?: boolean;
 };
 
 /**
@@ -123,7 +128,9 @@ async function send(path: string, options: RequestOptions): Promise<Sent> {
   if (!response.ok) {
     const error = toApiError(response, await readJson(response, timeout));
     // 401(SESSION_REPLACED, SESSION_EXPIRED, UNAUTHORIZED)만 세션을 끝낸다. 403 FORBIDDEN, 503 SESSION_STORE_UNAVAILABLE은 토큰을 유지한다.
-    if (response.status === 401 && token && sameSession) notifyUnauthorized(error.code);
+    if (response.status === 401 && token && sameSession && options.endSessionOnUnauthorized !== false) {
+      notifyUnauthorized(error.code);
+    }
     throw error;
   }
   return { response, generation, timeout };

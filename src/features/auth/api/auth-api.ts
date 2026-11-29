@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import { apiJson, apiTokenJson } from '@/shared/api/client';
 import { env } from '@/shared/config/env';
 
@@ -21,6 +23,8 @@ async function completeLogin(data: ServerLoginSuccess, adoptIssuedToken: (token:
   adoptIssuedToken(data.accessToken);
   return { status: 'AUTHENTICATED', userType: data.userType, userId: data.userId };
 }
+
+const loggedOutSchema = z.looseObject({ loggedOut: z.literal(true) });
 
 const toTempPasswordRequired = ({ challengeToken, reason, userId }: ServerPasswordChangeRequired): TempPasswordApiResult => ({
   status: 'TEMP_PASSWORD_REQUIRED',
@@ -90,6 +94,14 @@ const realAuthApi: AuthApi = {
       signal,
     });
     return data.step === 'SUCCESS' ? completeLogin(data, adoptIssuedToken) : toTempPasswordRequired(data);
+  },
+
+  /**
+   * `POST /api/auth/logout` (Bearer, 본문 없음): 현재 세션 토큰이면 서버 세션을 지운다(이후 그 토큰은 401 `SESSION_EXPIRED`).
+   * 토큰이 없거나 이미 무효여도 200 `{ loggedOut: true }`(멱등). 401이 와도 세션 종료 안내를 띄우지 않는다: 호출자가 곧 로컬 로그아웃한다.
+   */
+  logout: async ({ signal }) => {
+    await apiJson('/api/auth/logout', loggedOutSchema, { method: 'POST', signal, endSessionOnUnauthorized: false });
   },
 };
 

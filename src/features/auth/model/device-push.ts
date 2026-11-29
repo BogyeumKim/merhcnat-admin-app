@@ -45,9 +45,11 @@ function placeholderPushToken(): string {
 }
 
 /**
- * 로그인 완료 후: 알림 권한을 요청하고(OS는 선택이 남아 있을 때만 프롬프트를 띄우므로 이후엔 no-op),
- * 서버에 이 기기의 푸시 토큰을 알린다(서버는 토큰 존재 여부로 "알림 허용"을 판단). 다른 계정이 기기를 넘겨받으면
- * 서버가 푸시 값을 비우므로, 새 기기의 첫 로그인뿐 아니라 로그인할 때마다 실행한다.
+ * 로그인이 끝날 때마다: 알림 권한을 확인해(선택이 남아 있으면 요청, OS가 이후엔 프롬프트를 띄우지 않음) 서버의 이 기기 푸시 상태를 맞춘다.
+ * - 허용: 푸시 토큰을 보낸다(서버는 토큰 존재 여부로 "알림 허용"을 판단).
+ * - 거부(처음부터 거부했거나 나중에 OS 설정에서 끔): `pushEnabled: false`로 서버가 이 기기의 토큰을 지우게 한다.
+ *   보내지 않으면 서버에 예전 토큰이 남아 꺼진 기기로 계속 발송을 시도한다.
+ * 다른 계정이 기기를 넘겨받으면 서버가 푸시 값을 비우므로, 새 기기의 첫 로그인뿐 아니라 로그인할 때마다 실행한다.
  * 최선 노력 방식: 로그인을 막거나 실패시키지 않는다.
  */
 export async function registerDevicePush(): Promise<void> {
@@ -70,8 +72,11 @@ export async function registerDevicePush(): Promise<void> {
       permission = await Notifications.requestPermissionsAsync();
     }
 
-    if (!permission.granted) return;
-    await updateDevice({ expoPushToken: (await issuePushToken(Notifications)) ?? placeholderPushToken() });
+    await updateDevice(
+      permission.granted
+        ? { expoPushToken: (await issuePushToken(Notifications)) ?? placeholderPushToken() }
+        : { pushEnabled: false },
+    );
   } catch {
     // 푸시 등록 때문에 로그인을 방해할 필요는 없다. 다음 로그인에서 다시 시도한다.
   }

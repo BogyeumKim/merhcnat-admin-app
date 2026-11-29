@@ -36,6 +36,7 @@ JWT의 `exp`는 서명된 토큰 안에 있어서 **수명을 늘리려면 새 J
 | 새 토큰 전달 | 로그인 완료·비밀번호 변경 응답 본문의 `accessToken`(`docs/backend-contract/app-migration-server-login.md`). 일반 응답은 토큰을 싣지 않는다 |
 | 교체 위치 | API 클라이언트가 세션 저장소(메모리)를 갱신. React 밖에서도 접근 가능해야 한다 (zustand 비영속 store 등) |
 | 병렬 요청 | 일반 응답이 토큰을 바꾸지 않으므로 해당 없음. 비밀번호 변경 뒤 이전 토큰은 `SESSION_REPLACED` |
+| 사용자 로그아웃 | 확인 → `signOut()`: `POST /api/auth/logout`(최대 3초, 실패·401·503·점검 모두 조용히 무시) → `signOutLocally()`. 기다리는 동안 다른 경로가 이미 로그아웃했으면(세션 세대 변경) 덮어쓰지 않는다 |
 | 401 | 즉시 로그아웃 + 로그인 화면. 재시도/refresh 없음. 로그아웃 시 **쿼리 캐시도 비운다** (다음 사용자에게 데이터가 남지 않게) |
 | 로그인 중 계정 상태 오류 (2026-11-29) | 400 `ACCOUNT_LOCKED`·`ACCOUNT_SUSPENDED`(어느 API든): `routeBlockingError`가 스택을 안내 화면 하나로 바꾼 뒤(`dismissAll` + `replace`) 로컬 로그아웃(안내 없음). [로그인 화면으로]·Android 뒤로가기는 새 로그인 화면. 설정 > 비밀번호 변경의 400 `LOGIN_NOT_ALLOWED`: `use-change-password`가 `signOutLocally('notAllowed')` → 로그인 화면 안내. 로그인 화면의 `LOGIN_NOT_ALLOWED`는 인라인 그대로 |
 | 앱 백그라운드 | 포그라운드 복귀 시 마지막 활동 후 경과 시간이 토큰 수명(약 10분)을 넘었으면 서버 호출 전에 로그아웃 (UX 편의, 판단의 주체는 서버) |
@@ -47,7 +48,7 @@ JWT의 `exp`는 서명된 토큰 안에 있어서 **수명을 늘리려면 새 J
 
 1. ~~새 토큰 헤더·임계값·절대 상한~~ 확정: 일반 응답은 토큰 없음(서버 TTL 연장), 새 토큰은 본문 `accessToken`, 절대 수명 24시간.
 2. ~~이전 토큰 병렬 허용~~ 해당 없음(일반 요청은 토큰을 바꾸지 않음).
-3. 로그아웃 시 서버 측 폐기(블랙리스트)가 있는가. 없으면 로그아웃해도 토큰은 만료까지 유효하다.
+3. ~~로그아웃 시 서버 측 폐기~~ 확정(2026-11-29): `POST /api/auth/logout`이 서버 세션을 지운다(이후 그 토큰은 401). 사용자가 확인한 로그아웃만 호출하고 결과와 무관하게 로컬 로그아웃한다(`features/auth/model/sign-out.ts`, 계약 문서 5번).
 4. 로그인 응답 코드 체계와 오류 형식 (`api-conventions.md`).
 5. 기기 바인딩/추가 인증 응답 (`device-binding.md`, `docs/backend-contract/app-migration-server-login.md`).
 

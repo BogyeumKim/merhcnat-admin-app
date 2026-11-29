@@ -6,6 +6,7 @@ export { default as TempPasswordScreen } from './screens/temp-password-screen';
 export { default as SettingsPasswordScreen } from './screens/settings-password-screen';
 export { default as AccountLockedScreen } from './screens/account-locked-screen';
 export { isSignedInNow, registerSignOutHandler, signOutLocally, useIsSignedIn, useSession } from './model/session-store';
+export { signOut } from './model/sign-out';
 export { useSessionEndedRedirect } from './hooks/use-session-ended-redirect';
 export { UserType, parseUserType } from './model/user-type';
 export { useCapabilities, type Capabilities } from './model/capabilities';

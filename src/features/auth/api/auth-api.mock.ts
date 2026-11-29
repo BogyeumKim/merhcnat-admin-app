@@ -221,4 +221,10 @@ export const mockAuthApi: AuthApi = {
     setAccessToken(MOCK_TOKEN);
     return { status: 'AUTHENTICATED', userType: challenge.account.userType };
   },
+
+  /** 서버처럼 항상 성공한다(멱등). 지연은 로그아웃 확인 후 화면이 서버 응답을 기다리는 동안의 모습 확인용. */
+  async logout({ signal }) {
+    await wait();
+    assertNotAborted(signal);
+  },
 };

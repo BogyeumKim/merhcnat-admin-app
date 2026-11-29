@@ -5,16 +5,19 @@ import { env } from '@/shared/config/env';
 
 import { loadDeviceSecret } from '../model/device-secret';
 
-export type DeviceUpdate = {
-  /** `ExponentPushToken[...]`. 이 값이 있으면 서버는 이 기기에서 알림이 허용된 것으로 본다. */
-  expoPushToken?: string;
-};
+/**
+ * 이 기기의 푸시 상태. 둘 중 하나만 보낸다(둘 다 보내면 서버 400 `BAD_REQUEST`).
+ * - `{ expoPushToken }`: 알림 허용. `ExponentPushToken[...]`을 저장하거나 갱신한다(서버는 토큰 존재로 "알림 허용"을 판단).
+ * - `{ pushEnabled: false }`: 알림 꺼짐(OS 권한 없음). 서버가 이 기기의 푸시 토큰을 지운다(이미 비어 있어도 200).
+ * `expoPushToken: null`은 지우지 않으므로 쓰지 않는다.
+ */
+export type DeviceUpdate = { expoPushToken: string } | { pushEnabled: false };
 
 const deviceUpdatedSchema = z.looseObject({ updated: z.literal(true) });
 
 /**
  * `PUT /api/devices/me` (Bearer): 서버가 보낸 필드만 이 기기의 행(어느 기기인지는 토큰의 claim으로 판단)에
- * 반영한다: 200 `{ updated: true }`. 실패(400 `PUSH_TOKEN_INVALID`·`DEVICE_NOT_FOUND`·`DEVICE_NOT_VERIFIED`, 401)는
+ * 반영한다: 200 `{ updated: true }`. 실패(400 `PUSH_TOKEN_INVALID`·`DEVICE_NOT_FOUND`·`DEVICE_NOT_VERIFIED`·`DEVICE_REQUIRED`·`BAD_REQUEST`, 401)는
  * 클라이언트가 `ApiError`로 던진다.
  */
 export async function updateDevice(update: DeviceUpdate): Promise<void> {
