@@ -26,7 +26,8 @@ const initialState: { alert: AlertModalState } = { alert: CLOSED };
 const useAlertModalStore = create(
   combine(initialState, (set) => ({
     actions: {
-      open: (request: AlertModalRequest) => set({ alert: { isOpen: true, ...request } }),
+      // 이미 떠 있으면 무시한다: 버튼 연타가 같은 알림을 두 번 띄우지 않게(iOS는 `Alert.alert`가 겹쳐 쌓인다).
+      open: (request: AlertModalRequest) => set((store) => (store.alert.isOpen ? store : { alert: { isOpen: true, ...request } })),
       close: () => set({ alert: CLOSED }),
     },
   })),

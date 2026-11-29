@@ -299,6 +299,10 @@ export const ko: typeof en = {
   menu: {
     title: '전체메뉴',
     signOut: '로그아웃',
+    signOutConfirm: {
+      title: '로그아웃할까요?',
+      message: '다시 이용하려면 로그인해야 해요.',
+    },
     preparing: '이 화면은 준비 중입니다.',
     categories: {
       payment: '결제',

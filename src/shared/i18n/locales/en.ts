@@ -296,6 +296,10 @@ export const en = {
   menu: {
     title: 'Menu',
     signOut: 'Sign out',
+    signOutConfirm: {
+      title: 'Sign out?',
+      message: "You'll need to sign in again to continue.",
+    },
     preparing: 'This screen is coming soon.',
     categories: {
       payment: 'Payments',
