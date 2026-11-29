@@ -3,7 +3,7 @@ import { useEffect, type PropsWithChildren } from 'react';
 import { AppState } from 'react-native';
 
 import { routeBlockingError } from '@/core/navigation/route-blocking-error';
-import { registerSignOutHandler } from '@/features/auth';
+import { handleAppForeground, registerSignOutHandler } from '@/features/auth';
 import { asApiError, isApiError, type ApiError } from '@/shared/api/errors';
 import { getAccessToken } from '@/shared/api/session-token';
 import { translate } from '@/shared/i18n';
@@ -70,8 +70,10 @@ registerSignOutHandler(() => queryClient.clear());
 
 export function QueryProvider({ children }: PropsWithChildren) {
   // React Native에는 window focus가 없으므로 앱 포그라운드/백그라운드를 React Query의 focus 상태로 매핑한다.
+  // 복귀 처리(유휴 로그아웃 → 캐시 삭제)를 focus보다 먼저 한다: 유휴 세션이면 refetch할 쿼리가 남지 않는다.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') handleAppForeground();
       focusManager.setFocused(state === 'active');
     });
     return () => subscription.remove();

@@ -3,6 +3,7 @@ import { combine } from 'zustand/middleware';
 import { useShallow } from 'zustand/react/shallow';
 
 import { ApiError, type ErrorCode } from '@/shared/api/errors';
+import { resetSessionActivity } from '@/shared/api/session-activity';
 import { getAccessToken, setAccessToken, setUnauthorizedHandler } from '@/shared/api/session-token';
 
 import { authFlowActions } from './auth-flow-store';
@@ -86,6 +87,8 @@ type SignInResult = { userType: UserType; userId?: string };
  */
 export function completeSignIn(result: SignInResult, enteredUserId: string | null = null) {
   authFlowActions().clear();
+  // 유휴 판단(`app-foreground.ts`)의 기준점: 로그인 요청이 서버 세션을 막 시작했다.
+  resetSessionActivity();
   useSessionStore.getState().actions.signIn(result.userType, result.userId ?? enteredUserId);
 }
 

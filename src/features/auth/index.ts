@@ -11,3 +11,4 @@ export { useSessionEndedRedirect } from './hooks/use-session-ended-redirect';
 export { UserType, parseUserType } from './model/user-type';
 export { useCapabilities, type Capabilities } from './model/capabilities';
 export { ensureFreshInstallHandled } from './model/fresh-install';
+export { handleAppForeground } from './model/app-foreground';
