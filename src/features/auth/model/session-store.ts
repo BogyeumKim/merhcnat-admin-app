@@ -53,9 +53,6 @@ export const useIsSignedIn = () => useSessionStore((store) => store.userType !==
 /** React 외부 코드용(화면 제거 리스너 등). */
 export const isSignedInNow = () => useSessionStore.getState().userType !== null;
 
-/** React 외부 코드용 현재 계정 유형(로그아웃 상태면 `null`). 화면 분기용이며 권한 판단은 서버가 한다. */
-export const getSignedInUserType = () => useSessionStore.getState().userType;
-
 /** 서버가 세션을 끝냄(토큰을 실은 요청에 401): 로그인 전에 로그아웃 안내가 먼저 나온다. */
 export const useSessionEnded = () => useSessionStore((store) => store.sessionEnded !== null);
 

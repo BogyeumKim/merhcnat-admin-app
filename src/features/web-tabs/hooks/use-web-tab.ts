@@ -3,7 +3,7 @@ import type { NavigationProp, NavigationState, ParamListBase } from 'expo-router
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 
-import { getSignedInUserType, useConfirmSignOut } from '@/features/auth';
+import { useConfirmSignOut } from '@/features/auth';
 import { useAmountsHidden } from '@/features/home';
 import { APP_VERSION_INFO } from '@/shared/api/client';
 import { ApiError, toErrorCode } from '@/shared/api/errors';
@@ -34,23 +34,13 @@ const RESELECT: AppMessage = { type: 'tab.reselect', payload: {} };
 
 type Prefs = { hideAmounts: boolean; scheme: 'light' | 'dark'; language: Language; fontScale: number };
 
-/**
- * 지금 메모리 토큰으로 `auth.token`을 만든다. 로그아웃 상태면 `null`(보낼 것 없음). `gen`은 토큰이 바뀔 때마다 오르는 값이다.
- * `userType`은 웹 화면 분기용(모르면 `null`)이며 권한 판단은 서버가 한다.
- */
+/** 지금 메모리 토큰으로 `auth.token`을 만든다. 로그아웃 상태면 `null`(보낼 것 없음). `gen`은 토큰이 바뀔 때마다 오르는 값이다. */
 function tokenMessage(reason: 'initial' | 'rotated'): AppMessage | null {
   const token = getAccessToken();
   if (token === null) return null;
   return {
     type: 'auth.token',
-    payload: {
-      token,
-      gen: getTokenRevision(),
-      reason,
-      locale: getCurrentLanguage(),
-      ...APP_VERSION_INFO,
-      userType: getSignedInUserType(),
-    },
+    payload: { token, gen: getTokenRevision(), reason, locale: getCurrentLanguage(), ...APP_VERSION_INFO },
   };
 }
 
