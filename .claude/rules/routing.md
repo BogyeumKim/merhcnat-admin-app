@@ -22,7 +22,7 @@ paths:
 
 ## 딥링크 (외부 링크)
 
-- 외부 링크는 `src/app/+native-intent.ts`(로직 `core/navigation/native-intent.ts`)의 **허용 목록**만 연다. 목록 밖은 실행 URL이면 `/`, 실행 중이면 무시. 차단 화면·인증 흐름 내부(`verify`, `temp-password`, `login-help`)·공지는 운영에서 절대 열지 않는다. 개발 전용 경로는 `__DEV__`에서만(`DEV_PATHS`). 새 딥링크를 추가하면 `docs/architecture/feedback-ux.md`와 `docs/decisions.md`에 적는다.
+- 외부 링크는 `src/app/+native-intent.ts`(로직 `core/navigation/native-intent.ts`)의 **허용 목록**만 연다. 목록 밖은 실행 URL이면 `/`, 실행 중이면 무시. 차단 화면·인증 흐름 내부(`verify`, `temp-password`, `login-help`)·공지는 운영에서 절대 열지 않는다. 개발 전용 경로는 `__DEV__`에서만(`DEV_PATHS`). form sheet 라우트(`login-help` 등)는 개발 경로에도 넣지 않는다: 콜드 스타트로 열면 시트가 스택의 첫 화면이 되어 닫히지 않는다. 새 딥링크를 추가하면 `docs/architecture/feedback-ux.md`와 `docs/decisions.md`에 적는다.
 - 차단 화면은 딥링크로 열리지 않고, 표시 값은 URL이 아니라 메모리 store(`shared/model/blocking-payload.ts`)에서 읽는다. URL 파라미터는 공격자가 조작할 수 있으므로 화면에 그대로 보여줄 값을 파라미터로 넘기지 않는다.
 
 ## import 경로 (expo-router skill 기준, SDK 58 설치본으로 확인)

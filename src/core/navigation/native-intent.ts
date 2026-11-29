@@ -11,8 +11,11 @@ import { unwrapDevLaunchURL } from 'expo-linking';
  */
 const PUBLIC_PATHS: ReadonlySet<string> = new Set(['', 'menu', 'stores', 'transactions', 'settings']);
 
-/** 개발 빌드(`__DEV__`)에서만: 기기에서 화면을 바로 열어 확인하는 경로. 운영 번들에는 영향이 없다. */
-const DEV_PATHS: ReadonlySet<string> = new Set(['settings-password', 'login-help']);
+/**
+ * 개발 빌드(`__DEV__`)에서만: 기기에서 화면을 바로 열어 확인하는 경로. 운영 번들에는 영향이 없다.
+ * 시트(`login-help` 등)는 넣지 않는다: 콜드 스타트로 열면 시트가 스택의 첫 화면이 되어 X·스와이프로 닫히지 않았다.
+ */
+const DEV_PATHS: ReadonlySet<string> = new Set(['settings-password']);
 const DEV_PATTERNS: readonly RegExp[] = [/^feature\/[a-z0-9-]+$/i];
 
 /**
@@ -43,7 +46,7 @@ function routePathOf(link: string): { path: string; query: string } | null {
 
 /**
  * `+native-intent`의 `redirectSystemPath`: 외부 링크를 허용 목록으로 걸러 다시 만든 경로를 돌려준다(원문을 그대로 넘기지 않아
- * 해석 차이로 다른 화면이 열리지 않는다). 쿼리는 버리고, 개발 경로만 쿼리를 유지한다(`login-help?open=otp` 확인용).
+ * 해석 차이로 다른 화면이 열리지 않는다). 쿼리는 버리고, 개발 경로만 쿼리를 유지한다.
  * 막힌 링크: 앱 실행 URL(`initial`)이면 `/`(평소 실행과 같음), 실행 중이면 `null`(지금 화면 그대로, 이동 없음).
  * 오류를 던지면 앱이 죽을 수 있어 모든 실패는 막힌 링크로 처리한다.
  */

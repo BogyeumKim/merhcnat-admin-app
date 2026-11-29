@@ -37,7 +37,7 @@
 - 차단 화면(`maintenance`, `update-required`, `insecure-device`, `account-locked`, `account-suspended`)은 인증 가드 밖이라 URL로 열 수 있다. 그래서 두 겹으로 막는다.
 - **외부 링크 허용 목록**(`src/app/+native-intent.ts` → `core/navigation/native-intent.ts` `redirectSystemPath`): 앱 실행 URL과 실행 중 들어온 링크를 모두 거른다. 허용 목록에 있으면 다시 만든 경로(쿼리 제거)로, 없으면 실행 URL은 `/`, 실행 중이면 이동하지 않는다(`null`).
   - 운영: `/`, `/menu`, `/stores`, `/transactions`, `/settings`(모두 로그인 가드 안, URL 값을 화면에 쓰지 않음). 앱이 공식 지원하는 딥링크는 아직 없다(이전 앱도 없음).
-  - 개발(`__DEV__`)만 추가: `/settings-password`, `/login-help`(쿼리 `open` 유지), `/feature/<id>`. 기기에서 화면을 바로 열어 보는 용도이며 운영 번들에서는 막힌다.
+  - 개발(`__DEV__`)만 추가: `/settings-password`, `/feature/<id>`(쿼리 유지). 기기에서 화면을 바로 열어 보는 용도이며 운영 번들에서는 막힌다. `/login-help`는 2026-11-29 제외: 콜드 스타트로 열면 시트가 스택의 첫 화면이 되어 X·스와이프로 닫히지 않았다. form sheet 라우트는 개발 경로에도 넣지 않는다.
   - 개발에서도 열지 않음: 차단 화면, `verify`, `temp-password`, `notice-popup`, `notice-required`. 차단 화면 확인은 mock 시나리오(`login-ui.md`)로 한다.
   - 거부 목록이 아니라 허용 목록: 새 라우트가 생겨도 기본값이 막힘. 새 딥링크를 지원하려면 `PUBLIC_PATHS`에 넣고 여기와 `docs/decisions.md`에 적는다.
 - **표시 값은 URL이 아니라 메모리**: `routeBlockingError`가 이동 직전에 서버 값(`userIdMasked`, `lockedAt`, `startedAt`/`endsAt`, `minAppVersion`)을 `shared/model/blocking-payload.ts`(모듈 변수, 영속 저장 없음)에 넣고, 경로에는 파라미터를 싣지 않는다(`shared/api/blocking-error-route.ts`). 화면은 마운트 때 `useBlockingPayload(kind)`로 한 번 읽는다. 값이 없으면(내부 이동이 아님) 아무것도 그리지 않고 `blockingFallbackHref()`(비로그인 `/sign-in`, 로그인 `/`)로 `Redirect`한다.
