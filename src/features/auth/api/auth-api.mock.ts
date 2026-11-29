@@ -48,9 +48,9 @@ type MockAccount = { userType: UserType; loginType: 0 | 1; deviceState: DeviceSt
 
 const ACCOUNTS: Record<string, MockAccount> = {
   kakao: { userType: UserType.Mid, loginType: 1, deviceState: 'NONE' },
-  changed: { userType: UserType.L2Vid, loginType: 1, deviceState: 'CHANGED' },
-  totp: { userType: UserType.Vid, loginType: 0, deviceState: 'MATCH' },
-  totpnew: { userType: UserType.Vgid, loginType: 0, deviceState: 'NONE' },
+  changed: { userType: UserType.L3Vid, loginType: 1, deviceState: 'CHANGED' },
+  totp: { userType: UserType.L1Vid, loginType: 0, deviceState: 'MATCH' },
+  totpnew: { userType: UserType.Vgrp, loginType: 0, deviceState: 'NONE' },
   phoneonly: { userType: UserType.Mid, loginType: 1, deviceState: 'NONE' },
   emailonly: { userType: UserType.Mid, loginType: 1, deviceState: 'NONE' },
   nocontact: { userType: UserType.Mid, loginType: 1, deviceState: 'NONE' },

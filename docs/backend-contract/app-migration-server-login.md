@@ -90,7 +90,7 @@ envelope가 없는 응답(프록시·CDN·WAF HTML 등)은 503만 `MAINTENANCE`�
 - `challengeToken`은 메모리 전용 모듈 변수(`model/challenge-vault.ts`)에만 두고, 성공/취소/로그아웃/새 로그인/5분 경과 시 폐기한다. 디스크, SecureStore, React 상태, 쿼리 캐시, 로그에 두지 않는다.
 - 취소(인증 시트 닫힘)·로그아웃·새 로그인으로 폐기하면 그 challenge로 보낸 `otp/send`·`otp/verify`를 중단하고, 이미 온 응답도 버린다(토큰 미적용, 로그인 미완료, 오류 미표시). 서버가 그 사이 검증을 처리했다면 발급된 세션은 앱이 쓰지 않은 채 남는다(다음 로그인이 대체). 기기 비밀키는 서버가 기기를 등록한 사실이므로 토큰 적용 전에 저장될 수 있다.
 - `accessToken`이 없는 200 `SUCCESS`는 계약 위반(`INVALID_RESPONSE`)이라 로그인으로 치지 않는다.
-- 사용자 타입은 `0, 1, 2, 3, 4, 5, 9`만 받는다. 아니면 `INVALID_RESPONSE`.
+- 사용자 타입은 `0, 1, 2, 3, 4, 5, 9`만 받는다. 아니면 `INVALID_RESPONSE`. 서버는 그 밖의 계정(10, null 등)을 400 `LOGIN_NOT_ALLOWED`로 막아 `SUCCESS`에는 이 값만 보낸다(정의 `docs/architecture/user-types.md`).
 
 ## 주의 (서버 쪽 결정에 대한 앱 의견)
 

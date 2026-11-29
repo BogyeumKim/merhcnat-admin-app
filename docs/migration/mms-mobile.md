@@ -75,5 +75,5 @@ React Native 0.77.3 / React 18.3.1, 순수 RN(Expo 아님), 대부분 JS. React 
 2. (결정됨: 키쌍 우선 미구현. 기기 바인딩은 `device-binding.md`의 식별자 + 서버 기준 설계)
 3. (해결됨: refresh token 없음, 슬라이딩 만료. `auth-jwt.md`)
 4. WebView 대상 백엔드/웹 도메인과 인증 방식 (`webview.md` 미정 항목).
-5. 타입 2~5·9의 의미 정의 (코드 라벨과 사용자 정의가 다름, `user-types.md`).
+5. (해결됨 2026-11-29: 서버 권한 범위 표로 확정. 2 GID, 3 딜러, 4 대리점, 5 총판, 9 VID 그룹. `user-types.md`)
 6. iOS/Android 네이티브 설정(Firebase, 스킴, plist)은 분석하지 않았다.

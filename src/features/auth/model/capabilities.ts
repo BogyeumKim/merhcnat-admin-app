@@ -9,7 +9,7 @@ import { UserType } from './user-type';
 export type Capabilities = {
   /** 결제 진입점(수기 카드 입력, SMS 결제, 선결제). 가맹점 계정 전용. */
   canPay: boolean;
-  /** 계층(L1 → L2 → L3 → MID)으로 데이터를 좁힌다. 가맹점 계정은 자기 데이터만 본다. */
+  /** 자기 범위 아래 계층(L1 → L2 → L3 → GID → MID 중 해당 레벨)으로 데이터를 좁힌다. 가맹점 계정은 자기 데이터만 본다. */
   showHierarchyFilter: boolean;
   /** 계정 하위 가맹점의 우대 사업자 상태를 조회한다. */
   canLookUpPreferredBusiness: boolean;
@@ -39,15 +39,20 @@ const NO_CAPABILITIES: Capabilities = {
   storeInfo: 'list',
 };
 
-/** `Record<UserType, …>` 덕분에 새 계정 유형을 여기에 매핑하기 전까지는 컴파일 오류가 난다. */
+/**
+ * `Record<UserType, …>` 덕분에 새 계정 유형을 여기에 매핑하기 전까지는 컴파일 오류가 난다.
+ * 결제 진입점은 레거시 앱처럼 `CoNo`·`Mid`만 연다. 영업 계층(VID 계열)은 하위 가맹점 목록과 계층 필터를 쓴다.
+ */
 const CAPABILITIES: Record<UserType, Capabilities> = {
-  [UserType.BizGroup]: { ...MERCHANT, showHierarchyFilter: false, storeInfo: 'list' },
+  [UserType.CoNo]: { ...MERCHANT, storeInfo: 'list' },
   [UserType.Mid]: MERCHANT,
+  // 가맹점 그룹은 영업 계층이 아니지만 레거시 앱의 값 2 동작(결제 없음, gid → mid 필터, 목록)을 유지한다.
+  // 결제·우대사업자 조회 노출은 미확정: docs/architecture/user-types.md "미정".
+  [UserType.Gid]: PARTNER,
   [UserType.L3Vid]: PARTNER,
   [UserType.L2Vid]: PARTNER,
   [UserType.L1Vid]: PARTNER,
-  [UserType.Vid]: PARTNER,
-  [UserType.Vgid]: PARTNER,
+  [UserType.Vgrp]: PARTNER,
 };
 
 /** 로그인한 계정의 capabilities. 로그인 라우트(`Stack.Protected`) 안에서만 의미가 있다. */

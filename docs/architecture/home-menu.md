@@ -17,12 +17,16 @@
 
 ## capability 현재 값 (레거시 분석 기준)
 
+타입 이름은 `user-types.md` 1절(0 `CoNo`, 1 `Mid`, 2 `Gid`, 3 `L3Vid` 딜러, 4 `L2Vid` 대리점, 5 `L1Vid` 총판, 9 `Vgrp`). 2026-11-29 타입 정의를 바로잡을 때 값별 동작은 바꾸지 않았다.
+
 | capability | 의미 | 타입 |
 | --- | --- | --- |
-| `canPay` | 수기결제/SMS결제/선지급 노출 | 0, 1 |
-| `canLookUpPreferredBusiness` | 우대사업자 조회 | 2, 3, 4, 5, 9 |
-| `showHierarchyFilter` | 계층 필터(L1→L2→L3→MID) | 2, 3, 4, 5, 9 |
+| `canPay` | 수기결제/SMS결제/선지급 노출 | 0 `CoNo`, 1 `Mid` |
+| `canLookUpPreferredBusiness` | 우대사업자 조회 | 2 `Gid`(미확정), 3, 4, 5, 9 |
+| `showHierarchyFilter` | 자기 아래 계층 필터(L1→L2→L3→GID→MID 중 해당 레벨) | 2 `Gid`, 3, 4, 5, 9 |
 | `storeInfo` | `detail`(자기 가맹점 상세) / `list`(하위 가맹점 목록) | 1은 detail, 나머지 list |
+
+- 2 `Gid`는 영업 계층이 아닌 가맹점 묶음인데 지금은 레거시 앱의 값 2 동작을 따라 VID 계열과 같은 값이다. 결제 진입점·우대사업자 조회 노출은 확인 대기(`user-types.md` 5절).
 
 가맹점별로 서버가 주는 스위치(수기결제/SMS/선결제 사용 여부)는 로그인 응답 계약이 정해지면 `canPay`에 합친다. 클라이언트의 capability는 보안 경계가 아니다 (서버가 토큰으로 범위를 정한다).
 
