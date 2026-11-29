@@ -19,13 +19,7 @@ import {
 async function completeLogin(data: ServerLoginSuccess, adoptIssuedToken: (token: string) => void): Promise<Authenticated> {
   if (data.deviceSecret) await saveDeviceSecret(data.deviceSecret);
   adoptIssuedToken(data.accessToken);
-  return {
-    status: 'AUTHENTICATED',
-    userType: data.userType,
-    userId: data.userId,
-    passwordChangeRequired: data.passwordChangeRequired ?? false,
-    passwordChangeSkippable: data.passwordChangeSkippable ?? false,
-  };
+  return { status: 'AUTHENTICATED', userType: data.userType, userId: data.userId };
 }
 
 const toTempPasswordRequired = ({ challengeToken, reason, userId }: ServerPasswordChangeRequired): TempPasswordApiResult => ({
@@ -74,10 +68,11 @@ const realAuthApi: AuthApi = {
     }
   },
 
-  sendCode: async ({ challengeToken, channel }) => {
+  sendCode: async ({ challengeToken, channel, signal }) => {
     const data = await apiJson('/api/auth/otp/send', serverSendCodeSchema, {
       method: 'POST',
       body: { challengeToken, channel },
+      signal,
     });
     return {
       expiresInSeconds: data.expiresInSeconds,
@@ -87,10 +82,12 @@ const realAuthApi: AuthApi = {
     };
   },
 
-  verifyCode: async ({ challengeToken, channel, code: otp }): Promise<VerifyApiResult> => {
+  verifyCode: async ({ challengeToken, channel, code: otp, signal }): Promise<VerifyApiResult> => {
+    // 사용자가 흐름을 취소하면(`signal`) 응답이 와도 토큰을 적용하지 않는다(`apiTokenJson`, `challenge-vault`).
     const { data, adoptIssuedToken } = await apiTokenJson('/api/auth/otp/verify', serverVerifyStepSchema, {
       method: 'POST',
       body: { challengeToken, channel, otp },
+      signal,
     });
     return data.step === 'SUCCESS' ? completeLogin(data, adoptIssuedToken) : toTempPasswordRequired(data);
   },

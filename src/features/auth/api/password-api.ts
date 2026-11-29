@@ -51,7 +51,7 @@ export async function changeTempPassword(input: ChangeTempPasswordInput): Promis
     if (input.newPassword === input.currentPassword) throw new ApiError({ status: 400, code: 'PASSWORD_REUSED' });
     // 서버의 `accessToken` 적용에 해당한다.
     setAccessToken('mock-access-token');
-    return { status: 'AUTHENTICATED', userType: UserType.Mid, passwordChangeRequired: false, passwordChangeSkippable: false };
+    return { status: 'AUTHENTICATED', userType: UserType.Mid };
   }
   const { data, adoptIssuedToken } = await apiTokenJson('/api/auth/password/temp', serverLoginSuccessSchema, {
     method: 'POST',
@@ -59,5 +59,5 @@ export async function changeTempPassword(input: ChangeTempPasswordInput): Promis
   });
   if (data.deviceSecret) await saveDeviceSecret(data.deviceSecret);
   adoptIssuedToken(data.accessToken);
-  return { status: 'AUTHENTICATED', userType: data.userType, userId: data.userId, passwordChangeRequired: false, passwordChangeSkippable: false };
+  return { status: 'AUTHENTICATED', userType: data.userType, userId: data.userId };
 }

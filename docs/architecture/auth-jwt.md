@@ -18,6 +18,8 @@
 - `shared/api/client.ts`의 `apiTokenJson`만 토큰을 다룬다(위 4개 엔드포인트). 일반 `apiJson`/`apiFetch`는 응답에서 토큰을 읽지 않는다.
 - 토큰은 검증된 본문 `accessToken`에서만 읽는다. 없거나 빈 값이면 스키마가 `INVALID_RESPONSE`로 거부한다. 이전 계약의 `Access-Token` 응답 헤더 폴백은 서버 전환이 끝나 제거했다(2026-11-23).
 - 적용 시점: 호출자가 응답 전체(`step`별 zod 스키마, 기기 비밀키 저장)를 수락한 뒤 `adoptIssuedToken`으로 한 번. 요청 이후 로그아웃했으면(세션 세대가 다르면) 적용하지 않고, 그때 로그인 mutation의 `assertTokenIssued()`가 `INVALID_RESPONSE`로 로그인을 막는다.
+- 호출자가 `signal`로 요청을 중단했으면 응답이 이미 왔어도 적용하지 않는다. 인증 시트의 `otp/verify`는 challenge별 `AbortController`(`features/auth/model/challenge-vault.ts`)의 `signal`을 넘기므로, 사용자가 시트를 닫은 뒤 늦게 온 `SUCCESS`는 토큰을 남기지 않고 로그인도 완료하지 않는다(`requestWithChallenge`가 결과를 `ChallengeCancelledError`로 바꾸고 mutation은 화면에 알리지 않음).
+- 로그인한 채 비밀번호 변경을 강제하는 상태는 없다. `SUCCESS`의 변경 요구 플래그는 서버가 항상 `false`로 보내 앱이 읽지 않으며, 바꿔야 하는 계정은 토큰 없이 `PASSWORD_CHANGE_REQUIRED`로만 온다(2026-11-29).
 - 토큰은 메모리에만 두고 로그에 남기지 않는다.
 
 ## 슬라이딩 만료 설계 (초기 조사, 서버가 서버 쪽 TTL 연장으로 확정해 아래 "응답마다 교체"는 쓰지 않는다)

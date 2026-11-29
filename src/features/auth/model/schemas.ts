@@ -28,10 +28,6 @@ const userTypeSchema = z.custom<UserType>(isUserType, { message: 'Unsupported us
 export const authenticatedSchema = z.object({
   status: z.literal('AUTHENTICATED'),
   userType: userTypeSchema,
-  /** 비밀번호가 서버 기한(90일)을 넘음: 다른 무엇보다 먼저 변경해야 한다. */
-  passwordChangeRequired: z.boolean(),
-  /** "나중에" 허용 여부. 서버는 현재 불허하지만, 정책 변경 시 릴리스가 필요 없도록 앱이 필드를 읽는다. */
-  passwordChangeSkippable: z.boolean(),
   /** 서버가 확인한 로그인 아이디(`data.userId`). 비밀번호 규칙 힌트에만 쓰며 메모리에만 둔다. 없으면 입력한 값으로 대신한다. */
   userId: z.string().optional(),
 });
@@ -64,6 +60,8 @@ export const challengeRequiredSchema = z.object({
  * 로그인 단계 API(login·otp/verify·password/temp)의 200 본문. 분기는 본문 `step`으로 한다(status는 모두 200).
  * `SUCCESS` = 로그인 완료(`accessToken`, `deviceSecret`은 이번에 기기를 등록했을 때만 한 번).
  * 앱이 쓰지 않는 필드(`loginType`, `deviceState`, `passwordChangedAt` 등)는 검증하지 않고 통과시킨다.
+ * 비밀번호 변경 요구 플래그 두 개(필수·건너뛰기 가능)도 그중 하나다: 서버는 `SUCCESS`에서 항상 `false`로 보낸다(2026-11-29 확정).
+ * 임시·만료 비밀번호는 토큰 없이 `PASSWORD_CHANGE_REQUIRED`로만 오므로 앱은 이 두 필드로 분기하지 않는다.
  */
 export const serverLoginSuccessSchema = z.looseObject({
   step: z.literal('SUCCESS'),
@@ -73,8 +71,6 @@ export const serverLoginSuccessSchema = z.looseObject({
   deviceSecret: z.string().min(1).optional(),
   /** 계약상 함께 온다. 로그·화면 출력 없이 세션 메모리에만 둔다. */
   userId: z.string().min(1).optional(),
-  passwordChangeRequired: z.boolean().optional(),
-  passwordChangeSkippable: z.boolean().optional(),
 });
 
 /** `MFA_REQUIRED` = 비밀번호는 통과했으나 코드가 아직 필요하다. 로그인이 아니며 토큰이 없다. */

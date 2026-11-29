@@ -158,6 +158,7 @@ export async function apiJson<T>(path: string, schema: z.ZodType<T>, options: Re
  * 토큰은 본문 최상위 `accessToken`으로 온다. 바로 적용하지 않고 `adoptIssuedToken`을 돌려준다: 호출자가 응답 전체
  * (`step`별 스키마, `deviceSecret` 저장)를 수락한 뒤 검증된 토큰으로 한 번 부른다. 거부된 응답이 토큰을 남기면 안 되기 때문이다.
  * 요청 이후 로그아웃했으면(세션 세대가 다르면) 적용하지 않는다: 늦게 온 응답이 로그아웃된 세션을 되살리지 못한다.
+ * 호출자가 `signal`로 요청을 중단했으면(예: 사용자가 인증 시트를 닫음) 응답이 이미 왔어도 적용하지 않는다.
  * 이전 계약의 `Access-Token` 응답 헤더는 서버 전환이 끝나 읽지 않는다(2026-11-23).
  */
 export async function apiTokenJson<T>(
@@ -168,6 +169,7 @@ export async function apiTokenJson<T>(
   const sent = await send(path, options);
   const data = await receiveJson(sent, schema);
   const adoptIssuedToken = (token: string) => {
+    if (options.signal?.aborted) return;
     if (sent.generation === getSessionGeneration()) setAccessToken(token);
   };
   return { data, adoptIssuedToken };

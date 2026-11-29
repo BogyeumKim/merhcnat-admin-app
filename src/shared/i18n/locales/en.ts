@@ -187,7 +187,6 @@ export const en = {
       new: 'New password',
       confirm: 'Confirm new password',
       submit: 'Change password',
-      later: 'Later',
       match: 'The passwords match',
       mismatch: 'The passwords do not match',
       ruleLength: '8–20 characters',

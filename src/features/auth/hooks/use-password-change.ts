@@ -7,7 +7,6 @@ import { toErrorCode, type ApiError } from '@/shared/api/errors';
 import { useValidationMessage } from '@/shared/forms/validation';
 import { useTranslation } from '@/shared/i18n';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
-import { useBlockBackButton } from '@/shared/lib/use-block-back-button';
 import { useRunOnce } from '@/shared/lib/use-run-once';
 import { showErrorToast, showSuccessToast } from '@/shared/ui/toast';
 import { useAnnounce } from '@/shared/ui/use-announce';
@@ -15,7 +14,7 @@ import { useAnnounce } from '@/shared/ui/use-announce';
 import { useAuthErrorPresenter } from './use-auth-error-presenter';
 import { passwordChangeSchema, type PasswordChangeValues } from '../model/forms';
 import { evaluatePasswordRules, passwordLooksValid, rulesSatisfied } from '../model/password-rules';
-import { markPasswordChanged, usePasswordChangeSkippable, useSignedInUserId } from '../model/session-store';
+import { useSignedInUserId } from '../model/session-store';
 import { clearTempPasswordToken, getTempPasswordReason, getTempPasswordToken, getTempPasswordUserId } from '../model/temp-password-vault';
 import { useChangePassword, type PasswordChangeVariant } from '../mutations/use-change-password';
 
@@ -38,27 +37,25 @@ function leaveToSignIn() {
 /** 서버가 내린 필드 오류의 RHF `type`. 이때 `message`는 번역 전 오류 코드다. */
 const SERVER_ERROR = 'server';
 
-/** 제목·본문 문구: 임시비밀번호, 90일 만료(로그인 전 흐름 포함), 설정에서 스스로 변경. */
+/** 제목·본문 문구: 임시비밀번호, 90일 만료(둘 다 로그인 전 `PASSWORD_CHANGE_REQUIRED`, 서버 `reason`), 설정에서 스스로 변경. */
 export type PasswordChangeCopy = 'temporary' | 'expired' | 'voluntary';
 
 /**
- * 비밀번호 변경 화면의 동작(`temporary`는 임시비밀번호라 로그인 전, 건너뛰기 불가): 실시간 규칙 힌트, "두 번 동일" 검사, 한 번에 하나만 제출, 그리고 서버 실패가
+ * 비밀번호 변경 화면의 동작(`temporary`는 로그인 전 임시·만료 비밀번호 변경이라 건너뛰기 없음, `voluntary`는 설정에서 스스로 변경): 실시간 규칙 힌트, "두 번 동일" 검사, 한 번에 하나만 제출, 그리고 서버 실패가
  * 화면에 의미하는 바(현재 비밀번호 오류는 해당 입력란 아래, 규칙 위반/재사용 비밀번호는
  * 새 비밀번호 아래와 규칙 목록). 화면은 이 훅이 반환한 것만 렌더링한다.
  */
-export function usePasswordChange(variant: PasswordChangeVariant = 'expired') {
+export function usePasswordChange(variant: PasswordChangeVariant) {
   const { t } = useTranslation();
   const temporary = variant === 'temporary';
-  const voluntary = variant === 'voluntary';
   const navigation = useNavigation();
-  const skippable = usePasswordChangeSkippable() && variant === 'expired';
   const runOnce = useRunOnce();
   // 임시비밀번호 흐름의 사유·아이디는 vault에서 한 번만 읽는다(화면이 떠나며 vault가 비워져도 문구가 바뀌지 않게).
   const [tempReason] = useState(getTempPasswordReason);
   const [tempUserId] = useState(getTempPasswordUserId);
   const signedInUserId = useSignedInUserId();
   const userId = temporary ? tempUserId : signedInUserId;
-  const copy: PasswordChangeCopy = temporary ? (tempReason === 'PASSWORD_EXPIRED' ? 'expired' : 'temporary') : voluntary ? 'voluntary' : 'expired';
+  const copy: PasswordChangeCopy = temporary ? (tempReason === 'PASSWORD_EXPIRED' ? 'expired' : 'temporary') : 'voluntary';
   // 서버 판정 중 입력란 오류(현재 비밀번호 오류, 새 비밀번호 거부)는 RHF 필드 오류(`type: 'server'`, `message`는 오류 코드)로 둔다.
   // 규칙 목록 강조(위반 항목, 재사용)는 오류 문장이 아닌 힌트라 따로 보관한다.
   const [violations, setViolations] = useState<readonly string[]>([]);
@@ -108,9 +105,6 @@ export function usePasswordChange(variant: PasswordChangeVariant = 'expired') {
     return () => queueMicrotask(unsubscribe);
   }, [temporary, navigation]);
 
-  // "다음에"를 허용하지 않는 만료 변경은 Android 뒤로가기로도 빠져나갈 수 없다(디자인 1-9). 임시비밀번호·설정은 뒤로가기 = 취소.
-  useBlockBackButton(variant === 'expired' && !skippable);
-
   const presentInline = useAuthErrorPresenter({
     onInline: ({ code, extras }) => {
       if (code === 'CURRENT_PASSWORD_INVALID') {
@@ -140,9 +134,9 @@ export function usePasswordChange(variant: PasswordChangeVariant = 'expired') {
   const change = useChangePassword(variant, {
     onMutate: clearServerErrors,
     onSuccess: () => {
-      // 임시비밀번호는 로그인 완료, 만료 변경은 게이트 해제로 `Stack.Protected`가 홈으로 보낸다. 설정에서 연 변경만 직접 돌아간다.
+      // 임시비밀번호는 로그인 완료로 `Stack.Protected`가 홈으로 보낸다. 설정에서 연 변경은 직접 돌아간다.
       showSuccessToast({ id: 'password-changed', title: t('auth.passwordChange.done') });
-      if (voluntary) backToSettings();
+      if (!temporary) backToSettings();
     },
     onError: presentError,
   });
@@ -159,7 +153,7 @@ export function usePasswordChange(variant: PasswordChangeVariant = 'expired') {
   const submit = handleSubmit(({ currentPassword, newPassword: next }) => {
     // 키보드 "완료"로도 들어오므로 버튼과 같은 조건을 다시 확인한다(규칙·일치 검사는 스키마 밖에 있다).
     if (!canSubmit) return;
-    // 성공하면 이 화면을 떠나므로(로그인 완료·게이트 해제로 홈, 설정으로 돌아감) 잠금을 풀지 않는다: 화면이 사라지는 동안
+    // 성공하면 이 화면을 떠나므로(로그인 완료로 홈, 설정으로 돌아감) 잠금을 풀지 않는다: 화면이 사라지는 동안
     // `reset()`으로 다시 활성화된 버튼을 눌러도 두 번째 변경(이미 쓴 임시 토큰·바뀐 현재 비밀번호)을 보내지 않는다. 실패만 푼다.
     runOnce((done) =>
       change.mutate(
@@ -189,9 +183,7 @@ export function usePasswordChange(variant: PasswordChangeVariant = 'expired') {
     focusNew: () => setFocus('newPassword'),
     focusConfirm: () => setFocus('confirmPassword'),
     blurConfirm: () => setConfirmBlurred(true),
-    /** 서버가 허용하는 경우에만. 아무것도 바꾸지 않고 게이트를 푼다. */
-    skip: skippable ? () => navigateOnce(markPasswordChanged) : undefined,
     /** 임시비밀번호는 변경을 취소하고 로그인으로, 설정에서 연 변경은 설정으로 돌아간다. */
-    leave: temporary ? leaveToSignIn : voluntary ? backToSettings : undefined,
+    leave: temporary ? leaveToSignIn : backToSettings,
   };
 }

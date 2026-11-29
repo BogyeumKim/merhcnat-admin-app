@@ -190,7 +190,6 @@ export const ko: typeof en = {
       new: '새 비밀번호',
       confirm: '새 비밀번호 확인',
       submit: '비밀번호 변경하기',
-      later: '다음에',
       match: '비밀번호가 일치해요',
       mismatch: '비밀번호가 일치하지 않아요',
       ruleLength: '8~20자',

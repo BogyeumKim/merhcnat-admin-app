@@ -1,7 +1,7 @@
 import type { NativeStackNavigationOptions } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 
-import { useIsSignedIn, useMustChangePassword, useSessionEndedRedirect } from '@/features/auth';
+import { useIsSignedIn, useSessionEndedRedirect } from '@/features/auth';
 import { SHEET_CORNER_RADIUS, useNativeColors, useWindowLayout } from '@/shared/theme';
 
 import { useTrackCurrentPath } from './current-path';
@@ -67,7 +67,6 @@ export function RootNavigator() {
   useSessionEndedRedirect();
   useTrackCurrentPath();
   const isSignedIn = useIsSignedIn();
-  const mustChangePassword = useMustChangePassword();
   const { scheme, background } = useNativeColors();
   const { prefersFullSheet, fullSheetDetent } = useWindowLayout();
   // Android: 시트 모양(폭, 위 여백)은 `SheetSurface` 카드가 그린다(`sheetOptions`). iOS는 네이티브 시트.
@@ -75,10 +74,7 @@ export function RootNavigator() {
 
   return (
     <Stack screenOptions={scheme === 'dark' ? SCREEN_DEFAULTS_DARK : SCREEN_DEFAULTS_LIGHT}>
-      <Stack.Protected guard={isSignedIn && mustChangePassword}>
-        <Stack.Screen name="password-change" options={NO_GESTURE} />
-      </Stack.Protected>
-      <Stack.Protected guard={isSignedIn && !mustChangePassword}>
+      <Stack.Protected guard={isSignedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="settings-password" />

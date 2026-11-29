@@ -51,8 +51,7 @@ export function useSignIn() {
     if (result.status === 'CHALLENGE_REQUIRED') await openSheet('/verify');
     // 임시비밀번호: 새 비밀번호를 등록하기 전에는 홈으로 갈 수 없다.
     else if (result.status === 'TEMP_PASSWORD_REQUIRED') router.push('/temp-password');
-    // 로그인하면 라우트 그룹이 바뀐다. 비밀번호 변경 화면을 명시하지 않으면 스택이 항상 접근 가능한 아무 라우트에 떨어진다.
-    else if (result.passwordChangeRequired) router.replace('/password-change');
+    // 로그인 완료(`AUTHENTICATED`)는 라우트 그룹이 바뀌어 `Stack.Protected`가 홈으로 보낸다.
   };
 
   // 잠금은 실패하면 바로, 성공하면 다음 화면으로 이동을 시작한 뒤에 푼다: 인증 시트를 띄우기 전 블러 대기 동안

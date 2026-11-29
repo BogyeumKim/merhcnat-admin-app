@@ -14,7 +14,6 @@ import { UserType } from '../model/user-type';
  * 시나리오(ID 입력):
  *   1234       ID 1234 + 비밀번호 1234 -> 바로 로그인(등록된 기기, 코드 없음)
  *   merchant   타입 1, 등록된 기기 -> 바로 로그인
- *   pwchange   바로 로그인되지만 비밀번호가 90일 경과 -> 비밀번호 변경 화면이 먼저 열림
  *   kakao      타입 1, 새 기기 -> KAKAO / SMS / EMAIL 선택(KAKAO "최근 사용") 후 코드
  *   phoneonly  타입 1, 새 기기, 이메일 없음 -> KAKAO / SMS만
  *   emailonly  타입 1, 새 기기, 휴대폰 없음 -> 받을 이메일 확인 후 코드
@@ -27,6 +26,7 @@ import { UserType } from '../model/user-type';
  *   locked     -> 로그인 시 400 ACCOUNT_LOCKED
  *   suspended  -> 400 ACCOUNT_SUSPENDED(비밀번호가 맞은 뒤)   suspotp -> 코드 단계에서 400 ACCOUNT_SUSPENDED
  *   temp       -> 200 PASSWORD_CHANGE_REQUIRED(임시비밀번호, 바로)   tempotp -> 코드 통과 후 임시비밀번호 변경
+ *   expired    -> 200 PASSWORD_CHANGE_REQUIRED(reason PASSWORD_EXPIRED, 90일 만료 문구)
  *   update     -> 403 UPDATE_REQUIRED     insecure -> 400 DEVICE_INSECURE     idle -> 로그인 후 6초 뒤 401
  *   blocked    -> 400 UNSUPPORTED_LOGIN_TYPE      maint -> 503 MAINTENANCE(기간 포함)
  *   notallowed -> 400 LOGIN_NOT_ALLOWED(비밀번호는 맞지만 계정 상태가 사용 중이 아님)
@@ -66,6 +66,11 @@ const wrongInARow = new Map<string, number>();
 const lockedAtOf = new Map<string, string>();
 
 const wait = () => new Promise<void>((resolve) => setTimeout(resolve, LATENCY_MS));
+
+/** 실제 클라이언트처럼 호출자가 중단한 요청은 결과(토큰 적용 포함)를 남기지 않는다. */
+function assertNotAborted(signal: AbortSignal | undefined) {
+  if (signal?.aborted) throw new Error('Aborted');
+}
 const invalidCredentials = (remainingAttempts?: number) =>
   new ApiError({ status: 401, code: 'INVALID_CREDENTIALS', extras: remainingAttempts === undefined ? {} : { remainingAttempts } });
 
@@ -92,13 +97,7 @@ export const mockAuthApi: AuthApi = {
     if (id === '1234') {
       if (password !== '1234') throw invalidCredentials();
       setAccessToken(MOCK_TOKEN);
-      return { status: 'AUTHENTICATED', userType: UserType.Mid, passwordChangeRequired: false, passwordChangeSkippable: false };
-    }
-
-    // 비밀번호가 90일을 넘음: 로그인은 되지만 비밀번호 변경 화면이 먼저 나온다.
-    if (id === 'pwchange') {
-      setAccessToken(MOCK_TOKEN);
-      return { status: 'AUTHENTICATED', userType: UserType.Mid, passwordChangeRequired: true, passwordChangeSkippable: false };
+      return { status: 'AUTHENTICATED', userType: UserType.Mid };
     }
 
     switch (id) {
@@ -108,6 +107,8 @@ export const mockAuthApi: AuthApi = {
         throw new ApiError({ status: 400, code: 'ACCOUNT_SUSPENDED' });
       case 'temp':
         return { status: 'TEMP_PASSWORD_REQUIRED', challengeToken: `mock-temp-${Date.now()}` };
+      case 'expired':
+        return { status: 'TEMP_PASSWORD_REQUIRED', reason: 'PASSWORD_EXPIRED', challengeToken: `mock-temp-${Date.now()}` };
       case 'update':
         throw new ApiError({ status: 403, code: 'UPDATE_REQUIRED', extras: { minAppVersion: '1.1.0' } });
       case 'insecure':
@@ -116,7 +117,7 @@ export const mockAuthApi: AuthApi = {
         // 로그인 후 몇 초 뒤 서버가 세션을 끊어(유휴 타임아웃) 로그아웃 안내를 확인할 수 있게 한다.
         setAccessToken(MOCK_TOKEN);
         setTimeout(notifyUnauthorized, 6000);
-        return { status: 'AUTHENTICATED', userType: UserType.Mid, passwordChangeRequired: false, passwordChangeSkippable: false };
+        return { status: 'AUTHENTICATED', userType: UserType.Mid };
       case 'blocked':
         throw new ApiError({ status: 400, code: 'UNSUPPORTED_LOGIN_TYPE' });
       case 'notallowed':
@@ -134,7 +135,7 @@ export const mockAuthApi: AuthApi = {
       }
       case 'merchant':
         setAccessToken(MOCK_TOKEN);
-        return { status: 'AUTHENTICATED', userType: UserType.Mid, passwordChangeRequired: false, passwordChangeSkippable: false };
+        return { status: 'AUTHENTICATED', userType: UserType.Mid };
     }
 
     const account = ACCOUNTS[id];
@@ -144,7 +145,7 @@ export const mockAuthApi: AuthApi = {
     // 등록된 기기의 메시지 코드 계정은 코드가 필요 없다(서버가 결정하며 mock은 이를 따른다).
     if (account.loginType === 1 && account.deviceState === 'MATCH' && id !== 'lockotp') {
       setAccessToken(MOCK_TOKEN);
-      return { status: 'AUTHENTICATED', userType: account.userType, passwordChangeRequired: false, passwordChangeSkippable: false };
+      return { status: 'AUTHENTICATED', userType: account.userType };
     }
 
     const challengeToken = `mock-challenge-${Date.now()}-${challenges.size}`;
@@ -177,8 +178,9 @@ export const mockAuthApi: AuthApi = {
     return result;
   },
 
-  async sendCode({ challengeToken, channel }) {
+  async sendCode({ challengeToken, channel, signal }) {
     await wait();
+    assertNotAborted(signal);
     const challenge = challengeOf(challengeToken);
     assertNotLocked(challenge.userId);
     if (challenge.account.loginType === 0 || channel === 'TOTP') throw new ApiError({ status: 400, code: 'OTP_CHANNEL_INVALID' });
@@ -187,8 +189,9 @@ export const mockAuthApi: AuthApi = {
     return { expiresInSeconds: EXPIRES_IN_SECONDS, resendAfterSeconds: RESEND_AFTER_SECONDS, destination };
   },
 
-  async verifyCode({ challengeToken, code }) {
+  async verifyCode({ challengeToken, code, signal }) {
     await wait();
+    assertNotAborted(signal);
     const challenge = challengeOf(challengeToken);
     assertNotLocked(challenge.userId);
 
@@ -216,6 +219,6 @@ export const mockAuthApi: AuthApi = {
     }
     challenges.delete(challengeToken);
     setAccessToken(MOCK_TOKEN);
-    return { status: 'AUTHENTICATED', userType: challenge.account.userType, passwordChangeRequired: false, passwordChangeSkippable: false };
+    return { status: 'AUTHENTICATED', userType: challenge.account.userType };
   },
 };

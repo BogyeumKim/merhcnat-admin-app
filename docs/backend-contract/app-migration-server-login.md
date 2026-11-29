@@ -33,7 +33,7 @@ otp/verify ───────────────────────
 
 1. `POST /api/auth/login` `{ userId, password, device }`
    - `device`: `{ deviceId(≤64), platform: "IOS"|"ANDROID", osVersion?, deviceModel?, appVersion? }` (`features/auth/model/device-info.ts`)
-   - **200 `step: SUCCESS`** = 로그인 완료 (등록 기기 + loginType 1). `{ step, userId, accessToken, loginType, userType, deviceState: "MATCH", passwordChangeRequired, passwordChangeSkippable, passwordChangedAt, deviceSecret? }`
+   - **200 `step: SUCCESS`** = 로그인 완료 (등록 기기 + loginType 1). `{ step, userId, accessToken, loginType, userType, deviceState: "MATCH", passwordChangeRequired, passwordChangeSkippable, passwordChangedAt, deviceSecret? }`. 변경 요구 플래그 두 개는 **항상 `false`**다(서버 main c93ea55 확정, "나중에 바꾸기" 기능 없음). 앱은 검증하지 않고 통과시키며 분기에 쓰지 않는다. 비밀번호를 바꿔야 하는 계정은 `SUCCESS`가 아니라 아래 `PASSWORD_CHANGE_REQUIRED`로만 온다
    - **200 `step: MFA_REQUIRED`** = 비밀번호 통과, 추가 인증 필요 (**로그인이 아님**). `{ step, message, userId, loginType, userType, deviceState: "NONE"|"MATCH"|"CHANGED", channels, lastUsedChannel?, challengeToken, registeredUserIdMasked?, deviceRegisteredToOtherAccount? }`.
    - **200 `step: PASSWORD_CHANGE_REQUIRED`** = 임시비밀번호·90일 만료. `{ step, message, userId, challengeToken, reason }`(아래 "보안 변경"). `challengeToken`은 5분이며, `otp/send`가 성공할 때마다 "새 OTP 만료 + 60초"까지 연장된다(로그인 후 최대 15분, 서버 DB가 관리, 토큰 값은 그대로). 상한을 넘기면 401 `CHALLENGE_EXPIRED` → 처음부터 로그인. 비밀번호 변경 토큰은 5분 고정.
      - `channels`: `[{ channel, destination }]`(서버가 마스킹: `010-****-0000`, `te****@example.com`). loginType 0 → `[{ channel: "TOTP" }]`(MATCH여도 항상). loginType 1 → `user.phone_number`가 NULL/''이 아니면 KAKAO·SMS, `user.email`이 NULL/''이 아니면 EMAIL(순서 KAKAO, SMS, EMAIL).
@@ -87,6 +87,7 @@ envelope가 없는 응답(프록시·CDN·WAF HTML 등)은 503만 `MAINTENANCE`�
 - 로그인 완료는 본문 `accessToken`이 있는 200 `step: SUCCESS`뿐이다.
 - 비밀번호는 `login` 호출에만 쓰고 바로 버린다 (mutation 변수 `gcTime: 0`, 호출 후 `reset()`). 이후 단계는 `challengeToken`만 쓴다.
 - `challengeToken`은 메모리 전용 모듈 변수(`model/challenge-vault.ts`)에만 두고, 성공/취소/로그아웃/새 로그인/5분 경과 시 폐기한다. 디스크, SecureStore, React 상태, 쿼리 캐시, 로그에 두지 않는다.
+- 취소(인증 시트 닫힘)·로그아웃·새 로그인으로 폐기하면 그 challenge로 보낸 `otp/send`·`otp/verify`를 중단하고, 이미 온 응답도 버린다(토큰 미적용, 로그인 미완료, 오류 미표시). 서버가 그 사이 검증을 처리했다면 발급된 세션은 앱이 쓰지 않은 채 남는다(다음 로그인이 대체). 기기 비밀키는 서버가 기기를 등록한 사실이므로 토큰 적용 전에 저장될 수 있다.
 - `accessToken`이 없는 200 `SUCCESS`는 계약 위반(`INVALID_RESPONSE`)이라 로그인으로 치지 않는다.
 - 사용자 타입은 `0, 1, 2, 3, 4, 5, 9`만 받는다. 아니면 `INVALID_RESPONSE`.
 
@@ -102,7 +103,7 @@ envelope가 없는 응답(프록시·CDN·WAF HTML 등)은 503만 `MAINTENANCE`�
 
 ## 환경
 
-- iOS 시뮬레이터: `http://localhost:8080` 그대로 (Info.plist의 `NSAllowsLocalNetworking`).
+- iOS 시뮬레이터: `http://localhost:8080` 그대로 (Info.plist의 `NSAllowsLocalNetworking`, **Debug 빌드에만** 남는다. Release 빌드는 `plugins/withReleaseAts.js`가 지우고 `env.ts`가 `https://`만 허용한다. `docs/architecture/api-conventions.md` 8절).
 - Android 에뮬레이터: 개발 빌드에서 `localhost`를 `10.0.2.2`로 바꿔 요청한다 (`shared/config/env.ts`). 실기기는 `EXPO_PUBLIC_API_BASE_URL`에 PC의 LAN IP를 쓴다. 평문 HTTP는 개발 빌드에서만 가정한다.
 - `.env.development`는 `EXPO_PUBLIC_API_MOCK=0`이라 서버가 떠 있어야 로그인된다. 서버 없이 화면만 보려면 `EXPO_PUBLIC_API_MOCK=1` (mock 시나리오는 `auth-api.mock.ts` 주석 / `login-ui.md`).
 - `.env` 값을 바꾸면 Metro를 다시 시작해야 반영된다 (`npx expo start --clear`).
@@ -131,7 +132,7 @@ envelope가 없는 응답(프록시·CDN·WAF HTML 등)은 503만 `MAINTENANCE`�
 | 503 `SESSION_STORE_UNAVAILABLE` | 서버 세션 저장소 장애 | **로그아웃하지 않는다.** 토큰 유지, 쿼리는 5xx 규칙으로 재시도, 최종 실패 시 토스트("잠시 후 다시 시도해 주세요", 전역 `QueryCache.onError`), mutation은 `presentationOf` = `toast`. envelope가 있으므로 점검(`MAINTENANCE`)으로 처리하지 않는다(envelope 없는 503만 점검) |
 
 - 401 판단은 `shared/api/client.ts`가 토큰을 실은 같은 세션 요청에만 하며, 응답 `code`를 `notifyUnauthorized(code)`로 넘겨 `session-store`가 이유를 고른다.
-- `PUT /api/users/me/password` 성공은 200 **`{ accessToken }`(새 토큰)**이다. 서버가 세션을 새 토큰으로 교체하므로 이전 토큰은 401 `SESSION_REPLACED`가 된다. 기기 등록·`deviceSecret`은 그대로다. 앱은 **다시 로그인시키지 않는다**: `changePassword`가 응답 수락 뒤 `apiTokenJson`의 `adoptIssuedToken`으로 메모리 토큰을 교체하고, 앱은 비밀번호 변경 요구 상태를 풀어(`markPasswordChanged()`, `Stack.Protected`가 홈으로 보냄) "비밀번호를 바꿨어요" 성공 토스트를 띄운다. 임시비밀번호 변경(`POST /api/auth/password/temp`)은 그대로 로그인까지 완료한다.
+- `PUT /api/users/me/password` 성공은 200 **`{ accessToken }`(새 토큰)**이다. 서버가 세션을 새 토큰으로 교체하므로 이전 토큰은 401 `SESSION_REPLACED`가 된다. 기기 등록·`deviceSecret`은 그대로다. 앱은 **다시 로그인시키지 않는다**: `changePassword`가 응답 수락 뒤 `apiTokenJson`의 `adoptIssuedToken`으로 메모리 토큰을 교체하고, 앱은 "비밀번호를 바꿨어요" 성공 토스트를 띄운 뒤 설정으로 돌아간다(설정 > 비밀번호 변경만 이 API를 쓴다. 로그인 직후 강제 변경 화면은 없다). 임시비밀번호 변경(`POST /api/auth/password/temp`)은 그대로 로그인까지 완료한다.
 - 비밀번호 정책: 8~20자, 영문(A-Z/a-z)·숫자(0-9)·특수문자(공백 없는 출력 가능 ASCII 기호 ``!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~``) 모두 포함, 그 외 문자(한글, 공백, 이모지, 전각)는 불가 → 400 `PASSWORD_POLICY_VIOLATION` `violations: ["CHARSET"]`. 아이디 포함 금지, 최근 비밀번호 재사용 금지는 서버만 판단한다. 앱의 규칙 목록 "영문·숫자·특수문자 모두 포함" 줄은 허용 밖 글자가 있으면 실패로 바뀌고 문구가 "영문·숫자·특수문자만 쓸 수 있어요 (공백·한글·이모지 불가)"로 바뀐다(`password-rules.ts`).
 
 ## 점검 · 버전 차단 (2026-11-22)

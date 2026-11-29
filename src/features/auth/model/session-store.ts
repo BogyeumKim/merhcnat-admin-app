@@ -9,8 +9,6 @@ import { authFlowActions } from './auth-flow-store';
 import { clearTempPasswordToken } from './temp-password-vault';
 import type { UserType } from './user-type';
 
-type PasswordChange = { required: boolean; skippable: boolean };
-
 /**
  * 세션이 끝난 이유(로그인 화면 안내 문구를 고른다). `replaced`: 다른 로그인이 이 세션을 대체(`SESSION_REPLACED`),
  * `expired`: 유휴 만료·세션 삭제·유효하지 않은 토큰.
@@ -21,12 +19,10 @@ type State = {
   userType: UserType | null;
   /** 로그인한 아이디. 비밀번호 변경 규칙("아이디 포함 금지") 힌트 전용이며 로그·화면 출력에 쓰지 않는다. 모르면 `null`. */
   userId: string | null;
-  passwordChange: PasswordChange;
   sessionEnded: SessionEndReason | null;
 };
 
-const noPasswordChange: PasswordChange = { required: false, skippable: false };
-const initialState: State = { userType: null, userId: null, passwordChange: noPasswordChange, sessionEnded: null };
+const initialState: State = { userType: null, userId: null, sessionEnded: null };
 
 /**
  * 로그인 상태. 액세스 토큰 자체는 여기에 없다: API 클라이언트가 읽고 교체할 수 있도록 `shared/api/session-token`의
@@ -35,12 +31,10 @@ const initialState: State = { userType: null, userId: null, passwordChange: noPa
 const useSessionStore = create(
   combine(initialState, (set) => ({
     actions: {
-      signIn: (userType: UserType, userId: string | null, passwordChange: PasswordChange) =>
-        set({ userType, userId, passwordChange, sessionEnded: null }),
-      passwordChanged: () => set({ passwordChange: noPasswordChange }),
+      signIn: (userType: UserType, userId: string | null) => set({ userType, userId, sessionEnded: null }),
       /** `ended`: 서버가 세션을 끝낸 이유. 로그아웃과 같은 갱신에서 설정하므로 내비게이터가 두 화면 그룹이 모두 없는 상태를 거치지 않는다. */
       clear: (ended: SessionEndReason | null = null) =>
-        set({ userType: null, userId: null, passwordChange: noPasswordChange, sessionEnded: ended }),
+        set({ userType: null, userId: null, sessionEnded: ended }),
       sessionEnded: (ended: SessionEndReason | null) => set({ sessionEnded: ended }),
     },
   })),
@@ -67,17 +61,8 @@ export const useSessionEndReason = () => useSessionStore((store) => store.sessio
 /** 안내를 확인함: 로그인 화면으로 이동한다. */
 export const acknowledgeSessionEnded = () => useSessionStore.getState().actions.sessionEnded(null);
 
-/** 로그인했지만 서버가 비밀번호 변경을 먼저 요구함(90일 경과). */
-export const useMustChangePassword = () =>
-  useSessionStore((store) => store.userType !== null && store.passwordChange.required);
-
 /** 로그인한 아이디(모르면 `null`). 비밀번호 규칙 힌트 전용: 로그나 화면에 내보내지 않는다. */
 export const useSignedInUserId = () => useSessionStore((store) => store.userId);
-
-export const usePasswordChangeSkippable = () => useSessionStore((store) => store.passwordChange.skippable);
-
-/** 비밀번호를 변경함(또는 허용되는 경우 건너뜀): 메인 화면을 열 수 있다. */
-export const markPasswordChanged = () => useSessionStore.getState().actions.passwordChanged();
 
 const signOutHandlers = new Set<() => void>();
 
@@ -92,7 +77,7 @@ export function assertTokenIssued() {
   if (getAccessToken() === null) throw new ApiError({ status: 200, code: 'INVALID_RESPONSE' });
 }
 
-type SignInResult = { userType: UserType; userId?: string; passwordChangeRequired: boolean; passwordChangeSkippable: boolean };
+type SignInResult = { userType: UserType; userId?: string };
 
 /**
  * 인증이 완전히 성공했을 때 한 번 호출된다(토큰은 이미 메모리에 있음). 아이디는 서버가 준 값을 우선하고,
@@ -100,10 +85,7 @@ type SignInResult = { userType: UserType; userId?: string; passwordChangeRequire
  */
 export function completeSignIn(result: SignInResult, enteredUserId: string | null = null) {
   authFlowActions().clear();
-  useSessionStore.getState().actions.signIn(result.userType, result.userId ?? enteredUserId, {
-    required: result.passwordChangeRequired,
-    skippable: result.passwordChangeSkippable,
-  });
+  useSessionStore.getState().actions.signIn(result.userType, result.userId ?? enteredUserId);
 }
 
 /**

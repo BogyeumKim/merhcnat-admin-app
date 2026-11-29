@@ -20,7 +20,7 @@
 계약과 오류 표: `docs/backend-contract/app-migration-server-login.md`.
 
 1. 로그인: `POST /api/auth/login`(ID, 비밀번호, 기기 정보). HTTP 200 `step: SUCCESS`(등록된 기기 + 문자/카카오 계정)이면 본문 `accessToken`과 함께 바로 로그인 완료, 200 `step: MFA_REQUIRED`면(로그인이 아님, 본문 `step`으로 판별) `challengeToken`을 메모리에 두고 `/verify` 시트로 간다. 비밀번호는 여기서 버린다.
-2. `/verify`(form sheet; 일반 시트처럼 아래로 내리거나 취소로 닫고, 닫히면 진행 중이던 챌린지가 함께 지워진다):
+2. `/verify`(form sheet; 일반 시트처럼 아래로 내리거나 취소로 닫고, 닫히면 진행 중이던 챌린지가 함께 지워진다. 이때 진행 중인 `otp/send`·`otp/verify`도 중단되고, 이미 응답이 왔더라도 결과를 버린다: 늦게 온 `SUCCESS`의 토큰을 적용하거나 로그인을 완료하지 않고, `PASSWORD_CHANGE_REQUIRED`의 변경 토큰도 보관하지 않으며, 오류 토스트도 띄우지 않는다. `challenge-vault`의 challenge별 `AbortController` → `apiTokenJson` `signal`):
    - `deviceState`가 `NONE`/`CHANGED`면 먼저 새 기기 안내 + 계속/취소.
    - TOTP는 바로 코드 입력. 카카오/문자는 사용자가 채널을 고른 뒤 `otp/send` → 코드 입력 (서버가 준 `resendAfterSeconds`만큼 "N초 후 다시 받기" UI 타이머(서버 강제 아님, 받을 곳 다시 고르기에서는 대기 없이 바로 발송), `expiresInSeconds`로 남은 시간 표시). 수단 카드(같은 수단 포함)를 누를 때마다 항상 새 코드를 보낸다: 코드 입력에서 뒤로 가면 입력 중이던 코드는 버리고, "보낸 인증번호 입력하기"처럼 이전 코드를 재사용하는 카드 상태는 없다. 챌린지당 5회, 6번째 429 `OTP_SEND_LIMIT_EXCEEDED`는 토스트 + 시트 닫기. "최근 사용" 배지는 유지.
    - 닫기는 진행 막대 줄 끝의 X 아이콘 버튼(공용 `IconButton` + `TOP_BAR_GLYPH`: iOS `xmark`, Android Material `close`, 44pt, 라벨 `auth.verify.close`) 하나다(수단 선택·이메일 전용·코드 입력, "로그인이 안 되나요?" 시트 머리). 하단 "닫기" 버튼은 주 동작 옆 보조 선택인 기기 변경 안내(`DeviceNotice`)와 연락처 없음 안내에만 남긴다.
@@ -28,7 +28,7 @@
    - 코드 단계 상태(`code-entry.tsx`): 발송 중은 카드 스피너 또는 재전송 자리의 "전송 중…", 확인 중은 6칸 잠김 + "확인하고 있어요", 틀림은 6칸을 비우고(`attempt` 키로 다시 마운트, 포커스·커서는 코드로 옮기지 않음: 자동 포커스는 코드 단계 진입·새 코드 때만) 빨간 칸 + 칸 아래 오류 문구, 다시 받기는 틀려도 앞당기지 않고 서버 `resendAfterSeconds` 타이머를 그대로 따른다, 시간 초과(0초 또는 `OTP_EXPIRED`)는 칸 비활성 + 문구 + [인증번호 다시 받기] 버튼 + "다른 방법으로 받기". TOTP는 남은 시간·다시 받기 없이 전용 문구와 "인증 앱을 쓸 수 없나요?"(도움말 OTP 항목).
    - 비밀번호·코드 오류는 같은 실패 횟수로 합산되고, 5번째 오류는 400 `ACCOUNT_LOCKED`(`userIdMasked`, `lockedAt`)다. 이후 해제 전까지 `otp/send`·`otp/verify`·로그인 모두 `ACCOUNT_LOCKED`. 2단계 인증 중(`otp/send`·`otp/verify`) 받은 잠김·정지는 **인증 시트를 닫고** 로그인 화면 위에 안내 화면을 띄운다(`route-blocking-error.ts`: `dismissAll()` → `push`, 같은 틱, 스택 [로그인, 안내]). 시트 안 잠김 안내는 없다. 시트 제거 시 `removed` 정리로 challenge·토큰이 폐기되고, 로그인 화면은 마운트된 채라 아이디·비밀번호가 남는다. 로그인 요청 자체의 잠김도 같은 안내 화면이다(로그인 화면뿐이라 `push`만). 안내 화면의 [로그인 화면으로]는 안내를 닫고 로그인 화면으로 돌아온다(값 유지). 기기 변경(`CHANGED`) 안내 시트는 `registeredUserIdMasked`(가려진 기존 기기 아이디)를 보여준다. 연락처가 없으면 연락처 없음 시트(`no-contact-notice.tsx`).
    - X + 그래버는 유지한다(사용자 결정: X는 스와이프의 한 번 탭 대안).
-3. 성공 시 `completeSignIn(userType)` → 세션 store 갱신 → `Stack.Protected`가 `(tabs)`로 전환. 로그인이 끝날 때마다 알림 권한을 요청하고 `PUT /api/devices/me`로 서버에 알린다(`device-push.ts`).
+3. 성공 시 `completeSignIn(userType)` → 세션 store 갱신 → `Stack.Protected`가 `(tabs)`로 전환. 로그인한 채 비밀번호 변경을 강제하는 화면은 없다: 서버의 `SUCCESS`는 변경 요구 없이만 오고, 임시·만료 비밀번호는 토큰 없이 `PASSWORD_CHANGE_REQUIRED` → `/temp-password`로만 간다(2026-11-29 서버 확정). 로그인이 끝날 때마다 알림 권한을 요청하고 `PUT /api/devices/me`로 서버에 알린다(`device-push.ts`).
 4. 오류는 `ApiError.code`로 분류해 보여준다 (`feedback-ux.md`). **남은 시도 횟수는 어디에도 표시하지 않는다**(서버가 보내도 무시).
    - 자격 증명 실패: 아이디·비밀번호 칸에 빨간 테두리 없이 비밀번호 칸 아래 문구, 비밀번호만 비움.
    - 차단 화면(잠김 `ACCOUNT_LOCKED`·정지·점검·필수 업데이트·보안 위험 기기·세션 종료)은 모두 `BlockingScreenLayout`이고(모든 창에서 한 컬럼: 로고·상태 헤더·상세가 스크롤 안, 버튼은 아래 고정, 폴더블 좌우 분할 없음. 로고 숨김·위 여백은 로그인 히어로와 같은 규칙) Android 뒤로가기는 앱 종료(`useBlockBackButton(true, 'exit')`). 고객센터 연락은 `SupportContactButtons`(`openSupportChat`/`openSupportPhone`). 버튼은 화면이 직접 그리지 않고 셸에 데이터로 넘긴다(`showSupport`: 고객센터 버튼 쌍이 위, `primaryAction`: 주 버튼이 아래, 기본 `filled` 빨강). 그래서 [로그인 화면으로]·[업데이트하기]·[다시 로그인하기]는 모든 차단 화면에서 같은 주 버튼 색이다.
@@ -41,7 +41,7 @@
 
 ## 개발용 mock 시나리오 (`auth-api.mock.ts`, 더미 값만)
 
-아이디를 입력한다. 비밀번호는 `wrong` 외에는 아무거나. 자세한 시나리오(`1234`, `merchant`, `kakao`, `changed`, `totp`, `totpnew`, `nocontact`, `lockotp`, `suspended`, `temp`, `update`, `insecure`, `idle`, `offline`, `locked`, `blocked`, `notallowed`, `maint`)는 `auth-api.mock.ts` 맨 위 주석. 코드 `000000` = 성공, `999999` = 만료, 그 외 = 오류(화면에 횟수 표시 없음, 5회 오류면 `ACCOUNT_LOCKED`: 인증 시트가 닫히고 로그인 화면 위에 잠김 안내, 이후 그 아이디의 로그인·발송·검증 모두 잠김, JS를 다시 불러오면 풀림). `offline`은 네트워크 오류 토스트 확인용.
+아이디를 입력한다. 비밀번호는 `wrong` 외에는 아무거나. 자세한 시나리오(`1234`, `merchant`, `kakao`, `changed`, `totp`, `totpnew`, `nocontact`, `lockotp`, `suspended`, `temp`, `expired`, `update`, `insecure`, `idle`, `offline`, `locked`, `blocked`, `notallowed`, `maint`)는 `auth-api.mock.ts` 맨 위 주석. 코드 `000000` = 성공, `999999` = 만료, 그 외 = 오류(화면에 횟수 표시 없음, 5회 오류면 `ACCOUNT_LOCKED`: 인증 시트가 닫히고 로그인 화면 위에 잠김 안내, 이후 그 아이디의 로그인·발송·검증 모두 잠김, JS를 다시 불러오면 풀림). `offline`은 네트워크 오류 토스트 확인용.
 mock은 릴리스 번들에서 제거된다 (`__DEV__` 안 `require`; 릴리스 번들에서 `mock-access-token` 문자열 0건으로 확인).
 
 ## 서버 연동

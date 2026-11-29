@@ -28,13 +28,14 @@ const BODY_KEY = {
 } as const satisfies Record<PasswordChangeCopy, string>;
 
 /**
- * 비밀번호 변경 화면(세 흐름 공용): 90일 만료로 로그인 직후(`expired`, 서버가 "나중에"를 허용하지 않으면 넘어갈 수 없음),
- * 임시비밀번호·만료로 로그인 전(`temporary`, 문구는 서버 `reason`), 설정에서 스스로 변경(`voluntary`).
+ * 비밀번호 변경 화면(두 흐름 공용): 임시비밀번호·90일 만료로 로그인 전(`temporary`, 문구는 서버 `reason`),
+ * 설정에서 스스로 변경(`voluntary`). 로그인한 채 변경을 강제하는 흐름("나중에" 포함)은 없다.
+ * 라우트가 아니라 `TempPasswordScreen`·`SettingsPasswordScreen`이 감싸서 쓴다.
  * 레이아웃은 Korpay 디자인(1-9)을 따르며, 현재 비밀번호 입력란만 서버가 요구해서 추가된 것이다.
  * 들어오면 첫 입력란(현재 비밀번호: 디자인의 새 비밀번호 칸보다 위에 있어 먼저 채워야 함)에 커서를 둔다.
  * 요청 중에는 버튼에 스피너를 보이고 입력란을 잠근다.
  */
-export default function PasswordChangeScreen({ variant = 'expired' }: { variant?: PasswordChangeVariant }) {
+export default function PasswordChangeScreen({ variant }: { variant: PasswordChangeVariant }) {
   const { t } = useTranslation();
   const {
     control,
@@ -52,7 +53,6 @@ export default function PasswordChangeScreen({ variant = 'expired' }: { variant?
     focusNew,
     focusConfirm,
     blurConfirm,
-    skip,
     leave,
   } = usePasswordChange(variant);
 
@@ -67,16 +67,13 @@ export default function PasswordChangeScreen({ variant = 'expired' }: { variant?
             loading={pending}
             onPress={submit}
           />
-          {skip ? <NativeButton testID="password-change-later" variant="text" label={t('auth.passwordChange.later')} disabled={pending} onPress={skip} /> : null}
-          {leave ? (
-            <NativeButton
-              testID="password-change-back"
-              variant="text"
-              label={variant === 'voluntary' ? t('common.cancel') : t('auth.tempPassword.back')}
-              disabled={pending}
-              onPress={leave}
-            />
-          ) : null}
+          <NativeButton
+            testID="password-change-back"
+            variant="text"
+            label={variant === 'voluntary' ? t('common.cancel') : t('auth.tempPassword.back')}
+            disabled={pending}
+            onPress={leave}
+          />
         </>
       }>
       <Column style={{ width: '100%', paddingTop: spacing.lg }}>

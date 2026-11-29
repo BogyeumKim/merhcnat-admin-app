@@ -95,7 +95,8 @@ export function useVerifyFlow(challenge: ChallengeRequired) {
   }, [navigation, prefersFullSheet, fullSheetDetent, codeStep]);
 
   // 취소 시 challenge는 지우지 않는다: 시트가 사라지기 전에 비우면 `useVerifyRouteGuard`의 리다이렉트가 발동해
-  // 닫히는 도중 라우트가 교체된다. `removed` 리스너가 비운다.
+  // 닫히는 도중 라우트가 교체된다. `removed` 리스너가 비우며, 그때 진행 중인 발송·검증도 중단되고 늦게 온 결과(토큰 포함)는
+  // 버려진다(`challenge-vault`). 버려진 결과는 오류로도 알리지 않는다(`useSendCode`·`useVerifyCode`).
   const cancel = leaveVerification;
 
   const presentError = useAuthErrorPresenter({
@@ -157,8 +158,8 @@ export function useVerifyFlow(challenge: ChallengeRequired) {
         { channel: sent?.method ?? 'TOTP', code },
         {
           onSuccess: (result) => {
+            // 로그인 완료는 `Stack.Protected`가 홈으로 보낸다. 임시·만료 비밀번호만 변경 화면으로 간다.
             if (result.status === 'TEMP_PASSWORD_REQUIRED') router.replace('/temp-password');
-            else if (result.passwordChangeRequired) router.replace('/password-change');
           },
           onSettled: done,
         },
