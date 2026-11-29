@@ -75,6 +75,11 @@ type AppPayloads = {
     locale: Language;
     appVersion: string | null;
     appPlatform: AppPlatform | null;
+    /**
+     * 로그인 계정 유형(`features/auth` `UserType`: 0·1·2·3·4·5·9), 모르면 `null`. 웹의 화면 분기 전용이며
+     * 권한 판단은 서버가 한다. `shared`는 `features`를 import하지 않으므로 숫자로 둔다 (2026-11-29 추가, 하위 호환).
+     */
+    userType: number | null;
   };
   'auth.cleared': Record<string, never>;
   'nav.back': Record<string, never>;

@@ -63,7 +63,7 @@
 
 | type | payload | 언제 |
 | --- | --- | --- |
-| `auth.token` | `{ token, gen, reason, locale, appVersion, appPlatform }` | `bridge.ready`/`auth.request`(reason `initial`), 토큰이 바뀔 때(`rotated`, 설정 > 비밀번호 변경). `gen`은 토큰이 바뀔 때마다 오르는 값(`session-token.ts` `revision`). `appVersion`/`appPlatform`은 API 헤더(`X-App-Version`/`X-App-Platform`)와 같은 값(`APP_VERSION_INFO`), 못 읽으면 둘 다 `null` |
+| `auth.token` | `{ token, gen, reason, locale, appVersion, appPlatform, userType }` | `bridge.ready`/`auth.request`(reason `initial`), 토큰이 바뀔 때(`rotated`, 설정 > 비밀번호 변경). `gen`은 토큰이 바뀔 때마다 오르는 값(`session-token.ts` `revision`). `appVersion`/`appPlatform`은 API 헤더(`X-App-Version`/`X-App-Platform`)와 같은 값(`APP_VERSION_INFO`), 못 읽으면 둘 다 `null`. `userType`은 로그인 계정 유형 숫자(`UserType`: 0·1·2·3·4·5·9, 세션 store), 모르면 `null` (2026-11-29 추가, 하위 호환). 웹의 화면 분기 전용이며 권한 확인은 서버에 남는다(웹·앱 모두 이 값으로 접근을 허용하지 않는다) |
 | `auth.cleared` | `{}` | 어떤 경로로든 로그아웃한 순간(`subscribeAccessToken`) |
 | `nav.back` | `{}` + `id` | Android 하드웨어 뒤로가기(아래) |
 | `tab.reselect` | `{}` | 이미 보고 있는 탭을 다시 누름 |
