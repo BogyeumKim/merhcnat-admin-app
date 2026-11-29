@@ -1,9 +1,12 @@
 import type { NativeStackNavigationOptions } from 'expo-router';
+import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 import { Stack } from 'expo-router/stack';
 
 import { useIsSignedIn, useSessionEndedRedirect } from '@/features/auth';
+import { useTranslation } from '@/shared/i18n';
 import { SHEET_CORNER_RADIUS, useNativeColors, useWindowLayout } from '@/shared/theme';
 
+import { tabLabelKey } from './app-tabs';
 import { useTrackCurrentPath } from './current-path';
 
 /**
@@ -64,6 +67,7 @@ const SCREEN_DEFAULTS_LIGHT: NativeStackNavigationOptions = { headerShown: false
 const SCREEN_DEFAULTS_DARK: NativeStackNavigationOptions = { headerShown: false, statusBarStyle: 'light' };
 
 export function RootNavigator() {
+  const { t } = useTranslation();
   useSessionEndedRedirect();
   useTrackCurrentPath();
   const isSignedIn = useIsSignedIn();
@@ -75,7 +79,11 @@ export function RootNavigator() {
   return (
     <Stack screenOptions={scheme === 'dark' ? SCREEN_DEFAULTS_DARK : SCREEN_DEFAULTS_LIGHT}>
       <Stack.Protected guard={isSignedIn}>
-        <Stack.Screen name="(tabs)" />
+        {/*
+          헤더는 숨기지만 제목은 필요하다: iOS 뒤로 버튼(설정, 기능 화면)과 길게 눌러 여는 뒤로 메뉴가 이전 화면 제목을 쓴다.
+          없으면 라우트 이름 "(tabs)"가 그대로 보였다. 지금 선택된 탭의 라벨(홈, 전체메뉴 …)을 준다. Android는 뒤로 버튼에 제목이 없다.
+        */}
+        <Stack.Screen name="(tabs)" options={({ route }) => ({ title: t(tabLabelKey(getFocusedRouteNameFromRoute(route))) })} />
         <Stack.Screen name="settings" />
         <Stack.Screen name="settings-password" />
         <Stack.Screen name="feature/[id]" />

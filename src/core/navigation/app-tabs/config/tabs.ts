@@ -18,3 +18,8 @@ export const TAB_ITEMS = [
 }[];
 
 export type TabName = (typeof TAB_ITEMS)[number]['name'];
+
+/** 탭 라우트 이름의 라벨 키. 모르는 이름(아직 탭 상태가 없을 때 등)은 첫 탭(홈): `NativeTabs`의 초기 탭과 같다. */
+export function tabLabelKey(name: string | undefined) {
+  return (TAB_ITEMS.find((tab) => tab.name === name) ?? TAB_ITEMS[0]).labelKey;
+}
