@@ -9,6 +9,8 @@ const schema = z.object({
   apiMock: z.boolean(),
   /** 개발 전용: 로그인 안내 팝업을 fixture에서 제공한다. 릴리스 빌드에서는 무시된다. */
   noticeMock: z.boolean(),
+  /** 개발 전용: 시작 시 기기 보안 검사를 "위험"으로 만들어 보안 위험 기기 화면을 확인한다. 릴리스 빌드에서는 무시된다. */
+  forceInsecureDevice: z.boolean(),
   /** 필수 업데이트 화면용 App Store id(숫자). 앱 등록 전에는 없다. Android는 application id에서 스토어 링크를 만든다. */
   iosAppStoreId: z.string().regex(/^\d+$/).optional(),
 });
@@ -22,6 +24,7 @@ const parsed = schema.parse({
   apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
   apiMock: process.env.EXPO_PUBLIC_API_MOCK === '1',
   noticeMock: process.env.EXPO_PUBLIC_NOTICE_MOCK === '1',
+  forceInsecureDevice: __DEV__ && process.env.EXPO_PUBLIC_FORCE_INSECURE === '1',
   iosAppStoreId: process.env.EXPO_PUBLIC_IOS_APP_STORE_ID || undefined,
 });
 

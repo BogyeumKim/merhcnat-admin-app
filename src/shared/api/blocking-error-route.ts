@@ -19,6 +19,9 @@ export type BlockingPayloads = {
   suspended: Record<never, never>;
 };
 
+/** 보안 위험 기기 화면. 서버(`DEVICE_INSECURE`)와 시작 시 기기 검사(`features/app-gate`)가 같은 경로·값을 쓴다. */
+export const insecureDeviceRoute = () => ({ kind: 'insecure' as const, href: '/insecure-device' as const, data: {} });
+
 /** 서버가 준 선택값(`extras[key]`)을 각각 검증해, 한쪽이 잘못되어도 다른 쪽은 화면에 쓴다. */
 function pickExtras<K extends string>(error: ApiError, fields: Record<K, z.ZodType<string>>) {
   const picked: Partial<Record<K, string>> = {};
@@ -44,7 +47,7 @@ export function blockingErrorRoute(error: ApiError) {
       // 403 `UPDATE_REQUIRED` `data: { minAppVersion }`: "지금 x → 최신 y" 카드의 y이자 스토어에서 돌아온 뒤 다시 확인할 기준.
       return { kind, href: '/update-required' as const, data: pickExtras(error, { minAppVersion: version }) };
     case 'insecure':
-      return { kind, href: '/insecure-device' as const, data: {} };
+      return insecureDeviceRoute();
     case 'locked':
       return {
         kind,
@@ -58,3 +61,6 @@ export function blockingErrorRoute(error: ApiError) {
       return null;
   }
 }
+
+/** 차단 화면으로 보낼 경로와 표시 값(`blockingErrorRoute`의 결과 또는 `insecureDeviceRoute()`). */
+export type BlockingRoute = NonNullable<ReturnType<typeof blockingErrorRoute>>;

@@ -2,11 +2,12 @@ import '@/shared/i18n';
 
 import type { ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
 import { LogBox } from 'react-native';
 
 import { RootNavigator } from '@/core/navigation/root-stack';
+import { useStartupGate } from '@/core/navigation/use-startup-gate';
 import { AppProviders } from '@/core/providers/app-providers';
+import { checkDeviceSecurity } from '@/features/app-gate';
 import { ensureFreshInstallHandled } from '@/features/auth';
 import { ErrorScreen } from '@/shared/ui/error-screen';
 
@@ -14,6 +15,9 @@ SplashScreen.preventAutoHideAsync();
 
 /** 재설치 직후 iOS Keychain에 남은 이전 설치의 기기 값을 로그인 전에 지운다(실패해도 로그인을 막지 않는다). */
 ensureFreshInstallHandled();
+
+/** 기기 보안 검사를 첫 렌더와 나란히 시작한다(실행마다 한 번). 결과는 `useStartupGate`가 기다려 스플래시를 내린다. */
+checkDeviceSecurity();
 
 /**
  * 로그인 시트는 로그인 화면 위에 의도적으로 띄운다. 로그인 그룹이 스택의 첫 화면일 때 Expo Router가 경고하므로 이를 감수한다.
@@ -32,10 +36,8 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 
 /** 라우트 파일은 얇게: 스택·가드·시트 옵션은 `core/navigation/root-stack`, provider는 `core/providers/app-providers`. */
 export default function RootLayout() {
-  // hydrate할 것이 없으므로(세션은 메모리에 있고 i18n은 동기 초기화) 앱을 바로 보여준다.
-  useEffect(() => {
-    SplashScreen.hideAsync();
-  }, []);
+  // hydrate할 것은 없고(세션은 메모리, i18n은 동기 초기화) 기기 보안 검사만 기다린 뒤 스플래시를 내린다.
+  useStartupGate();
 
   return (
     <AppProviders>

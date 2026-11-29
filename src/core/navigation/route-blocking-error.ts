@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 
 import { isSignedInNow, signOutLocally } from '@/features/auth';
-import { blockingErrorRoute, type BlockingPresentation } from '@/shared/api/blocking-error-route';
+import { blockingErrorRoute, type BlockingPresentation, type BlockingRoute } from '@/shared/api/blocking-error-route';
 import type { ApiError } from '@/shared/api/errors';
 import { setBlockingNavigator } from '@/shared/lib/blocking-navigation';
 import { holdBlockingPayload } from '@/shared/model/blocking-payload';
@@ -47,7 +47,16 @@ const OVER_SIGN_IN: ReadonlySet<BlockingPresentation> = new Set(['locked', 'susp
 export function routeBlockingError(error: ApiError): boolean {
   const blocking = blockingErrorRoute(error);
   if (!blocking) return false;
-  if (getCurrentPath() === blocking.href || Date.now() < settlingUntil) return true;
+  showBlockingScreen(blocking);
+  return true;
+}
+
+/**
+ * 차단 화면으로 이동한다(위 `routeBlockingError`의 이동 규칙, 중복 방지 포함). 서버 오류가 아닌 차단(시작 시 기기 보안 검사)도
+ * 이 함수로 같은 화면·같은 표시 값 전달 방식을 쓴다.
+ */
+export function showBlockingScreen(blocking: BlockingRoute): void {
+  if (getCurrentPath() === blocking.href || Date.now() < settlingUntil) return;
   settlingUntil = Date.now() + SETTLE_MS;
   // 표시 값은 URL이 아니라 메모리로 넘긴다(딥링크 위조 방지). 화면은 마운트 때 이 값을 읽는다.
   holdBlockingPayload(blocking);
@@ -56,11 +65,10 @@ export function routeBlockingError(error: ApiError): boolean {
     if (router.canDismiss()) router.dismissAll();
     router.replace(blocking.href);
     signOutLocally();
-    return true;
+    return;
   }
   if (OVER_SIGN_IN.has(blocking.kind) && router.canDismiss()) router.dismissAll();
   router.push(blocking.href);
-  return true;
 }
 
 setBlockingNavigator(routeBlockingError);

@@ -10,7 +10,7 @@
 - 기기가 바뀌면 "다른 기기에서 로그인했다"는 안내와 함께 인증하고, 통과하면 서버가 기기 정보를 교체한다.
 - 한 기기에는 **한 userId만** (1:1). 다른 ID로 로그인하면 인증 후 기존 바인딩을 덮어쓴다 (아래 참고).
 - 기기 정보(기기 값, push token 등)는 새 테이블에 저장한다. PK는 `userId`. DB는 MySQL.
-- 기기 키쌍과 루팅 탐지는 이번에 구현하지 않는다.
+- 기기 키쌍은 이번에 구현하지 않는다. 루팅·탈옥은 앱 시작 시 클라이언트 검사로 막는다(아래 "시작 시 루팅·탈옥 검사", 2026-11-29).
 
 ## 재설치 = 새 기기 (2026-11 사용자 결정)
 
@@ -104,6 +104,23 @@
 - 로그인 시도마다 새 nonce(1회용, 이 `deviceId`에 묶임). 실패·시간 초과·길이 초과는 필드 생략(최선 노력)이며 로그인을 막지 않는다. 막을지는 서버가 `DEVICE_INSECURE`로 정한다 → 보안 위험 기기 화면.
 - 2단계에 필요한 것: **Google Cloud 프로젝트 번호**(Play Integrity standard request, Play Console 연결), **Apple App Attest capability + entitlement**(`appattest-environment`, config plugin). 둘 다 네이티브 모듈이라 prebuild 재빌드가 필요하고, 에뮬레이터·시뮬레이터에서는 동작하지 않는다.
 
+## 시작 시 루팅·탈옥 검사 (클라이언트, 2026-11-29)
+
+앱을 열면 네이티브 스플래시를 유지한 채 기기를 검사하고, 위험 기기면 로그인 화면 대신 **보안 위험 기기 화면**(서버 `DEVICE_INSECURE`와 같은 화면)을 띄운다. 서버 무결성(위 2단계)을 **대체하지 않고 보완**한다: 클라이언트 검사는 흔한 루팅·탈옥을 서버 왕복 없이 바로 막고, 숨긴 루팅·변조된 앱은 서버 증명이 잡는다.
+
+| 구분 | 내용 |
+| --- | --- |
+| 구현 | 로컬 Expo 모듈 `modules/device-security`(Kotlin·Swift, `getCompromiseSignalsAsync()` → 신호 이름 목록). 정책 `features/app-gate/model/device-security.ts`(`checkDeviceSecurity`, 실행마다 1회, 결과 저장 안 함). 시작 연결 `core/navigation/use-startup-gate.ts`(검사 → 위험이면 시작 경로가 `/sign-in`으로 정해진 뒤 `showBlockingScreen(insecureDeviceRoute())` → 다음 프레임에 `SplashScreen.hideAsync()`). 첫 경로 `/`는 로그인 후 그룹이라 Expo Router가 이어서 로그인 화면으로 보내는데, 그 전에 `push`하면 로그인 화면이 차단 화면 위에 쌓였다(Galaxy Fold 확인). 로그인 화면이 1초 안에 정해지지 않으면 그대로 띄운다 |
+| Android 차단 신호 | `su` 바이너리(알려진 경로 + `PATH`), Magisk·KernelSU·APatch·SuperSU 파일, 루팅 관리 앱 패키지(모듈 매니페스트 `<queries>`, `QUERY_ALL_PACKAGES` 안 씀), `Build.TAGS`의 `test-keys`, `/proc/self/mounts`의 Magisk·KernelSU 흔적, 쓰기 가능하게 마운트된 시스템 파티션 |
+| iOS 차단 신호 (실기기만) | Cydia·Sileo·Zebra·Filza·루트리스 `/var/jb` 등 경로, 샌드박스 밖 쓰기 성공, 주입된 후킹 라이브러리(Substrate·libhooker·ElleKit·Frida 등, dyld 이미지 목록), 탈옥 앱 URL 스킴(`app.json` `LSApplicationQueriesSchemes`에 선언) |
+| **허용** | 개발자 옵션, USB 디버깅(ADB), iOS 개발자 모드. 검사하지 않는다(대부분의 금융 앱과 같은 정책. 일부 은행은 막지만 가맹점 관리자 앱에서 막을 이유가 약하고 실사용자 불만이 크다) |
+| 에뮬레이터·시뮬레이터 | 개발 빌드는 허용(에뮬레이터 이미지의 `su`·`test-keys` 신호는 로그만). **릴리스 빌드는 차단**(`expo-device` `isDevice === false`): 자동화·후킹 도구의 주 환경이고 실사용자가 쓸 이유가 없다. iOS 시뮬레이터는 릴리스 배포 대상이 아니다 |
+| 실패 처리 | 모듈이 없는 옛 빌드·네이티브 오류·1.5초 초과는 `unknown` → 막지 않고 진행(서버가 판단). 앱 시작이 검사 때문에 멈추지 않는다 |
+| 개발 확인 | `EXPO_PUBLIC_FORCE_INSECURE=1`(개발 빌드만, `shared/config/env.ts`) → 검사 없이 위험 판정 |
+
+- 화면 이동은 서버 차단 오류와 같은 함수(`core/navigation/route-blocking-error.ts` `showBlockingScreen`)를 쓴다: 표시 값은 메모리(`holdBlockingPayload`), 로그인 화면 위에 `push`, 뒤로가기는 앱 종료, 스와이프 없음.
+- **한계(클라이언트 검사는 우회 가능)**: Magisk DenyList·Zygisk·Shamiko는 이 앱 프로세스에서 마운트·파일·패키지를 숨기고, Magisk "앱 숨기기"는 관리 앱을 무작위 이름으로 다시 설치한다. iOS는 Shadow·xCon 같은 트윅이 파일·dyld·URL 조회 자체를 후킹한다. Frida로 네이티브 함수 반환값을 바꾸거나 앱을 다시 패키징하면 검사를 건너뛸 수 있다. 그래서 **차단 결정의 최종 기준은 서버**다: 2단계의 Play Integrity(`MEETS_DEVICE_INTEGRITY`·앱 인식·설치 출처)와 App Attest(정품 앱·정품 기기 키)는 기기 밖(Google/Apple)에서 서명되어 앱 안에서 위조할 수 없고, 서버가 `DEVICE_INSECURE`로 같은 화면을 띄운다.
+
 ## 이번에 하지 않는 것
 
-하드웨어 키 기반 바인딩, 챌린지 서명, 루팅 탐지, 앱 무결성 증명의 네이티브 구현(Play Integrity / App Attest, 위 2단계).
+하드웨어 키 기반 바인딩, 챌린지 서명, 앱 무결성 증명의 네이티브 구현(Play Integrity / App Attest, 위 2단계).

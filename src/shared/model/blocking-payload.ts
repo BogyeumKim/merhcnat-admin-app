@@ -7,7 +7,7 @@ type HeldPayload = { [K in BlockingPresentation]: { kind: K; data: BlockingPaylo
 
 /**
  * 마지막 차단 오류의 표시 값(가린 아이디, 잠긴 시각, 점검 시각, 필요 버전). 메모리 전용 모듈 변수(`challenge-vault`와 같은 방식)이며
- * 렌더링 중 구독하지 않는다(화면은 마운트 때 한 번 읽는다). 이동 직전 `routeBlockingError`만 채우고 다음 차단 오류가 덮어쓴다.
+ * 렌더링 중 구독하지 않는다(화면은 마운트 때 한 번 읽는다). 이동 직전 `showBlockingScreen`(`routeBlockingError`)만 채우고 다음 차단 오류가 덮어쓴다.
  * 차단 화면은 URL 파라미터를 읽지 않는다: 외부 앱·웹의 딥링크가 진짜 화면 안에 임의 문구를 넣지 못하게 하기 위해서다.
  */
 let held: HeldPayload | null = null;

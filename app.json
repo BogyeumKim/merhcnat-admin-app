@@ -14,7 +14,15 @@
           "ko",
           "en"
         ],
-        "UIViewControllerBasedStatusBarAppearance": true
+        "UIViewControllerBasedStatusBarAppearance": true,
+        "LSApplicationQueriesSchemes": [
+          "cydia",
+          "sileo",
+          "zbra",
+          "filza",
+          "undecimus",
+          "activator"
+        ]
       },
       "bundleIdentifier": "com.anonymous.korpay-merchant-admin"
     },
