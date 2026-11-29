@@ -15,8 +15,8 @@ import { NativeButton } from '@/shared/ui/native-button';
 import { NativeText } from '@/shared/ui/native-text';
 import { pressableA11y } from '@/shared/ui/pressable-a11y';
 import { SheetFormScreen } from '@/shared/ui/sheet-form-screen';
+import { Spinner } from '@/shared/ui/spinner';
 
-import { CardSpinner } from './card-spinner';
 import { StepHeader } from './step-header';
 import { TOP_BAR_GLYPH } from './top-bar';
 import type { ChallengeMethod, ChallengeOption } from '../model/schemas';
@@ -181,7 +181,7 @@ export function MethodChoice({ methods, recentMethod, sendingMethod, errorMessag
                   </NativeText>
                 </Column>
                 {spinning ? (
-                  <CardSpinner color={colors.secondaryText} size={TRAILING} />
+                  <Spinner color={colors.secondaryText} size={TRAILING} />
                 ) : (
                   <DecorativeIcon name={icons.chevronRight} size={TRAILING} color={colors.secondaryText} />
                 )}
