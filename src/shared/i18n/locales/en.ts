@@ -274,7 +274,6 @@ export const en = {
     benefitTitle: "This month's interest-free offers",
     benefitHint: "See the installment offers by card company",
     notifications: 'Notifications',
-    settings: 'Settings',
     benefitTag: 'Perk',
     noticeTag: 'Notice',
     failedToday: 'Failed payments today',
@@ -314,7 +313,7 @@ export const en = {
     items: {
       manualPay: { title: 'Manual payment' },
       smsPay: { title: 'SMS payment' },
-      prepay: { title: 'Prepay request' },
+      prepay: { title: 'Advance payout request' },
       transactions: { title: 'Transactions' },
       failedTransactions: { title: 'Failed transactions' },
       stores: { title: 'Stores' },

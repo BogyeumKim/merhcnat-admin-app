@@ -1,5 +1,5 @@
 import { ApiError } from '@/shared/api/errors';
-import { notifyUnauthorized, setAccessToken } from '@/shared/api/session-token';
+import { getSessionGeneration, notifyUnauthorized, setAccessToken } from '@/shared/api/session-token';
 
 import type { AuthApi } from './auth-api.types';
 import { maskUserId } from '../model/mask-user-id';
@@ -113,11 +113,16 @@ export const mockAuthApi: AuthApi = {
         throw new ApiError({ status: 403, code: 'UPDATE_REQUIRED', extras: { minAppVersion: '1.1.0' } });
       case 'insecure':
         throw new ApiError({ status: 400, code: 'DEVICE_INSECURE' });
-      case 'idle':
+      case 'idle': {
         // 로그인 후 몇 초 뒤 서버가 세션을 끊어(유휴 타임아웃) 로그아웃 안내를 확인할 수 있게 한다.
+        // 그사이 로그아웃했으면(세션 세대가 바뀜) 다음 세션을 끊지 않는다: 실제 401도 요청 시점의 세대가 같을 때만 처리된다.
         setAccessToken(MOCK_TOKEN);
-        setTimeout(notifyUnauthorized, 6000);
+        const generation = getSessionGeneration();
+        setTimeout(() => {
+          if (getSessionGeneration() === generation) notifyUnauthorized('SESSION_EXPIRED');
+        }, 6000);
         return { status: 'AUTHENTICATED', userType: UserType.Mid };
+      }
       case 'blocked':
         throw new ApiError({ status: 400, code: 'UNSUPPORTED_LOGIN_TYPE' });
       case 'notallowed':

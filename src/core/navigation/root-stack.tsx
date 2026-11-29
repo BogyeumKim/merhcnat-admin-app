@@ -90,7 +90,17 @@ export function RootNavigator() {
           없으면 라우트 이름 "(tabs)"가 그대로 보였다. 지금 선택된 탭의 라벨(홈, 전체메뉴 …)을 준다. Android는 뒤로 버튼에 제목이 없다.
         */}
         <Stack.Screen name="(tabs)" options={({ route }) => ({ title: t(tabLabelKey(getFocusedRouteNameFromRoute(route))) })} />
-        <Stack.Screen name="settings" />
+        {/*
+          설정은 언어를 바꾸는 화면이다. iOS 뒤로 버튼은 기본적으로 이전 화면(헤더를 숨긴 `(tabs)`)의 제목을 쓰는데, 숨긴 헤더의 제목 변경은
+          네이티브에 다시 반영되지 않아 언어를 바꿔도 이전 언어로 남았다. 보이는 화면의 `headerBackTitle`로 같은 값을 직접 넘긴다.
+        */}
+        <Stack.Screen
+          name="settings"
+          options={({ navigation }) => {
+            const tabs = navigation.getState()?.routes.find((route: { name: string }) => route.name === '(tabs)');
+            return { headerBackTitle: t(tabLabelKey(tabs ? getFocusedRouteNameFromRoute(tabs) : undefined)) };
+          }}
+        />
         <Stack.Screen name="settings-password" />
         <Stack.Screen name="feature/[id]" />
         <Stack.Screen name="notice-popup" options={noticeSheetOptions(background, floatingSheet)} />
