@@ -102,3 +102,12 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
 - 헤더 이름은 대소문자를 구분하지 않는다. 같은 이름 헤더가 여러 개면 `get`은 합쳐서 돌려준다.
 - 토큰 저장소는 React 밖에서 읽고 써야 하므로 컴포넌트 상태(Context)가 아니라 **비영속 zustand vanilla store**(`shared/api/session-token.ts`)다 (구현됨).
 - 일반 응답은 토큰을 싣지 않는다(유휴 연장은 서버 TTL). 새 토큰은 로그인 완료·비밀번호 변경 응답 본문의 `accessToken`으로만 온다(`Access-Token` 헤더는 2026-11-23부터 읽지 않음). 구현은 `shared/api/client.ts`의 `apiTokenJson`(`docs/architecture/auth-jwt.md`).
+
+## 8. 전송 보안: 릴리스는 HTTPS만 (2026-11-29)
+
+- **API 주소:** `shared/config/env.ts`가 릴리스 빌드(`!__DEV__`)에서 `EXPO_PUBLIC_API_BASE_URL`이 `https://`가 아니면 시작 시점에 실패한다(zod 검증 오류). 개발 빌드는 로컬 서버용 `http://`를 허용하고 Android `localhost` → `10.0.2.2` 치환도 그대로다.
+- **iOS ATS:** Expo 템플릿 Info.plist에는 `NSAllowsLocalNetworking=true`가 들어 있다(`app.json`이 아니라 prebuild 템플릿에서 옴). Info.plist는 빌드 구성별로 값을 나눌 수 없으므로 config plugin `plugins/withReleaseAts.js`가 Xcode Run Script 단계(`[Security] Strip NSAllowsLocalNetworking (non-Debug)`)를 추가해, **Debug가 아닌 구성**(Release·Archive·`expo run:ios --configuration Release`·EAS)으로 빌드된 앱의 Info.plist에서 키를 지운다. 소스 `ios/.../Info.plist`와 `npx expo config --type introspect` 결과에는 키가 남아 있는 것이 정상이다(빌드 산출물에서만 제거).
+  - prebuild 시점 환경 변수(`APP_VARIANT` 등)로 키를 빼는 방식은 쓰지 않았다: 로컬 개발이 `npx expo prebuild` 한 번으로 만든 `ios/`를 그대로 Release/Archive에도 쓰면 변수 설정을 잊었을 때 키가 남는다. Xcode 구성에 묶으면 생성된 프로젝트가 같아도 Debug만 키를 가진다. 대가는 빌드 단계 하나(입력 경로를 처리된 Info.plist로 둬 생성 뒤에 실행, 출력 경로는 "Multiple commands produce" 충돌 때문에 비움)가 추가된다는 것.
+- **Android:** 생성된 `android/`에서 `usesCleartextTraffic="true"`는 `src/debug`·`src/debugOptimized` 매니페스트에만 있고 `main`에는 없다(targetSdk 28+ 기본값 false). 별도 설정 불필요.
+- **확인:** 릴리스 빌드 후 `plutil -p <App>.app/Info.plist | grep -A3 NSAppTransportSecurity`에 `NSAllowsLocalNetworking`이 없어야 한다. Debug 빌드에는 있어야 한다(Metro 연결).
+- **인증서 피닝(권고, 미구현):** 서버 도메인·인증서 교체 주기가 정해지면 공개키(SPKI) 피닝을 검토한다. iOS는 Info.plist `NSPinnedDomains`(config plugin으로 추가, iOS 14+), Android는 Network Security Config `<pin-set>`(+ `expiration`)으로 네이티브 계층에서 걸 수 있어 JS 라이브러리가 필요 없다. 교체 대비 백업 키를 최소 1개 함께 넣고, 핀 불일치 시 앱이 영구히 막히지 않도록 만료일·강제 업데이트(`UPDATE_REQUIRED`) 경로를 먼저 준비한다.

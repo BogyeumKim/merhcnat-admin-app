@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
 const schema = z.object({
-  apiBaseUrl: z.url(),
+  /** 릴리스 빌드는 https만 허용한다(평문 HTTP 차단). 개발 빌드는 로컬 서버용 http도 허용. */
+  apiBaseUrl: __DEV__
+    ? z.url()
+    : z.url({ protocol: /^https$/, error: 'EXPO_PUBLIC_API_BASE_URL must use https:// in release builds' }),
   /** 개발 전용: 네트워크 대신 앱 내 mock에서 인증 응답을 제공한다. 릴리스 빌드에서는 무시된다. */
   apiMock: z.boolean(),
   /** 개발 전용: 로그인 안내 팝업을 fixture에서 제공한다. 릴리스 빌드에서는 무시된다. */

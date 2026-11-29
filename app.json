@@ -61,7 +61,8 @@
           "color": "#ff003a"
         }
       ],
-      "expo-image"
+      "expo-image",
+      "./plugins/withReleaseAts"
     ],
     "experiments": {
       "typedRoutes": true,
