@@ -32,6 +32,27 @@
 - 인라인 오류는 `useAnnounce`로 VoiceOver/TalkBack에 낭독하고, 토스트도 `AccessibilityInfo.announceForAccessibility`를 같이 호출한다 (라이브러리 자체 낭독 여부는 미확인).
 - **브랜드 빨강과 오류 빨강이 가깝다.** 오류는 색만으로 표시하지 않는다: 테두리 + 옅은 배경의 `FormAlert`, 두꺼운 필드 테두리, 메시지 문장. 오류색은 브랜드 액션색과 다른 명도(라이트 `#B42318`, 다크 `#FF8A80`)를 쓴다.
 
+### 로그인 중 계정 상태 오류: 세션 종료 (2026-11-29)
+
+- 로그인 중 받은 400 `ACCOUNT_LOCKED`·`ACCOUNT_SUSPENDED`(쿼리·mutation 모두, 대표적으로 설정 > 비밀번호 변경의 5번째 틀린 현재 비밀번호)는 세션을 끝낸다. 이전에는 탭 위에 안내만 띄우고 토큰을 유지했다.
+- 처리 한 곳: `core/navigation/route-blocking-error.ts`. 점검·업데이트와 같은 순서다: 표시 값을 `holdBlockingPayload`로 넘기고, 열린 시트·화면을 닫고(`dismissAll`, 닫을 화면이 있을 때만: 없으면 `POP_TO_TOP` 미처리 경고) 스택을 안내 화면 하나로 바꾼 뒤(`replace`) `signOutLocally()`("로그아웃했어요" 안내 없음). 안내 라우트는 `Stack.Protected` 밖이라 로그인 중에도 등록되어 있고, 로그인 후 화면 그룹이 지워질 때 포커스가 이미 안내에 있다.
+- 안내의 [로그인 화면으로]·Android 뒤로가기는 아래 화면이 없으므로 `replace('/sign-in')`(`returnToSignIn`): 로그인 폼은 새로 마운트되어 빈 칸. 아래 "계정 안내 표시와 뒤로가기" 참고.
+- 처음 구현(로그아웃 → 화면 그룹이 바뀐 뒤 effect에서 `replace('/sign-in')` + `push(안내)`, 스택 [로그인, 안내])은 Galaxy Fold 실서버에서 렌더 오류 "Cannot read property 'pathname' of null"(`router.push`), 처리되지 않은 `REMOVE_ROUTES` 경고, 검은 화면 깜빡임을 내고 안내 없이 빈 로그인 폼만 남았다. 로그아웃 뒤에 이동을 다시 쌓지 않는다.
+
+### 계정 안내 표시와 뒤로가기 (2026-11-29, A안)
+
+- 잠김·정지 안내는 `presentation: 'card'`(일반 스택 화면, 헤더 없음, `gestureEnabled: true`, `core/navigation/root-stack.tsx` `ACCOUNT_NOTICE`). iOS/Android 모두 창 전체를 덮어 점검·업데이트 화면(`fullScreenModal`)과 같은 모양이다. 이전 iOS `modal`(page sheet)은 그래버 없이 스와이프를 막아 HIG Sheets("Support swiping to dismiss a sheet", "Include a grabber in a resizable sheet")와 어긋났다. `fullScreenModal`은 iOS에서 스와이프로 닫히지 않아 미채택.
+- 계정 단위 안내라 막지 않는다(HIG Modality "Always give people an obvious way to dismiss"). 점검·업데이트는 앱 단위(서버 전체가 막힘)라 계속 막는다(`useBlockBackButton(true, 'exit')`).
+
+| 동작 | 로그인 전 잠김·정지 (스택 [로그인, 안내]) | 로그인 중 잠김·정지 (스택 [안내]) |
+|---|---|---|
+| [로그인 화면으로] | `dismissTo('/sign-in')`: 아이디·비밀번호 유지 | `replace('/sign-in')`: 빈 폼 |
+| Android 뒤로가기 | 같음(`useAccountNoticeActions`의 `hardwareBackPress`) | 같음(앱 종료 아님) |
+| iOS 뒤로 스와이프 | 네이티브 pop: 값 유지 | 없음(아래 화면 없음), 버튼으로 이동 |
+
+- 두 경로 모두 `navigateOnce`(연타 잠금)와 `authFlowActions().clear()`를 거친다. 점검 화면의 [로그인 화면으로]도 같은 `shared/lib/return-to-sign-in.ts`.
+- 설정 > 비밀번호 변경의 400 `LOGIN_NOT_ALLOWED`는 차단 화면이 없는 코드라 기존 세션 종료 안내를 쓴다: `use-change-password`가 `signOutLocally('notAllowed')`, 로그인 화면이 폼 대신 `SessionEndedNotice`(정지 아이콘, "로그인 권한이 없어 로그아웃했어요", 고객센터 버튼 + [로그인 화면으로])를 그린다. 화면 콜백(인라인 오류)에는 알리지 않는다. 로그인 화면의 `LOGIN_NOT_ALLOWED`는 인라인 그대로.
+
 ### 차단 화면과 딥링크 (2026-11-29)
 
 - 차단 화면(`maintenance`, `update-required`, `insecure-device`, `account-locked`, `account-suspended`)은 인증 가드 밖이라 URL로 열 수 있다. 그래서 두 겹으로 막는다.

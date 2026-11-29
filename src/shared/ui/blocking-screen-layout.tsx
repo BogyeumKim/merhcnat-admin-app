@@ -45,7 +45,7 @@ const LOGO_HEIGHT = 32;
  *  모든 창에서 한 컬럼이다(폴더블 좌우 분할 없음, `CONTENT_MAX_WIDTH`로 가운데는 `FormColumn`이 맡음).
  *  로그인과 같은 구조: 로고 + 상태 헤더(배지·제목·설명) + 상세가 스크롤 **안**에 있고, 버튼은 아래 고정 푸터.
  *  버튼은 셸이 데이터(`showSupport`, `primaryAction`)로 직접 그린다: 화면마다 버튼 색·순서가 갈라지지 않게 한다.
- *  손쉬운 사용 글꼴에서는 푸터가 스크롤 맨 끝으로 옮겨진다(`NativeFormScroll`). 뒤로가기 차단은 화면이 `useBlockBackButton(true, 'exit')`로 한다.
+ *  손쉬운 사용 글꼴에서는 푸터가 스크롤 맨 끝으로 옮겨진다(`NativeFormScroll`). 뒤로가기는 화면이 정한다: 점검·업데이트·보안 위험은 `useBlockBackButton(true, 'exit')`(앱 종료), 잠김·정지는 로그인 화면(`useAccountNoticeActions`).
  */
 export function BlockingScreenLayout({ icon, tone, title, description, details, primaryAction, showSupport = false }: BlockingScreenLayoutProps) {
   const insets = useSafeAreaInsets();

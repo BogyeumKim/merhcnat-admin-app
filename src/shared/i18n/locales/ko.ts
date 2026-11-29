@@ -240,6 +240,9 @@ export const ko: typeof en = {
     replacedTitle: '다른 기기에서\n로그인했어요',
     replacedBody: '같은 아이디로 다른 곳에서 로그인해 이 기기에서는 로그아웃됐어요. 직접 로그인한 게 아니라면 다시 로그인한 뒤 비밀번호를 바꿔 주세요.',
     action: '다시 로그인하기',
+    notAllowedTitle: '로그인 권한이\n없어 로그아웃했어요',
+    notAllowedBody: '이 계정은 지금 앱을 이용할 수 없어요. 고객센터에서 확인해 드려요.',
+    notAllowedAction: '로그인 화면으로',
   },
   home: {
     title: '홈',

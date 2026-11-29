@@ -37,6 +37,7 @@ JWT의 `exp`는 서명된 토큰 안에 있어서 **수명을 늘리려면 새 J
 | 교체 위치 | API 클라이언트가 세션 저장소(메모리)를 갱신. React 밖에서도 접근 가능해야 한다 (zustand 비영속 store 등) |
 | 병렬 요청 | 일반 응답이 토큰을 바꾸지 않으므로 해당 없음. 비밀번호 변경 뒤 이전 토큰은 `SESSION_REPLACED` |
 | 401 | 즉시 로그아웃 + 로그인 화면. 재시도/refresh 없음. 로그아웃 시 **쿼리 캐시도 비운다** (다음 사용자에게 데이터가 남지 않게) |
+| 로그인 중 계정 상태 오류 (2026-11-29) | 400 `ACCOUNT_LOCKED`·`ACCOUNT_SUSPENDED`(어느 API든): `routeBlockingError`가 스택을 안내 화면 하나로 바꾼 뒤(`dismissAll` + `replace`) 로컬 로그아웃(안내 없음). [로그인 화면으로]·Android 뒤로가기는 새 로그인 화면. 설정 > 비밀번호 변경의 400 `LOGIN_NOT_ALLOWED`: `use-change-password`가 `signOutLocally('notAllowed')` → 로그인 화면 안내. 로그인 화면의 `LOGIN_NOT_ALLOWED`는 인라인 그대로 |
 | 앱 백그라운드 | 포그라운드 복귀 시 마지막 활동 후 경과 시간이 토큰 수명(약 10분)을 넘었으면 서버 호출 전에 로그아웃 (UX 편의, 판단의 주체는 서버) |
 | WebView | 웹이 API를 호출하며 서버가 새 토큰을 내려주면 **네이티브가 모르게 된다.** 웹 → 앱 브리지로 새 토큰을 전달하거나, 웹 호출은 앱이 중계하는 방식 중 택해야 한다 (`webview.md`) |
 | 요청 | `Authorization: Bearer <access>`. URL/쿼리/로그에 토큰 금지 |

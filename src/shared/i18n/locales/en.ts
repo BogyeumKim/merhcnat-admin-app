@@ -237,6 +237,9 @@ export const en = {
     replacedTitle: 'Signed in on\nanother device',
     replacedBody: 'This ID signed in somewhere else, so you were signed out here. If that was not you, change your password after signing in.',
     action: 'Sign in again',
+    notAllowedTitle: 'Signed out: no\nsign-in permission',
+    notAllowedBody: 'This account cannot use the app right now. Support can check it for you.',
+    notAllowedAction: 'Go to sign in',
   },
   home: {
     title: 'Home',

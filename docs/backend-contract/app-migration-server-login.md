@@ -46,17 +46,17 @@ otp/verify ───────────────────────
 
 ## 잠금 정책
 
-비밀번호 오류와 OTP 오류를 합쳐 `password_fail_count`를 올리고, **5가 되는 요청부터 400 `ACCOUNT_LOCKED`(영구, 관리자 해제)**. OTP 단계에 들어가도 카운트는 초기화되지 않고 **최종 로그인 성공에서만 0**. `remainingAttempts = 5 - 현재 카운트`. (`ACCOUNT_LOCKED_TEMP`, `OTP_ATTEMPTS_EXCEEDED`는 없어졌다.)
+비밀번호 오류와 OTP 오류를 합쳐 `password_fail_count`를 올리고, **5가 되는 요청부터 400 `ACCOUNT_LOCKED`(영구, 관리자 해제)**. 잠기는 순간인 5번째 오류 요청도 400 `ACCOUNT_LOCKED`이고(이전 401 `INVALID_CREDENTIALS`), 잠긴 계정은 비밀번호가 맞든 틀리든 항상 400 `ACCOUNT_LOCKED`다(2026-11-29). 1~4번째 오류는 401 `INVALID_CREDENTIALS`. 설정 > 비밀번호 변경(`PUT /api/users/me/password`)의 `CURRENT_PASSWORD_INVALID`도 같은 카운트라 5번째에 400 `ACCOUNT_LOCKED`가 된다(아래 "단일 세션"). OTP 단계에 들어가도 카운트는 초기화되지 않고 **최종 로그인 성공에서만 0**. `remainingAttempts = 5 - 현재 카운트`. (`ACCOUNT_LOCKED_TEMP`, `OTP_ATTEMPTS_EXCEEDED`는 없어졌다.)
 
 ## 오류 (앱은 `errors.<code>`로 번역한다)
 
 | HTTP / `code` | 앱 처리 |
 | --- | --- |
 | 401 `INVALID_CREDENTIALS` (login) | 폼 위 인라인 한 문장. **`data.remainingAttempts`는 로그인 화면에서 보여주지 않는다** (아래 주의) |
-| 400 `ACCOUNT_LOCKED` (`data: { userIdMasked, lockedAt }`) | 안내 화면 `/account-locked` (관리자에게 문의, **재시도 버튼 없음**). 로그인/OTP 어느 단계에서든. `otp/send`·`otp/verify`에서 받으면 인증 시트를 닫고 로그인 화면 위에 띄운다(스택 [로그인, 안내], 아이디·비밀번호 유지). 해제 전까지 `otp/send`·`otp/verify`·login 모두 이 코드 |
-| 400 `ACCOUNT_SUSPENDED` | 정지 안내 화면 `/account-suspended` (재시도 없음) |
+| 400 `ACCOUNT_LOCKED` (`data: { userIdMasked, lockedAt }`) | 안내 화면 `/account-locked` (관리자에게 문의, **재시도 버튼 없음**). 로그인/OTP 어느 단계에서든. `otp/send`·`otp/verify`에서 받으면 인증 시트를 닫고 로그인 화면 위에 띄운다(스택 [로그인, 안내], 아이디·비밀번호 유지). 해제 전까지 `otp/send`·`otp/verify`·login 모두 이 코드(비밀번호가 틀려도, 잠기는 5번째 시도 포함). 로그인 중(비밀번호 변경·보호 API)에 받으면 로컬 로그아웃 후 같은 [로그인, 안내] |
+| 400 `ACCOUNT_SUSPENDED` | 정지 안내 화면 `/account-suspended` (재시도 없음). 로그인 중에 받으면 로컬 로그아웃 후 [로그인, 안내] |
 | 400 `UNSUPPORTED_LOGIN_TYPE` | 인라인 |
-| 400 `LOGIN_NOT_ALLOWED` ("로그인 권한이 없습니다.", 비밀번호는 맞지만 계정 상태가 "사용 중"이 아님, 2026-11-23 추가) | 인라인 |
+| 400 `LOGIN_NOT_ALLOWED` ("로그인 권한이 없습니다.", 비밀번호는 맞지만 계정 상태가 "사용 중"이 아님, 2026-11-23 추가) | 로그인 화면: 인라인. 로그인 중 `PUT /api/users/me/password`: 로컬 로그아웃 후 로그인 화면이 "로그인 권한이 없어 로그아웃했어요" 안내(`sessionEnded = 'notAllowed'`) |
 | 400 `DEVICE_REQUIRED` / `DEVICE_INVALID` | 토스트 (앱 버그 성격) |
 | 400 `DEVICE_INSECURE` (ENFORCE 모드에서만, 아이디·비밀번호보다 먼저 검사) | 보안 위험 기기 화면 `/insecure-device` (비밀번호 실패로 세지 않음, 아래 "기기 무결성") |
 | 401 `OTP_INVALID` + `data.remainingAttempts` | 코드 필드 아래 "N번 더 틀리면 다시 로그인" |
@@ -112,7 +112,7 @@ envelope가 없는 응답(프록시·CDN·WAF HTML 등)은 503만 `MAINTENANCE`�
 
 ## 보안 변경 (2026-11, 서버 확정)
 
-- **로그인 실패 통일:** 없는 아이디·틀린 비밀번호·삭제 계정 모두 401 `INVALID_CREDENTIALS`, `data` 없음(`remainingAttempts` 제거). 400 `ACCOUNT_LOCKED`는 비밀번호가 맞았을 때만. `OTP_INVALID`·`CURRENT_PASSWORD_INVALID`의 `remainingAttempts`는 유지.
+- **로그인 실패 통일:** 없는 아이디·틀린 비밀번호·삭제 계정 모두 401 `INVALID_CREDENTIALS`, `data` 없음(`remainingAttempts` 제거). ~~400 `ACCOUNT_LOCKED`는 비밀번호가 맞았을 때만.~~ (2026-11-29 변경: 잠긴 계정은 비밀번호와 무관하게 항상 400 `ACCOUNT_LOCKED`, 잠기는 5번째 시도도 400) `OTP_INVALID`·`CURRENT_PASSWORD_INVALID`의 `remainingAttempts`는 유지.
 - **기기 비밀키 `deviceSecret`:** OTP 검증 또는 `password/temp`로 기기를 등록한 200 `step: SUCCESS`의 `deviceSecret`(43자)이 **한 번만** 온다. 앱은 `expo-secure-store`(`device.secret`, THIS_DEVICE_ONLY)에 보관하고 로그인 `device.deviceSecret`(≤128자)와 `PUT /api/devices/me`(필수)에 보낸다(`features/auth/model/device-secret.ts`). OTP 생략 조건은 메시지형 + `deviceId` 일치 + `deviceSecret` 일치. 기존 등록 기기는 비밀키가 없어 업데이트 후 첫 로그인에 OTP를 한 번 거친다.
 - **다른 계정 소유 기기:** `step: MFA_REQUIRED` `{ deviceState: "CHANGED", deviceRegisteredToOtherAccount: true, registeredUserIdMasked }`. 이때 `registeredUserIdMasked`는 그 기기를 등록한 **다른 계정**의 아이디(마스킹)다(2026-11-22 변경, 기기 변경 시트의 "현재 등록된 아이디"). 본인의 다른 기기면(`CHANGED`) 본인 아이디 마스킹만 오고 `deviceRegisteredToOtherAccount`는 없다. `NONE`/`MATCH`는 두 필드 모두 없다. 마스킹 규칙: 6자 이상 앞 3자 + (길이−5)개 `*` + 끝 2자(`mer*****01`), 4~5자 첫 1자 + `*` + 끝 1자, 3자 이하 첫 1자 + `*`. 앱은 값이 있으면 표시하고 없으면 그 줄을 숨긴다.
 - **비밀번호 90일 만료:** 200 `step: PASSWORD_CHANGE_REQUIRED` `{ userId, challengeToken, reason: "TEMP_PASSWORD" | "PASSWORD_EXPIRED" }`(둘 다면 TEMP_PASSWORD). 흐름은 `password/temp`로 같고 문구만 다르다.
@@ -134,6 +134,10 @@ envelope가 없는 응답(프록시·CDN·WAF HTML 등)은 503만 `MAINTENANCE`�
 
 - 401 판단은 `shared/api/client.ts`가 토큰을 실은 같은 세션 요청에만 하며, 응답 `code`를 `notifyUnauthorized(code)`로 넘겨 `session-store`가 이유를 고른다.
 - `PUT /api/users/me/password` 성공은 200 **`{ accessToken }`(새 토큰)**이다. 서버가 세션을 새 토큰으로 교체하므로 이전 토큰은 401 `SESSION_REPLACED`가 된다. 기기 등록·`deviceSecret`은 그대로다. 앱은 **다시 로그인시키지 않는다**: `changePassword`가 응답 수락 뒤 `apiTokenJson`의 `adoptIssuedToken`으로 메모리 토큰을 교체하고, 앱은 "비밀번호를 바꿨어요" 성공 토스트를 띄운 뒤 설정으로 돌아간다(설정 > 비밀번호 변경만 이 API를 쓴다. 로그인 직후 강제 변경 화면은 없다). 임시비밀번호 변경(`POST /api/auth/password/temp`)은 그대로 로그인까지 완료한다.
+- `PUT /api/users/me/password` 실패 중 계정 상태 오류(2026-11-29 서버 추가). 서버 권고대로 셋 다 **즉시 로컬 로그아웃 + 로그인 쪽 안내**:
+  - 400 `ACCOUNT_LOCKED`(`data: { userIdMasked, lockedAt }`): 이 요청의 5번째 틀린 현재 비밀번호로 잠김. 서버는 세션을 **이미 삭제**했다. 앱: 로그아웃(안내 없음) → 스택 [로그인, `/account-locked`].
+  - 400 `ACCOUNT_SUSPENDED`: 세션은 남아 있지만 계속 쓸 수 없다. 앱: 로그아웃 → [로그인, `/account-suspended`].
+  - 400 `LOGIN_NOT_ALLOWED`: 세션은 남아 있지만 계속 쓸 수 없다. 앱: `signOutLocally('notAllowed')` → 로그인 화면이 폼 대신 "로그인 권한이 없어 로그아웃했어요" 안내(고객센터 버튼 + [로그인 화면으로]).
 - 비밀번호 정책: 8~20자, 영문(A-Z/a-z)·숫자(0-9)·특수문자(공백 없는 출력 가능 ASCII 기호 ``!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~``) 모두 포함, 그 외 문자(한글, 공백, 이모지, 전각)는 불가 → 400 `PASSWORD_POLICY_VIOLATION` `violations: ["CHARSET"]`. 아이디 포함 금지, 최근 비밀번호 재사용 금지는 서버만 판단한다. 앱의 규칙 목록 "영문·숫자·특수문자 모두 포함" 줄은 허용 밖 글자가 있으면 실패로 바뀌고 문구가 "영문·숫자·특수문자만 쓸 수 있어요 (공백·한글·이모지 불가)"로 바뀐다(`password-rules.ts`).
 
 ## 점검 · 버전 차단 (2026-11-22)

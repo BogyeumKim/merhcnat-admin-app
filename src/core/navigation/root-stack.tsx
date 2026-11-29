@@ -53,8 +53,14 @@ const noticeSheetOptions = (background: string, floating: boolean) => sheetOptio
 
 /** 전체 화면 차단 화면(점검, 필수 업데이트, 보안 위험 기기): 닫을 수 없고 페이드로 덮는다. */
 const BLOCKING_SCREEN: NativeStackNavigationOptions = { presentation: 'fullScreenModal', gestureEnabled: false, animation: 'fade' };
-/** 계정 안내(잠김, 정지): 스와이프로 닫지 못하는 모달. */
-const ACCOUNT_NOTICE: NativeStackNavigationOptions = { presentation: 'modal', gestureEnabled: false };
+/**
+ * 계정 안내(잠김, 정지): 차단 화면과 같은 전체 화면(헤더·그래버 없음)이지만 앱이 아니라 계정 단위라 로그인 화면으로 돌아갈 수 있다.
+ * 모달이 아니라 일반 스택 화면(`card`)인 이유: iOS `fullScreenModal`은 스와이프로 닫히지 않고, `modal`(page sheet)은 아래로 끌어
+ * 닫는 시트처럼 보이는데 막아 두면 HIG(시트는 스와이프로 닫힘, 크기 조절 시트는 그래버)와 어긋났다. `card`는 iOS/Android 모두
+ * 창 전체를 덮고, 아래에 로그인 화면이 있으면(로그인 전 잠김) iOS 뒤로 스와이프로 돌아간다. Android 뒤로가기와 [로그인 화면으로]는
+ * 화면 훅(`useAccountNoticeActions`)이 로그인 화면으로 보낸다(안내가 스택의 유일한 화면이어도 앱을 끝내지 않음).
+ */
+const ACCOUNT_NOTICE: NativeStackNavigationOptions = { presentation: 'card', gestureEnabled: true };
 const NO_GESTURE: NativeStackNavigationOptions = { gestureEnabled: false };
 /** 필수 공지: 뒤 화면 위에 투명하게 뜨는 가운데 다이얼로그. 스와이프로 닫히지 않고 [확인]으로만 닫힌다(뒤로가기는 화면 훅이 막음). */
 const REQUIRED_NOTICE: NativeStackNavigationOptions = { presentation: 'transparentModal', animation: 'fade', gestureEnabled: false };

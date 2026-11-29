@@ -5,7 +5,7 @@ import type { UseMutationCallback } from '@/shared/api/types';
 
 import { changePassword, changeTempPassword, type ChangePasswordInput } from '../api/password-api';
 import { registerDevicePush } from '../model/device-push';
-import { assertTokenIssued, completeSignIn } from '../model/session-store';
+import { assertTokenIssued, completeSignIn, signOutLocally } from '../model/session-store';
 import { clearTempPasswordToken, getTempPasswordToken, getTempPasswordUserId } from '../model/temp-password-vault';
 
 /**
@@ -14,6 +14,14 @@ import { clearTempPasswordToken, getTempPasswordToken, getTempPasswordUserId } f
  * 로그인한 채 변경을 강제하는 흐름은 없다: 서버의 `SUCCESS`는 변경 요구 없이만 온다(2026-11-29 확정).
  */
 export type PasswordChangeVariant = 'temporary' | 'voluntary';
+
+/**
+ * 설정에서 변경하다 받은 400 `LOGIN_NOT_ALLOWED`: 서버는 세션을 지우지 않지만 이 계정은 더 쓸 수 없으므로(서버 권고) 로컬 로그아웃하고
+ * 로그인 화면이 이유를 안내한다(`sessionEnded: 'notAllowed'`). 같은 응답의 잠김·정지는 차단 오류라 `MutationCache` → `routeBlockingError`가
+ * 로그아웃 + 안내 화면을 처리한다. 로그인 화면(로그인 전)의 `LOGIN_NOT_ALLOWED`는 폼 안 인라인 오류 그대로다.
+ */
+const endsSessionWhileSignedIn = (variant: PasswordChangeVariant, error: ApiError) =>
+  variant === 'voluntary' && error.code === 'LOGIN_NOT_ALLOWED';
 
 /**
  * 비밀번호를 변경한다. `voluntary`는 로그인을 유지한다: 서버가 세션을 새 토큰으로 바꿔 본문 `accessToken`으로 주고
@@ -45,7 +53,15 @@ export function useChangePassword(variant: PasswordChangeVariant, callbacks?: Us
       }
       callbacks?.onSuccess?.();
     },
-    onError: (error) => callbacks?.onError?.(asApiError(error)),
+    onError: (raw) => {
+      const error = asApiError(raw);
+      if (endsSessionWhileSignedIn(variant, error)) {
+        // 화면은 곧 사라지고 로그인 화면의 안내가 이유를 보여주므로 화면 콜백(인라인 오류)에 알리지 않는다.
+        signOutLocally('notAllowed');
+        return;
+      }
+      callbacks?.onError?.(error);
+    },
     onSettled: () => callbacks?.onSettled?.(),
   });
 }
