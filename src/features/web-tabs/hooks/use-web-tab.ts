@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 
 import { useConfirmSignOut } from '@/features/auth';
-import { useAmountsHidden } from '@/features/home';
 import { APP_VERSION_INFO } from '@/shared/api/client';
 import { ApiError, toErrorCode } from '@/shared/api/errors';
 import { markSessionActivity } from '@/shared/api/session-activity';
@@ -12,8 +11,13 @@ import { getAccessToken, getTokenRevision, notifyUnauthorized, subscribeAccessTo
 import { getCurrentLanguage, useCurrentLanguage, type Language } from '@/shared/i18n';
 import { navigateToBlockingScreen } from '@/shared/lib/blocking-navigation';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
+import { useAmountsHidden } from '@/shared/model/hide-amounts-store';
 import { useNativeColors, useWindowLayout } from '@/shared/theme';
 import type { AppMessage, NativeScreen, WebMessage, WebScreenController } from '@/shared/ui/web-screen';
+
+import { subscribePendingPath, takePendingPath } from '../model/open-web-tab';
+import { getScope, selectScope, subscribeScope } from '../model/scope-store';
+import { WEB_TAB_ROOTS, type WebPath, type WebTab } from '../model/web-paths';
 
 type NavState = { path: string; canGoBack: boolean };
 
@@ -44,6 +48,18 @@ function tokenMessage(reason: 'initial' | 'rotated'): AppMessage | null {
   };
 }
 
+/** 걸린 경로(`openWebTab`)가 있으면 `nav.open`으로 보낸다. 웹 브리지가 시작된 뒤에만 부른다. */
+function postPendingPath(tab: WebTab, controller: WebScreenController | null) {
+  const path = takePendingPath(tab);
+  if (path !== null) controller?.post({ type: 'nav.open', payload: { path } });
+}
+
+/** 고른 범위가 있으면 `scope`로 보낸다(없으면 아무것도 보내지 않는다). 값은 로그에 남기지 않는다. */
+function postScope(controller: WebScreenController | null) {
+  const path = getScope();
+  if (path !== null) controller?.post({ type: 'scope', payload: { path } });
+}
+
 function prefsMessage({ hideAmounts, scheme, language, fontScale }: Prefs): AppMessage {
   return {
     type: 'prefs',
@@ -69,8 +85,13 @@ function prefsMessage({ hideAmounts, scheme, language, fontScale }: Prefs): AppM
  * - Android 뒤로가기: 웹이 준비됐으면 `nav.back { id }`를 보내고 이벤트를 소비한다. 웹이 같은 `id`로 `canGoBack: false`를 답하면
  *   네이티브 기본 동작(탭 네비게이터 뒤로 = 홈 탭, 홈이면 앱 종료)을 대신 실행한다.
  * - 같은 탭 다시 누름(`tabPress`가 이미 포커스된 탭에서 옴) → `tab.reselect`.
+ * - 웹 경로 열기(`openWebTab`): WebView가 없으면 그 경로를 첫 주소로 만들고, 웹이 준비 전이면 `bridge.ready` 처리 끝에,
+ *   준비됐으면 바로 `nav.open`을 보낸다. 다시 시도·프로세스 종료 후에는 탭 루트를 연다.
+ * - 가맹점 범위: 웹의 `scope.select`를 메모리(`scope-store`)에 두고 열린 모든 탭(보낸 탭 포함)에 `scope`로 보낸다.
+ *   아직 준비 전인 탭은 `bridge.ready`에서 받는다. 로그아웃하면 버린다.
+ * - `bridge.ready` 처리 순서: `auth.token` → `prefs` → `scope`(고른 값이 있을 때만) → 걸린 `nav.open`.
  */
-export function useWebTab() {
+export function useWebTab(tab: WebTab) {
   const controllerRef = useRef<WebScreenController>(null);
   /** 웹이 브리지를 시작했다(`bridge.ready`/`auth.request`). 그 전에는 토큰·설정을 보내지 않는다(받을 리스너가 없다). */
   const bridgeStartedRef = useRef(false);
@@ -79,7 +100,9 @@ export function useWebTab() {
   /** 웹이 마지막으로 알린 경로·뒤로가기 가능 여부. 아직 모르면 `null`(뒤로가기는 네이티브 기본). */
   const navStateRef = useRef<NavState | null>(null);
   const pendingBackIdRef = useRef<string | null>(null);
-  const [mounted, setMounted] = useState(false);
+  /** WebView를 처음 만들 때 연 경로. `null`이면 아직 만들지 않았다(첫 포커스 전). */
+  const [initialPath, setInitialPath] = useState<WebPath | null>(null);
+  const mountStartedRef = useRef(false);
   const navigation = useNavigation<TabScreenNavigation>();
   const confirmSignOut = useConfirmSignOut();
 
@@ -102,8 +125,31 @@ export function useWebTab() {
 
   useFocusEffect(
     useCallback(() => {
-      setMounted(true);
-    }, []),
+      if (mountStartedRef.current) return;
+      mountStartedRef.current = true;
+      setInitialPath(takePendingPath(tab) ?? WEB_TAB_ROOTS[tab]);
+    }, [tab]),
+  );
+
+  // 웹이 준비됐으면 걸린 경로를 바로 연다. 준비 전이면 걸어 두고 `bridge.ready`에서, WebView가 없으면 첫 포커스에서 꺼낸다.
+  useEffect(() => {
+    const unsubscribe = subscribePendingPath((target) => {
+      if (target === tab && bridgeStartedRef.current) postPendingPath(tab, controllerRef.current);
+    });
+    return () => {
+      unsubscribe();
+      // 로그아웃으로 탭이 내려가면 못 전한 경로를 버린다(다음 로그인에 이전 계정의 경로가 열리지 않게).
+      takePendingPath(tab);
+    };
+  }, [tab]);
+
+  // 어느 탭에서든 범위를 고르면 브리지가 시작된 이 탭에도 보낸다(시작 전이면 `bridge.ready`에서 보낸다).
+  useEffect(
+    () =>
+      subscribeScope(() => {
+        if (bridgeStartedRef.current) postScope(controllerRef.current);
+      }),
+    [],
   );
 
   // 표시 설정이 바뀌면 다시 보낸다(웹이 시작될 때는 `bridge.ready` 처리에서 보낸다).
@@ -149,11 +195,13 @@ export function useWebTab() {
   function onMessage(message: WebMessage) {
     switch (message.type) {
       case 'bridge.ready':
-        // 새 문서가 시작됐다(첫 로드, 웹의 새로고침): 토큰 → 표시 설정 순서로 한 번씩 보낸다.
+        // 새 문서가 시작됐다(첫 로드, 웹의 새로고침): 토큰 → 표시 설정 → 범위 → 걸린 경로 순서로 한 번씩 보낸다.
         bridgeStartedRef.current = true;
         tokenSentRef.current = false;
         sendToken('initial');
         post(prefsMessage(prefs));
+        postScope(controllerRef.current);
+        postPendingPath(tab, controllerRef.current);
         break;
       case 'auth.request':
         bridgeStartedRef.current = true;
@@ -184,6 +232,10 @@ export function useWebTab() {
       case 'nav.openNative':
         navigateOnce(() => router.push(NATIVE_ROUTES[message.payload.screen]));
         break;
+      case 'scope.select':
+        // 스키마가 형식(`all` 또는 `<단계>:<ID>`, 128자)을 이미 검사했다. 권한 판단은 서버가 토큰으로 한다.
+        selectScope(message.payload.path);
+        break;
       case 'error.report':
         // 웹 오류는 코드만 온다(메시지·스택·URL 없음). 운영 오류 리포팅 도구가 생기면 여기서 보낸다.
         if (__DEV__) console.info('[web-tab] web error', message.payload.code);
@@ -202,5 +254,5 @@ export function useWebTab() {
   /** 첫 렌더 전에 웹이 읽는 표시 값(테마·언어). 토큰은 절대 넣지 않는다. `WebScreen`은 마운트·재시도 때만 이 값을 읽는다. */
   const initialQuery = { theme: scheme, lang: language };
 
-  return { mounted, controllerRef, initialQuery, onMessage, onReload };
+  return { initialPath, rootPath: WEB_TAB_ROOTS[tab], controllerRef, initialQuery, onMessage, onReload };
 }

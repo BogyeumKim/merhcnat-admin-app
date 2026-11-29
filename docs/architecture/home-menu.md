@@ -8,7 +8,8 @@
 - 아이콘: 거래 `doc.text`/`receipt_long`, 정산 `wonsign.circle`/`account_balance_wallet`, 전체메뉴 `line.3.horizontal`/`menu`. 웹 탭은 네이티브 맨 위로·루트로 효과를 끄고 같은 탭 다시 누름을 웹(`tab.reselect`)이 처리한다.
 - **홈**: 매출 요약 카드 등(아래 "현재 구현"). 상단 바: 알림만. 설정 진입점은 웹 전체메뉴 "설정"(`nav.openNative`) 하나다(임시 홈 톱니는 2026-11-29 제거).
 - **전체메뉴**: 웹이 그린다(메뉴 정의는 웹 `entities/menu/model/catalog.ts`, 로그아웃은 브리지 `auth.signOutRequest` → 앱 확인 대화상자). 네이티브 전체메뉴 화면(`menu-screen`, 카테고리 행)은 삭제했다.
-- 네이티브 `features/menu`에는 홈이 쓰는 카탈로그(`visibleItemIds`)·`openMenuItem`·`/feature/[id]` 임시 화면만 남았다. 홈 카드(공지·혜택·실패 거래·선지급·내 가맹점)는 화면이 생기기 전까지 임시 화면으로 연다.
+- 네이티브 `features/menu`에는 홈이 쓰는 카탈로그(`visibleItemIds`)·`openMenuItem`·`/feature/[id]` 임시 화면만 남았다. 혜택·선지급·알림(공지 placeholder)은 화면이 생기기 전까지 임시 화면으로 연다.
+- 홈 카드 → 웹 탭 경로(`openWebTab(WEB_PATHS.x)`, 브리지 `nav.open`, 전달 방식은 `webview.md` "홈 카드 → 웹 경로"): 오늘 매출 → 거래 `/transactions/history?period=today`, 결제 실패 → `/transactions/failed?period=today`, 최근 거래 "거래내역 >" → `/transactions/history`, 최근 거래 행 → `/transactions/history/<id>`, 내 가맹점 > → `/menu/merchant-info`, 최신 공지 → `/menu/notices/<id>`, 고객지원 공지사항/FAQ → `/menu/notices`·`/menu/faq`. 이번 달 매출은 합의한 웹 경로가 없어 거래 탭 루트만 연다. 웹 라우트 값은 `features/web-tabs/model/web-paths.ts` 한 곳(웹 구현 전이라 웹이 모르는 경로는 탭 루트에 머문다).
 
 ## 단일 출처
 
@@ -40,7 +41,7 @@
 - 이전 기록: mms-mobile 홈은 공지 마키 → 오늘 매출 → 정산금액 → 결제 숏컷 → 배너 → 추이 차트 → 결제유형 → 순위 → FAQ였다. 근거 조사: 오늘얼마(오늘 매출 + 입금 예정), 쿠팡이츠 사장님, 요기요 사장님. 서버 요약 값의 형태는 확정 전이다.
 - (2026-11-29 이전) 전체메뉴: `AppHeader` + 카테고리 제목 + 아이콘/설명 없는 텍스트 행(chevron만). 설정은 `계정 > 설정`(`/settings`). 지금은 웹 전체메뉴로 바뀌었다(위 "구조").
 - 알림 아이콘은 지금 공지사항 placeholder로 이동한다. 알림함 API가 생기면 별도 화면으로 바꾸고 미확인 표시(점)를 붙인다.
-- 홈 보강(5차, 토스/신한/트래블월렛 캡처 기준): 신한 홈 하단의 "금액 숨기기", 토스의 "11월 소비 ⟳", 트래블월렛의 "환율 기준 시각"에서 가져와 가맹점 카드 하단에 ① "HH:mm 기준 ⟳"(탭하면 새로고침, `dataUpdatedAt`) ② "금액 숨기기/보기"(가게 카운터에서 손님에게 금액이 보이지 않게, 기기에 기억: `model/hide-amounts-store.ts`)를 넣었다. 홈 배경은 `canvas`(라이트 #F2F4F8) 위에 흰 카드 — 토스/신한 홈의 연한 회색-파랑 배경과 흰 카드 구성이다.
+- 홈 보강(5차, 토스/신한/트래블월렛 캡처 기준): 신한 홈 하단의 "금액 숨기기", 토스의 "11월 소비 ⟳", 트래블월렛의 "환율 기준 시각"에서 가져와 가맹점 카드 하단에 ① "HH:mm 기준 ⟳"(탭하면 새로고침, `dataUpdatedAt`) ② "금액 숨기기/보기"(가게 카운터에서 손님에게 금액이 보이지 않게, 기기에 기억: `shared/model/hide-amounts-store.ts`, 웹 탭 `prefs`도 같은 값)를 넣었다. 홈 배경은 `canvas`(라이트 #F2F4F8) 위에 흰 카드 — 토스/신한 홈의 연한 회색-파랑 배경과 흰 카드 구성이다.
 - 이번 달 무이자 혜택 배너(`BenefitBanner`): mms-mobile의 "N월 무이자 혜택 안내" 이미지 배너에서 용도만 가져오고 모양은 현재 카드 레이아웃에 맞췄다. 앱의 메인 컬러는 빨강이라 이 배너를 `action` 빨강 채움 + 흰 글자(`NativeText tone="onAction"`, 대비 4.94)로 그려 홈의 유일한 강조로 둔다(로고용 `brand`는 배경/글자에 쓰지 않는다). 탭하면 `benefits` 항목(전체메뉴 고객지원)으로 이동하며 화면은 아직 placeholder다. 혜택 내용(카드사별 무이자 안내)의 서버 데이터/이미지는 아직 정해지지 않았다.
 
 ## 현재 구현 (리뷰 반영, 2026-11)

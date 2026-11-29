@@ -1,13 +1,13 @@
 import { Column, Row, Spacer } from '@expo/ui';
 
 import { useTranslation } from '@/shared/i18n';
+import { useAmountsHidden } from '@/shared/model/hide-amounts-store';
 import { radius, spacing, useNativeColors } from '@/shared/theme';
 import { FILL_ROW } from '@/shared/ui/fill-row';
 import { NativeText } from '@/shared/ui/native-text';
 
 import { HomeCard } from './home-card';
 import { formatAmount, formatWeekday } from '../model/format';
-import { useAmountsHidden } from '../model/hide-amounts-store';
 import type { HomeSummary } from '../model/schemas';
 import { summarizeWeek } from '../model/week-chart';
 

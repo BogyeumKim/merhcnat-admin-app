@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 
 import { openMenuItem } from '@/features/menu';
+import { openWebTab, WEB_PATHS } from '@/features/web-tabs';
 import { presentationOf } from '@/shared/api/error-presentation';
 import { asApiError } from '@/shared/api/errors';
 import { useTranslation } from '@/shared/i18n';
@@ -41,10 +42,13 @@ export function useHomeScreen() {
     updatedAt: dataUpdatedAt,
     refresh,
     retry: () => runOnce((done) => void refetch().finally(done)),
-    openTransactions: () => navigateOnce(() => router.navigate('/transactions')),
-    // 가맹점 정보는 웹 전체메뉴로 옮겨 갈 예정이다(웹 경로가 정해지기 전까지 임시 화면).
-    openStores: () => openMenuItem('stores'),
+    // 홈 카드 → 웹 탭의 화면(`nav.open`, 경로는 `WEB_PATHS` 한 곳). 이번 달 매출은 합의한 웹 경로가 없어 거래 탭만 연다.
+    openTodaySales: () => openWebTab(WEB_PATHS.todaySales),
+    openMonthSales: () => navigateOnce(() => router.navigate('/transactions')),
+    openTransactions: () => openWebTab(WEB_PATHS.transactions),
+    openTransaction: (id: string) => openWebTab(WEB_PATHS.transaction(id)),
+    openFailedTransactions: () => openWebTab(WEB_PATHS.todayFailed),
+    openMerchantInfo: () => openWebTab(WEB_PATHS.merchantInfo),
     openNotices: () => openMenuItem('notices'),
-    openFailedTransactions: () => openMenuItem('failedTransactions'),
   };
 }

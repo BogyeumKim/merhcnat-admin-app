@@ -5,7 +5,7 @@
 - 하단 탭은 **홈(네이티브) · 거래 · 정산 · 전체메뉴**. 거래·정산·전체메뉴는 탭마다 `react-native-webview` 하나가 별도 React SPA(`korpay-merchant-web`, 이 저장소 밖)의 탭 루트(`/transactions`, `/settlement`, `/menu`)를 연다(A안: 목록·상세는 웹 라우트, 화면 이동은 웹 안에서).
 - 이유: 데이터 화면을 앱 배포 없이 웹 배포만으로 고치기 위해.
 - 로그인·OTP·생체인증·설정(비밀번호 변경·푸시·언어)은 네이티브. 로그인을 WebView 안에서 하지 않는다.
-- 이전 가맹점 탭은 탭 바에서 빠졌다(가맹점 정보는 웹 전체메뉴로 옮겨 갈 예정, 그 전까지 홈 "내 가맹점 >"은 `/feature/stores` 임시 화면).
+- 이전 가맹점 탭은 탭 바에서 빠졌다. 가맹점 정보는 웹 전체메뉴 항목이고, 홈 "내 가맹점 >"은 `nav.open`으로 웹 경로를 연다(아래 "홈 카드 → 웹 경로").
 
 ## 구성
 
@@ -15,7 +15,10 @@
 | `shared/ui/web-screen/web-origin.ts` | 허용 출처 하나(`WEB_ORIGIN`), 정확한 출처 비교(`isWebOrigin`), 주소 만들기(`webUrl`) |
 | `shared/ui/web-screen/bridge-messages.ts` | 브리지 계약 v1: 웹 → 앱 zod 스키마(`parseWebMessage`), 앱 → 웹 메시지 타입(`serializeAppMessage`) |
 | `shared/ui/web-screen/web-screen.tsx` | 유일한 WebView 호스트: 허용 출처, 로딩/오류/재시도, 메시지 출처 검사, `post`(현재 문서가 웹 출처일 때만 보냄) |
-| `features/web-tabs/hooks/use-web-tab.ts` | 앱 쪽 계약 처리: 토큰, 로그아웃, 표시 설정, 뒤로가기, 탭 재선택, 차단 화면, 설정 열기 |
+| `features/web-tabs/hooks/use-web-tab.ts` | 앱 쪽 계약 처리: 토큰, 로그아웃, 표시 설정, 뒤로가기, 탭 재선택, 차단 화면, 설정 열기, 웹 경로 열기(`nav.open`), 가맹점 범위 공유 |
+| `features/web-tabs/model/web-paths.ts` | 탭 루트(`WEB_TAB_ROOTS`), 앱이 여는 웹 경로(`WEB_PATHS`, 한 곳), 경로 검사(`webTabOf`) |
+| `features/web-tabs/model/open-web-tab.ts` | `openWebTab(path)`: 탭 전환 + 탭별 걸린 경로(전달은 `use-web-tab`) |
+| `features/web-tabs/model/scope-store.ts` | 가맹점 범위(메모리 전용, 로그아웃 시 삭제) |
 | `features/web-tabs/screens/web-tab-screen.tsx` | 탭 화면 3개(`TransactionsTabScreen` 등). 라우트 `src/app/(tabs)/{transactions,settlement,menu}.tsx`가 re-export |
 
 ## WebView 설정 (`WebScreen`)
@@ -32,7 +35,7 @@
 
 ## 지연 마운트와 생명주기
 
-- `NativeTabs`는 모든 탭 화면을 처음부터 렌더한다. 탭 화면 훅이 `useFocusEffect`로 **처음 포커스될 때** `mounted = true`로 바꾸고, 그 전에는 `canvas` 배경만 그린다. 한 번 만든 WebView는 탭을 오가도 유지한다(웹 히스토리·스크롤 유지). 로그인 직후 홈만 보면 WebView는 하나도 만들어지지 않는다.
+- `NativeTabs`는 모든 탭 화면을 처음부터 렌더한다. 탭 화면 훅이 `useFocusEffect`로 **처음 포커스될 때** 첫 경로(`initialPath`: 걸린 `openWebTab` 경로, 없으면 탭 루트)를 정하고, 그 전에는 `canvas` 배경만 그린다. 한 번 만든 WebView는 탭을 오가도 유지한다(웹 히스토리·스크롤 유지). 로그인 직후 홈만 보면 WebView는 하나도 만들어지지 않는다.
 - WebView는 `(tabs)` 그룹 안에 있고 `(tabs)`는 `Stack.Protected guard={isSignedIn}` 안에 있다. **어떤 경로로 로그아웃하든**(확인한 로그아웃, 401, 차단 화면, 잠김) `setAccessToken(null)` 순간 열린 WebView에 `auth.cleared`가 가고, 이어서 그룹이 빠지며 WebView와 JS 힙(웹 메모리 토큰 포함)이 함께 사라진다.
 
 ## 브리지 계약 v1
@@ -47,7 +50,7 @@
 
 | type | payload | 앱 동작 |
 | --- | --- | --- |
-| `bridge.ready` | `{ webVersion }` | 새 문서 시작. `auth.token`(reason `initial`) → `prefs` 순서로 한 번씩 보낸다 |
+| `bridge.ready` | `{ webVersion }` | 새 문서 시작. `auth.token`(reason `initial`) → `prefs` → `scope`(고른 값이 있을 때만) → 걸린 `nav.open` 순서로 한 번씩 보낸다 |
 | `auth.request` | `{}` | 이번 문서에 토큰을 아직 안 보냈으면 `auth.token` |
 | `auth.unauthorized` | `{ code, gen }` | `gen`이 현재 토큰 세대와 같을 때만 앱 401과 같은 경로(`notifyUnauthorized(code)` → 로그아웃 + 로그인 화면 안내). 이전 세대(교체 전 토큰)는 무시 |
 | `auth.signOutRequest` | `{}` | 기존 로그아웃 확인 대화상자(`useConfirmSignOut`) → 확인 시 `signOut()`(서버 로그아웃 최대 3초) → 로그아웃 → `auth.cleared` + WebView 제거 |
@@ -55,6 +58,7 @@
 | `nav.state` | `{ path, canGoBack }` (+`id`) | 탭별로 보관(뒤로가기 판단). 첫 수신이 로딩 완료 신호. `nav.back`의 같은 `id`로 `canGoBack: false`면 네이티브 뒤로가기 실행 |
 | `api.blocking` | `{ code: MAINTENANCE \| UPDATE_REQUIRED, data? }` | `ApiError(503/403, code, data)`를 만들어 기존 차단 흐름(`navigateToBlockingScreen` → `routeBlockingError`: 로그인 중이면 스택을 차단 화면 하나로 바꾼 뒤 로컬 로그아웃) |
 | `nav.openNative` | `{ screen: 'settings' }` | 허용 목록(`NATIVE_SCREENS`)의 네이티브 화면을 연다(`navigateOnce(router.push('/settings'))`). 모르는 값은 스키마가 버린다 (2026-11-29 추가, 하위 호환) |
+| `scope.select` | `{ path }` | 가맹점 범위를 골랐다. `path`는 `"all"` 또는 `"<단계>:<불투명 ID>"`, 영문·숫자·`_`·`-`·`:`만, 128자 이하(`scopePathSchema`, 아니면 버림). 앱은 뜻을 해석하지 않고 메모리에 두고 열린 모든 탭(보낸 탭 포함)에 `scope`로 보낸다. 로그아웃 상태면 무시 (2026-11-29 추가) |
 | `error.report` | `{ code }` | 개발 빌드 로그만(메시지·스택·URL 없음). 운영 오류 리포팅 도구가 생기면 여기서 보낸다 |
 
 ### 보내기 (앱 → 웹)
@@ -67,9 +71,30 @@
 | `auth.cleared` | `{}` | 어떤 경로로든 로그아웃한 순간(`subscribeAccessToken`) |
 | `nav.back` | `{}` + `id` | Android 하드웨어 뒤로가기(아래) |
 | `tab.reselect` | `{}` | 이미 보고 있는 탭을 다시 누름 |
+| `nav.open` | `{ path }` | 홈 카드가 연 웹 경로(`/transactions/history?period=today` 등, 그 탭 루트 아래). 웹이 준비됐으면 바로, 준비 전이면 `bridge.ready` 처리 끝에. WebView가 아직 없으면 보내지 않고 그 경로를 첫 주소로 연다(아래). 웹이 다시 검증하고, 거부하면 탭 루트에 머문다 (2026-11-29 추가, 웹 구현 전) |
+| `scope` | `{ path }` | 가맹점 범위(`scope.select`와 같은 형식). `bridge.ready`마다 `prefs` 다음에(고른 값이 있을 때만), 그리고 어느 탭이든 `scope.select`를 보내면 브리지가 시작된 모든 탭에 (2026-11-29 추가, 웹 구현 전) |
 | `prefs` | `{ hideAmounts, fontScale?(iOS만), colorScheme: 'light' \| 'dark', locale }` | `bridge.ready`마다 토큰 다음에, 그리고 금액 숨김·테마(OS 다크 모드)·언어(설정)·글꼴 배율이 바뀔 때마다 열린 모든 탭 WebView에 |
 
 토큰은 URL·쿠키·`injectedJavaScript`·전역 변수로 넣지 않고 로그에 남기지 않는다. 웹은 모듈 클로저 변수에만 둔다.
+
+### 홈 카드 → 웹 경로 (`nav.open`)
+
+홈 카드는 `openWebTab(WEB_PATHS.x)`만 부른다(분기는 `use-web-tab` 한 곳). `openWebTab`은 경로가 어느 탭 루트 아래인지 검사하고(`webTabOf`: 스킴·`//`·`\`·`#`·공백·제어 문자·점 세그먼트·512자 초과·탭 밖은 열지 않음), 그 탭에 경로를 걸고(탭마다 마지막 하나) 탭으로 이동한다(`navigateOnce`). 전달은 탭 상태에 따라 하나만 일어난다.
+
+| 탭 WebView 상태 | 전달 |
+| --- | --- |
+| 아직 없음(첫 포커스 전) | 걸린 경로를 첫 주소로 연다(`webUrl(path, { theme, lang })`). `nav.open`은 보내지 않는다 |
+| 있음, 웹 준비 전(`bridge.ready` 전) | 걸어 두고 `bridge.ready` 처리 끝(`auth.token` → `prefs` → `scope` 다음)에 `nav.open` |
+| 웹 준비됨 | 바로 `nav.open` |
+
+다시 시도·프로세스 종료로 WebView를 다시 만들면 탭 루트를 연다. 탭이 내려가면(로그아웃) 못 전한 경로를 버린다. 경로(거래·공지 id가 들어간다)는 로그에 남기지 않는다. 웹 라우트가 바뀌면 `WEB_PATHS`만 고친다.
+
+### 가맹점 범위 공유 (`scope.select` / `scope`)
+
+- 웹 탭끼리 같은 범위를 보이게 하려는 것(사용자 결정 2026-11-29: 웹 탭끼리 브리지로 공유, 앱 재실행 시 기억하지 않음).
+- 값은 `features/web-tabs/model/scope-store.ts`의 **메모리에만** 둔다. 저장소·URL·로그에 넣지 않는다. 로그아웃(`signOutLocally`의 sign-out 핸들러)과 토큰이 사라진 순간(`auth.cleared`와 같은 시점) 지운다.
+- 앱은 값의 뜻(단계·ID)을 해석하지 않는다. 데이터 범위 권한은 서버가 토큰으로 판단한다(웹이 범위 ID로 조회해도 서버가 거부할 수 있어야 한다).
+- 웹은 받은 `scope`를 자기 상태로 적용만 하고, 같은 값을 다시 `scope.select`로 되돌려 보내지 않는다(보낸 탭도 `scope`를 받는다).
 
 ## 뒤로가기 · 탭 재선택
 
@@ -79,7 +104,7 @@
 
 ## 설정 진입점
 
-설정(비밀번호 변경·푸시·언어)은 네이티브 화면(`/settings`)이다. 웹 전체메뉴의 "설정" 항목이 `nav.openNative { screen: 'settings' }`를 보내면 앱이 연다(웹 반영됨, iPhone Duo·Galaxy Fold 확인). 홈 상단 바의 톱니 아이콘은 그 전에 넣은 임시 진입점이며 유지 여부는 `docs/pending-decisions.md` 2-4.
+설정(비밀번호 변경·푸시·언어)은 네이티브 화면(`/settings`)이다. 웹 전체메뉴의 "설정" 항목이 `nav.openNative { screen: 'settings' }`를 보내면 앱이 연다(웹 반영됨, iPhone Duo·Galaxy Fold 확인). 홈 상단 바의 임시 톱니 아이콘은 2026-11-29 제거했다.
 
 ## 환경
 

@@ -23,8 +23,10 @@ export type WebScreenController = {
 };
 
 type WebScreenProps = {
-  /** 웹 출처 기준 경로(`/transactions`). */
+  /** 웹 출처 기준 경로(탭 루트 `/transactions`). 다시 시도·프로세스 종료 후에는 이 경로를 연다. */
   path: `/${string}`;
+  /** 처음 만들 때만 열 경로(`path` 아래, 홈 카드가 연 `/transactions/history?period=today`). 없으면 `path`. */
+  initialPath?: `/${string}`;
   /**
    * 첫 화면 전에 웹이 읽을 표시 값(`theme`, `lang`). 마운트와 재시도 때만 주소에 붙인다: 값이 바뀌어도 문서를 다시 불러오지 않고
    * 변경은 브리지 `prefs`로 보낸다. 토큰·개인정보는 절대 넣지 않는다(주소는 기록·로그에 남는다).
@@ -49,13 +51,13 @@ type Phase = 'loading' | 'ready' | 'error';
  * - 글꼴: Android는 시스템 글꼴 배율을 `textZoom`으로 적용한다. iOS는 WKWebView가 Dynamic Type을 따르지 않아 브리지 `prefs.fontScale`로 보낸다.
  * 토큰은 URL·쿠키·`injectedJavaScript`로 넣지 않는다. 브리지(`post`)로만 보내며, 보내는 쪽(`features/web-tabs`)이 시점을 정한다.
  */
-export function WebScreen({ path, initialQuery, onMessage, onReload, ref }: WebScreenProps) {
+export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload, ref }: WebScreenProps) {
   const webViewRef = useRef<WebView<object>>(null);
   /** 지금 WebView에 열린 문서 주소. 메시지·토큰은 이 주소가 웹 출처일 때만 주고받는다. */
   const currentUrlRef = useRef<string | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   // 주소는 마운트(와 재시도) 때 한 번 정한다. `initialQuery`가 바뀔 때마다 `source`가 바뀌면 WebView가 문서를 다시 불러온다.
-  const [uri, setUri] = useState(() => webUrl(path, initialQuery));
+  const [uri, setUri] = useState(() => webUrl(initialPath ?? path, initialQuery));
   const [phase, setPhase] = useState<Phase>('loading');
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const colors = useNativeColors();

@@ -14,6 +14,19 @@ export const BRIDGE_VERSION = 1;
 export const NATIVE_SCREENS = ['settings'] as const;
 export type NativeScreen = (typeof NATIVE_SCREENS)[number];
 
+/** 가맹점 범위 값의 최대 길이(웹과 같은 한도). */
+export const SCOPE_PATH_MAX_LENGTH = 128;
+
+/**
+ * 웹 탭끼리 공유하는 가맹점 범위: `"all"` 또는 `"<단계>:<불투명 ID>"`. 영문·숫자·`_`·`-`·`:`만, 128자 이하.
+ * 앱은 값의 뜻을 해석하지 않고 그대로 전달만 한다(권한 판단은 서버). 범위 ID는 로그·URL·저장소에 남기지 않는다.
+ */
+export const scopePathSchema = z
+  .string()
+  .max(SCOPE_PATH_MAX_LENGTH)
+  .regex(/^(?:all|[A-Za-z0-9_-]+:[A-Za-z0-9_:-]+)$/);
+export type ScopePath = z.infer<typeof scopePathSchema>;
+
 const envelope = <TType extends string, TPayload extends z.ZodType>(type: TType, payload: TPayload) =>
   z.object({
     type: z.literal(type),
@@ -48,6 +61,7 @@ const webMessageSchema = z.discriminatedUnion('type', [
   ),
   envelope('error.report', z.object({ code: z.string().max(64) })),
   envelope('nav.openNative', z.object({ screen: z.enum(NATIVE_SCREENS) })),
+  envelope('scope.select', z.object({ path: scopePathSchema })),
 ]);
 
 export type WebMessage = z.infer<typeof webMessageSchema>;
@@ -78,7 +92,11 @@ type AppPayloads = {
   };
   'auth.cleared': Record<string, never>;
   'nav.back': Record<string, never>;
+  /** 이 탭 안의 웹 경로(`/transactions/history?period=today`)를 연다. 웹이 다시 검증하고, 거부하면 탭 루트에 머문다. 경로는 로그에 남기지 않는다. */
+  'nav.open': { path: string };
   'tab.reselect': Record<string, never>;
+  /** 지금 가맹점 범위(`scopePathSchema`). 어느 탭이 `scope.select`를 보내면 열린 모든 탭(보낸 탭 포함)에 보낸다. */
+  scope: { path: ScopePath };
   prefs: {
     hideAmounts: boolean;
     /** iOS만: Android는 WebView `textZoom`이 시스템 글꼴 배율을 적용한다(이중 적용 방지). */

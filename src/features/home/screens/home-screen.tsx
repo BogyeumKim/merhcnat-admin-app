@@ -42,18 +42,19 @@ export default function HomeScreen() {
             updatedAt={home.updatedAt}
             refreshing={home.refreshing}
             onRefresh={home.refresh}
-            onTransactions={home.openTransactions}
+            onTodaySales={home.openTodaySales}
+            onMonthSales={home.openMonthSales}
           />
           {summary.failedCount ? <FailedRow count={summary.failedCount} onPress={home.openFailedTransactions} /> : null}
           <PrepayBanner available={summary.prepayAvailable} />
           {summary.weeklySales?.length ? <WeekCard days={summary.weeklySales} /> : null}
-          {summary.recentTransactions?.length ? <RecentCard items={summary.recentTransactions} onMore={home.openTransactions} /> : null}
-          {summary.store ? <StoreInfoCard store={summary.store} onMore={home.openStores} /> : null}
+          {summary.recentTransactions?.length ? <RecentCard items={summary.recentTransactions} onMore={home.openTransactions} onItem={home.openTransaction} /> : null}
+          {summary.store ? <StoreInfoCard store={summary.store} onMore={home.openMerchantInfo} /> : null}
         </>
       ) : (
         <SummaryStatus failed={home.failed} onRetry={home.retry} />
       )}
-      <NoticeCard latestNoticeTitle={summary?.latestNotice?.title} />
+      <NoticeCard latestNotice={summary?.latestNotice} />
       <SupportCard />
       <LegalFooter />
     </TabScreen>

@@ -1,6 +1,7 @@
 import { Column, Icon, Row, Spacer } from '@expo/ui';
 
 import { openMenuItem } from '@/features/menu';
+import { openWebTab, WEB_PATHS } from '@/features/web-tabs';
 import { useTranslation } from '@/shared/i18n';
 import { radius, spacing, useNativeColors } from '@/shared/theme';
 import { icons } from '@/shared/ui/icons';
@@ -25,14 +26,19 @@ function TagRow({ tag, text, testID, onPress }: { tag: string; text: string; tes
   );
 }
 
-/** 최신 공지와 이번 달 카드 할부 혜택을 한 장의 흰 카드에 태그 행으로 하나씩 보여준다. */
-export function NoticeCard({ latestNoticeTitle }: { latestNoticeTitle?: string }) {
+/** 최신 공지(누르면 웹 전체메뉴의 그 공지)와 이번 달 카드 할부 혜택을 한 장의 흰 카드에 태그 행으로 하나씩 보여준다. */
+export function NoticeCard({ latestNotice }: { latestNotice?: { id: string; title: string } | null }) {
   const { t } = useTranslation();
 
   return (
     <HomeCard>
-      {latestNoticeTitle ? (
-        <TagRow tag={t('home.noticeTag')} text={latestNoticeTitle} testID="home-notices" onPress={() => openMenuItem('notices')} />
+      {latestNotice ? (
+        <TagRow
+          tag={t('home.noticeTag')}
+          text={latestNotice.title}
+          testID="home-notices"
+          onPress={() => openWebTab(WEB_PATHS.notice(latestNotice.id))}
+        />
       ) : null}
       <TagRow tag={t('home.benefitTag')} text={t('home.benefitTitle')} testID="home-benefits" onPress={() => openMenuItem('benefits')} />
     </HomeCard>

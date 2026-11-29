@@ -1,6 +1,7 @@
 import { Column, Icon, Row, Spacer } from '@expo/ui';
 
 import { useTranslation } from '@/shared/i18n';
+import { useAmountsHidden, useSetAmountsHidden } from '@/shared/model/hide-amounts-store';
 import { spacing, useNativeColors } from '@/shared/theme';
 import { icons } from '@/shared/ui/icons';
 import { NativeText } from '@/shared/ui/native-text';
@@ -8,7 +9,6 @@ import { pressableA11y } from '@/shared/ui/pressable-a11y';
 
 import { HomeCard } from './home-card';
 import { formatAmount, formatClock } from '../model/format';
-import { useAmountsHidden, useSetAmountsHidden } from '../model/hide-amounts-store';
 import type { HomeSummary } from '../model/schemas';
 
 type Props = {
@@ -18,14 +18,16 @@ type Props = {
   /** 새로고침 진행 중: 기준 시각 대신 "새로고침 중"을 보여준다. */
   refreshing: boolean;
   onRefresh: () => void;
-  onTransactions: () => void;
+  /** 오늘 매출 → 웹 거래 탭의 오늘 거래내역. */
+  onTodaySales: () => void;
+  onMonthSales: () => void;
 };
 
 /**
  * Korpay 홈 디자인의 매출 카드: 작은 라벨, 큰 수치 하나(오늘 매출), 승인·취소 건수와 기준 시각·새로고침 버튼,
  * 구분선, 눌러서 이동하는 이번 달 매출 행. 그 아래에 "금액 숨기기"가 조용한 텍스트 버튼으로 놓인다.
  */
-export function StoreCard({ summary, updatedAt, refreshing, onRefresh, onTransactions }: Props) {
+export function StoreCard({ summary, updatedAt, refreshing, onRefresh, onTodaySales, onMonthSales }: Props) {
   const { t } = useTranslation();
   const colors = useNativeColors();
   const hidden = useAmountsHidden();
@@ -34,7 +36,7 @@ export function StoreCard({ summary, updatedAt, refreshing, onRefresh, onTransac
 
   return (
     <HomeCard>
-      <Column testID="home-sales-detail" spacing={spacing.xs} onPress={onTransactions} modifiers={pressableA11y()} style={{ width: '100%' }}>
+      <Column testID="home-sales-detail" spacing={spacing.xs} onPress={onTodaySales} modifiers={pressableA11y()} style={{ width: '100%' }}>
         <NativeText variant="subhead" tone="secondary">
           {t('home.todaySales')}
         </NativeText>
@@ -57,7 +59,7 @@ export function StoreCard({ summary, updatedAt, refreshing, onRefresh, onTransac
       <Row
         testID="home-month-detail"
         alignment="center"
-        onPress={onTransactions}
+        onPress={onMonthSales}
         modifiers={pressableA11y()}
         style={{ width: '100%', paddingTop: spacing.sm, paddingBottom: spacing.xs }}>
         <NativeText variant="subhead" tone="secondary">

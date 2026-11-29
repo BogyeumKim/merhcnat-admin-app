@@ -35,6 +35,6 @@ const useStore = create(
   ),
 );
 
-/** 홈 금액을 가릴지 여부 ("금액 숨기기": 매장 카운터 위의 폰은 손님에게 보인다). 기기에 저장해 기억한다. */
+/** 홈·웹 탭(`prefs.hideAmounts`) 금액을 가릴지 여부 ("금액 숨기기": 매장 카운터 위의 폰은 손님에게 보인다). 기기에 저장해 기억한다. */
 export const useAmountsHidden = () => useStore((state) => state.hidden);
 export const useSetAmountsHidden = () => useStore((state) => state.actions.setHidden);

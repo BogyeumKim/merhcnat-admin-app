@@ -14,12 +14,16 @@ export const WEB_ORIGIN = originOf(env.webBaseUrl) ?? '';
 
 export const isWebOrigin = (url: string | undefined): boolean => url !== undefined && WEB_ORIGIN !== '' && originOf(url) === WEB_ORIGIN;
 
-/** 탭 루트 경로(`/transactions`)의 전체 주소. 쿼리는 표시 값(테마·언어)만: 토큰·개인정보를 붙이지 않는다. */
+/**
+ * 웹 경로(`/transactions`, `/transactions/history?period=today`)의 전체 주소. `query`(테마·언어)는 경로의 쿼리 뒤에 붙인다.
+ * 토큰·개인정보를 붙이지 않는다.
+ */
 export function webUrl(path: `/${string}`, query?: Readonly<Record<string, string>>): string {
   const search = query
     ? Object.entries(query)
         .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
         .join('&')
     : '';
-  return `${WEB_ORIGIN}${path}${search ? `?${search}` : ''}`;
+  if (!search) return `${WEB_ORIGIN}${path}`;
+  return `${WEB_ORIGIN}${path}${path.includes('?') ? '&' : '?'}${search}`;
 }

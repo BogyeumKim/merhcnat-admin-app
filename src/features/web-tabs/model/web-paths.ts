@@ -1,0 +1,41 @@
+/**
+ * 웹 탭 이름(`src/app/(tabs)/`의 라우트 이름)과 그 탭 WebView가 여는 웹 SPA의 탭 루트. 두 값은 같은 문자열이다.
+ */
+export const WEB_TAB_ROOTS = { transactions: '/transactions', settlement: '/settlement', menu: '/menu' } as const;
+
+export type WebTab = keyof typeof WEB_TAB_ROOTS;
+export type WebPath = `/${string}`;
+
+/**
+ * 앱이 여는 웹 경로(홈 카드 → `openWebTab`). 웹 라우트가 바뀌면 여기만 고친다(웹 세션과 합의한 값, `docs/architecture/webview.md`).
+ * 경로·쿼리에 토큰을 넣지 않는다. id는 경로 한 칸으로 인코딩한다.
+ */
+export const WEB_PATHS = {
+  todaySales: '/transactions/history?period=today',
+  transactions: '/transactions/history',
+  transaction: (id: string) => `/transactions/history/${encodeURIComponent(id)}`,
+  todayFailed: '/transactions/failed?period=today',
+  merchantInfo: '/menu/merchant-info',
+  notices: '/menu/notices',
+  notice: (id: string) => `/menu/notices/${encodeURIComponent(id)}`,
+  faq: '/menu/faq',
+} as const satisfies Record<string, WebPath | ((id: string) => WebPath)>;
+
+/** 웹과 같은 한도. */
+const MAX_PATH_LENGTH = 512;
+/** `/`로 시작하는 경로 + 쿼리에 쓸 수 있는 문자만(RFC 3986). 공백·제어 문자·`#`·`\`·인코딩 안 된 비ASCII는 통과하지 못한다. */
+const SAFE_PATH = /^\/[A-Za-z0-9\-._~!$&'()*+,;=:@%/?]*$/;
+/** `.`·`..`(인코딩한 `%2e` 포함): 웹 주소 해석이 탭 밖으로 올라갈 수 있다. */
+const DOT_SEGMENT = /^(?:\.|%2e){1,2}$/i;
+
+/**
+ * 경로가 어느 웹 탭 아래인지. 웹이 `nav.open`에서 거부하는 경로(스킴, `//`, `\`, `#`, 공백·제어 문자, 512자 초과, 탭 밖)와
+ * 점 세그먼트는 `null`이다. 웹도 다시 검사하지만 앱은 잘못된 경로를 보내지 않는다.
+ */
+export function webTabOf(path: string): WebTab | null {
+  if (path.length > MAX_PATH_LENGTH || !SAFE_PATH.test(path) || path.startsWith('//')) return null;
+  const [pathname = ''] = path.split('?');
+  if (pathname.split('/').some((segment) => DOT_SEGMENT.test(segment))) return null;
+  const tabs = Object.keys(WEB_TAB_ROOTS) as WebTab[];
+  return tabs.find((tab) => pathname === WEB_TAB_ROOTS[tab] || pathname.startsWith(`${WEB_TAB_ROOTS[tab]}/`)) ?? null;
+}
