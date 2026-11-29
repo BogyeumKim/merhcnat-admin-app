@@ -18,6 +18,7 @@ paths:
   - **차단 화면은 딥링크로 열리지 않고, 표시 값은 URL이 아니라 메모리 store에서 읽는다**: 외부 링크는 `+native-intent` 허용 목록(`core/navigation/native-intent.ts`)이 거르고, 화면은 `useBlockingPayload(kind)`(`shared/model/blocking-payload.ts`, `routeBlockingError`가 채움)만 읽는다. 값이 없으면 그리지 않고 `blockingFallbackHref()`로 돌려보낸다. 차단 화면에서 `useLocalSearchParams`를 쓰지 않는다.
   - 시트 안에서 동작이 실패했을 때(예: 인증 수단 전송 실패)는 `FormAlert boxed`(옅은 오류색 카드, 채널 카드와 같은 패딩)를 쓴다.
   - 로그인 자격 증명 실패처럼 사용자가 읽고 행동해야 하는 오류를 **토스트로만** 보여주지 않는다. 계정 존재 여부를 드러내지 않는 한 문장으로 `FormAlert`에 둔다.
+  - 서버가 거부한 입력란 오류(예: `CURRENT_PASSWORD_INVALID`)는 RHF `setError`가 아니라 화면 훅의 별도 state에 둔다(`setError`는 `isValid`를 false로 만들어 칸을 고치기 전까지 다시 제출을 막는다). 버튼 활성은 클라이언트 검증만 따른다. 비밀번호 변경은 이 오류에서 현재 비밀번호를 지우지 않는다(상세 `docs/architecture/feedback-ux.md`).
   - 필드 검증/코드 오류는 필드 아래(`LabeledField error`). **입력란에 빨간 테두리를 넣지 않는다**(`NativeField`는 `invalid`를 무시): 오류는 칸 아래 문구로만 알린다. 예외는 인증번호 6칸(`OtpBoxes`)의 옅은 오류 링.
   - **남은 시도 횟수·잠금 해제까지 남은 시간은 어디에도 표시하지 않는다**(서버가 `remainingAttempts` 등을 보내도 무시).
   - 네트워크 오류·타임아웃(로그인 포함)은 일반 오류 토스트(`showErrorToast`, `error:<code>`, 자동으로 사라짐)로만 알린다. [다시 시도] 같은 동작 스낵바나 자동으로 사라지지 않는 토스트는 두지 않고, 입력값을 유지해 사용자가 원래 버튼을 다시 누르게 한다.

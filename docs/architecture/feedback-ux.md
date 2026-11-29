@@ -29,6 +29,8 @@
 | 점검 | 점검 화면 | 기간 안내가 필요한 상태 |
 
 - 분류는 `shared/api/error-presentation.ts`의 `Record<ErrorCode, 'inline' | 'toast' | 'maintenance'>`가 한 곳에서 정한다. 새 오류 코드를 추가하면 분류하기 전까지 **컴파일 오류**다.
+- **서버가 거부한 입력란 오류는 RHF `setError`에 넣지 않는다.** `setError`는 `isValid`를 false로 만들어(RHF 7.91 소스) 그 칸을 고치기 전까지 버튼이 막힌다. 서버 판정은 클라이언트 검증이 아니므로 다시 제출을 막지 않는다: 화면 훅의 별도 state에 `{ field, code }`로 두고, 칸 아래에는 클라이언트 검증 오류가 먼저, 없으면 서버 오류를 보인다. 그 칸을 고치거나 다시 제출하면(`onMutate`) 지운다. 예: 비밀번호 변경의 `CURRENT_PASSWORD_INVALID`(`use-password-change`). 버튼은 클라이언트 검증(필수, 규칙, 확인 일치)만으로 정한다.
+- 비밀번호 변경의 `CURRENT_PASSWORD_INVALID`는 현재 비밀번호 값을 **지우지 않는다**(로그인 `INVALID_CREDENTIALS`와 다름): 새 비밀번호·확인까지 채운 긴 폼이라 오타 한 글자만 고치거나 같은 값으로 바로 다시 제출할 수 있게 둔다. 지우면 필수 검증 때문에 버튼이 다시 막혀 "다시 누를 수 있게"와 충돌한다. 로그인은 두 칸짜리라 비밀번호만 지우고 다시 입력받는다.
 - 인라인 오류는 `useAnnounce`로 VoiceOver/TalkBack에 낭독하고, 토스트도 `AccessibilityInfo.announceForAccessibility`를 같이 호출한다 (라이브러리 자체 낭독 여부는 미확인).
 - **브랜드 빨강과 오류 빨강이 가깝다.** 오류는 색만으로 표시하지 않는다: 테두리 + 옅은 배경의 `FormAlert`, 두꺼운 필드 테두리, 메시지 문장. 오류색은 브랜드 액션색과 다른 명도(라이트 `#B42318`, 다크 `#FF8A80`)를 쓴다.
 

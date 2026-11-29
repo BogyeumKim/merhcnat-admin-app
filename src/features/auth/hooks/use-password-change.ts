@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useNavigation } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { useForm, useWatch, type FieldError } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
-import { toErrorCode, type ApiError } from '@/shared/api/errors';
+import type { ApiError, ErrorCode } from '@/shared/api/errors';
 import { useValidationMessage } from '@/shared/forms/validation';
 import { useTranslation } from '@/shared/i18n';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
@@ -34,8 +34,11 @@ function leaveToSignIn() {
   });
 }
 
-/** 서버가 내린 필드 오류의 RHF `type`. 이때 `message`는 번역 전 오류 코드다. */
-const SERVER_ERROR = 'server';
+/**
+ * 서버가 거부한 입력란과 그 오류 코드(문장은 렌더 때 번역). RHF `setError`에 두지 않는다: `setError`는 `isValid`를
+ * false로 만들어 그 칸을 고치기 전까지 버튼을 막는데, 서버 판정은 클라이언트 검증이 아니므로 다시 제출을 막으면 안 된다.
+ */
+type ServerFieldError = { field: 'currentPassword' | 'newPassword'; code: ErrorCode };
 
 /** 제목·본문 문구: 임시비밀번호, 90일 만료(둘 다 로그인 전 `PASSWORD_CHANGE_REQUIRED`, 서버 `reason`), 설정에서 스스로 변경. */
 export type PasswordChangeCopy = 'temporary' | 'expired' | 'voluntary';
@@ -56,13 +59,14 @@ export function usePasswordChange(variant: PasswordChangeVariant) {
   const signedInUserId = useSignedInUserId();
   const userId = temporary ? tempUserId : signedInUserId;
   const copy: PasswordChangeCopy = temporary ? (tempReason === 'PASSWORD_EXPIRED' ? 'expired' : 'temporary') : 'voluntary';
-  // 서버 판정 중 입력란 오류(현재 비밀번호 오류, 새 비밀번호 거부)는 RHF 필드 오류(`type: 'server'`, `message`는 오류 코드)로 둔다.
-  // 규칙 목록 강조(위반 항목, 재사용)는 오류 문장이 아닌 힌트라 따로 보관한다.
+  // 서버 판정 중 입력란 오류(현재 비밀번호 오류, 새 비밀번호 거부)는 RHF 밖에 둔다(`ServerFieldError`): 버튼 활성(`isValid`)은
+  // 클라이언트 검증만 따르므로 같은 값으로 다시 제출할 수 있다. 규칙 목록 강조(위반 항목, 재사용)는 오류 문장이 아닌 힌트라 따로 보관한다.
+  const [serverError, setServerError] = useState<ServerFieldError | null>(null);
   const [violations, setViolations] = useState<readonly string[]>([]);
   const [reused, setReused] = useState(false);
   const [confirmBlurred, setConfirmBlurred] = useState(false);
 
-  const { control, handleSubmit, formState, setFocus, setError, clearErrors } = useForm<PasswordChangeValues>({
+  const { control, handleSubmit, formState, setFocus } = useForm<PasswordChangeValues>({
     resolver: zodResolver(passwordChangeSchema),
     // 필드 오류는 제출 때만(로그인 폼과 같은 정책), 제출 뒤에는 입력마다 다시 검증한다. 규칙 목록·일치 표시는 오류가 아닌 힌트라 `useWatch`로 계속 실시간이다.
     // `isValid`는 구독 중이면 모드와 무관하게 입력마다 계산된다.
@@ -75,25 +79,27 @@ export function usePasswordChange(variant: PasswordChangeVariant) {
 
   const validationMessage = useValidationMessage();
   // 문장은 렌더 때 번역한다: 언어를 바꾸면 표시 중인 오류도 다시 번역된다.
-  const messageOf = (error: FieldError | undefined): string | null => {
-    if (error?.type !== SERVER_ERROR) return validationMessage(error);
-    // 남은 시도 횟수(`remainingAttempts`)는 어디에도 보여주지 않는다(디자인 공통 규칙).
-    return t(`errors.${toErrorCode(error.message)}`);
-  };
-  const currentError = messageOf(formState.errors.currentPassword);
-  const newError = messageOf(formState.errors.newPassword);
+  // 클라이언트 검증 오류가 먼저다. 남은 시도 횟수(`remainingAttempts`)는 어디에도 보여주지 않는다(디자인 공통 규칙).
+  const messageOf = (field: ServerFieldError['field']): string | null =>
+    validationMessage(formState.errors[field]) ??
+    (serverError?.field === field ? t(`errors.${serverError.code}`) : null);
+  const currentError = messageOf('currentPassword');
+  const newError = messageOf('newPassword');
 
   useAnnounce(currentError ?? newError);
 
+  /** 현재 비밀번호에 대한 서버 판정을 지운다. */
+  const clearCurrentServerError = () => setServerError((prev) => (prev?.field === 'currentPassword' ? null : prev));
   /** 새 비밀번호에 대한 서버 판정(오류 + 규칙 목록 강조)을 지운다. */
   const clearNewServerError = () => {
-    clearErrors('newPassword');
+    setServerError((prev) => (prev?.field === 'newPassword' ? null : prev));
     setViolations([]);
     setReused(false);
   };
   const clearServerErrors = () => {
-    clearErrors('currentPassword');
-    clearNewServerError();
+    setServerError(null);
+    setViolations([]);
+    setReused(false);
   };
 
   // 임시비밀번호: 토큰 없이 열렸으면(오래된 링크, 만료) 로그인으로 돌려보내고, 화면이 사라지면 토큰을 폐기한다.
@@ -108,7 +114,8 @@ export function usePasswordChange(variant: PasswordChangeVariant) {
   const presentInline = useAuthErrorPresenter({
     onInline: ({ code, extras }) => {
       if (code === 'CURRENT_PASSWORD_INVALID') {
-        setError('currentPassword', { type: SERVER_ERROR, message: code });
+        // 값은 그대로 둔다: 오타 한 글자를 고치거나 같은 값으로 다시 제출할 수 있게(지우지 않는 이유는 docs/architecture/feedback-ux.md).
+        setServerError({ field: 'currentPassword', code });
         return;
       }
       if (code === 'PASSWORD_POLICY_VIOLATION') {
@@ -117,7 +124,7 @@ export function usePasswordChange(variant: PasswordChangeVariant) {
       } else if (code === 'PASSWORD_REUSED') {
         setReused(true);
       }
-      setError('newPassword', { type: SERVER_ERROR, message: code });
+      setServerError({ field: 'newPassword', code });
     },
   });
 
@@ -147,7 +154,7 @@ export function usePasswordChange(variant: PasswordChangeVariant) {
   const showMatch = confirmPassword.length > 0 && (confirmPassword.length >= newPassword.length || confirmBlurred);
   const matches = showMatch && same;
   const mismatch = showMatch && !same;
-  // 버튼: 앱이 판단할 수 있는 규칙을 모두 만족하고 확인 칸까지 같을 때만 활성.
+  // 버튼: 앱이 판단할 수 있는 규칙을 모두 만족하고 확인 칸까지 같을 때만 활성. 서버 판정 오류(`serverError`)는 막지 않는다.
   const canSubmit = formState.isValid && passwordLooksValid(newPassword) && rulesSatisfied(rules) && same && !change.isPending;
 
   const submit = handleSubmit(({ currentPassword, newPassword: next }) => {
@@ -178,7 +185,7 @@ export function usePasswordChange(variant: PasswordChangeVariant) {
     pending: change.isPending,
     submit: () => void submit(),
     /** 사용자가 고치기 시작하면 그 입력란에 대한 서버 오류를 지운다(이전 값에 대한 판정이므로). */
-    changeCurrent: () => clearErrors('currentPassword'),
+    changeCurrent: clearCurrentServerError,
     changeNew: clearNewServerError,
     focusNew: () => setFocus('newPassword'),
     focusConfirm: () => setFocus('confirmPassword'),
