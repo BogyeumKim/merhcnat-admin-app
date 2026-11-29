@@ -70,7 +70,8 @@
         }
       ],
       "expo-image",
-      "./plugins/withReleaseAts"
+      "./plugins/withReleaseAts",
+      "./plugins/withAndroidConfigChanges"
     ],
     "experiments": {
       "typedRoutes": true,

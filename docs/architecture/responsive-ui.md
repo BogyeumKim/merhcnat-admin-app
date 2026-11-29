@@ -39,6 +39,20 @@
 
 미확인: iOS 접근성 최대 크기(accessibility5)와 Android 200%에서 실제 줄바꿈/스크롤 동작.
 
+### 2-1. Android: 설정 변경으로 Activity를 다시 만들지 않는다 (2026-11-29)
+
+**문제:** 로그인 후 거래 탭에서 시스템 글꼴 크기나 굵은 텍스트를 바꾸면 MainActivity가 재생성되었다(`Config changes=40000000` = `fontScale`, `10000000` = `fontWeightAdjustment`, `wm_relaunch_resume_activity`). 같은 JS 런타임에 루트(`ExpoRoot`)가 새로 마운트되어 현재 탭이 홈으로 돌아가고 WebView 탭이 다시 로드되었다. 로그인은 유지되었다(메모리 토큰은 JS 런타임에 있음).
+
+**"configured linking in multiple places" 오류의 원인:** 앱의 `NavigationContainer`는 expo-router `ExpoRoot` 하나뿐이고(`src/`에 다른 컨테이너·`useLinking`·`Linking` url 구독 없음, `+native-intent`는 경로 변환만), 같은 링킹 설정을 두 번 쓰는 곳도 없다. Activity가 재생성되면 RN이 이전 surface를 비동기로 멈추는 사이 새 surface의 `ExpoRoot`가 먼저 마운트된다. 그래서 expo-router 모듈 전역 `linkingHandlers`(`fork/useLinking`)와 imperative routing queue(`global-state/routingQueueContext`, "multiple navigation containers consuming the shared imperative routing queue")에 이전 루트가 아직 남아 있어 오류가 난다. 두 검사는 모두 개발 빌드 전용이다(`NODE_ENV === 'production'`이면 건너뜀, `__DEV__`). 운영 빌드에서는 뜨지 않으며 실제 딥링크 충돌도 없다. 사용자에게 보이는 실제 문제는 재생성으로 탭과 WebView 상태를 잃는 것이다.
+
+**"사용 중 가끔"의 재현 조건 (Fold 에뮬레이터, 개발 빌드):** 오류는 Activity 재생성 때만 났다. 재생성을 일으키는 것은 `configChanges`에 없는 설정 변경이다: 글꼴 크기, 굵은 텍스트, 디스플레이 크기(`density`). 다크 모드, 창 크기 변경(`wm size`로 폴더블 대용), 백그라운드 복귀, 개발 메뉴 Reload(새 JS 런타임)에서는 나지 않았다. 에뮬레이터는 `adb emu fold`를 지원하지 않아(`Device is not foldable`) 실제 접기·펼치기는 미확인이다. 실제 Fold에서 커버·메인 화면의 밀도가 다르면 접기·펼치기에 `density` 변경이 섞여 재생성될 수 있다. iPhone Duo(iOS)에는 설정 변경 재생성이 없다. 다만 `ExpoAppSceneDelegate`는 scene이 끊겼다 다시 연결되면 같은 프로세스에서 `startReactNative`를 다시 부르므로 같은 경고가 날 수 있다(시뮬레이터에서 재현 방법 없음, 미확인).
+
+**결정:**
+- config plugin `plugins/withAndroidConfigChanges.js`가 MainActivity `android:configChanges`에 `fontScale|fontWeightAdjustment`를 더한다(`app.json`에 해당 필드가 없음, `ios/`·`android/`는 CNG). Expo SDK 58 템플릿 기본값은 `keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|smallestScreenSize` + `assetsPaths|locale|layoutDirection`이라 다크 모드·창 크기·회전은 원래 재생성되지 않는다.
+- 네이티브 텍스트는 재생성 없이 반영된다. `ReactHostImpl.onConfigurationChanged`가 `DisplayMetricsHolder`를 갱신하고 surface를 다시 레이아웃한다(`enableFontScaleChangesUpdatingLayout`, 기본 켜짐). 굵은 텍스트는 탭 라벨·RN 텍스트에 바로 적용되었다(Fold 실측).
+- JS `useWindowDimensions().fontScale`은 RN `DeviceInfoModule`이 캐시하고 `onHostResume`에서만 다시 읽는다. 그러면 폴더블 분할 화면처럼 앱이 resumed 상태로 남은 채 글꼴을 바꿀 때 `useWindowLayout()`·WebView `textZoom`이 이전 값에 머문다. **알려진 제한:** 앱이 앞에 있는 채로 글꼴을 바꾸면 JS 값과 WebView 글자 크기는 다음 resume 때 반영된다(설정 앱에서 바꾸고 돌아오는 보통 경우는 바로 반영). 구성 변경 때 RN `DeviceInfo` 모듈의 `onHostResume`을 직접 부르는 로컬 모듈로 맞출 수 있었지만 채택하지 않았다: RN 내부 모듈 이름과 메서드에 기대어 RN을 올릴 때 조용히 깨질 수 있고, 맞추는 경우가 분할 화면처럼 드물다.
+- `density`(디스플레이 크기)는 넣지 않았다. RN 화면 배율(PixelRatio)이 surface 시작 때 정해져 재생성 쪽이 안전하고, 드문 변경이다. 이때는 탭이 홈으로 돌아가고 개발 빌드에서 위 경고가 뜬다(알려진 동작).
+
 ## 3. 키보드: 네이티브 방식을 쓴다 (react-native-keyboard-controller 미사용)
 
 **결정 근거**
