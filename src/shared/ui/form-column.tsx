@@ -1,12 +1,12 @@
 import { Column } from '@expo/ui';
 import type { PropsWithChildren } from 'react';
 
-import { spacing } from '@/shared/theme';
+import { spacing, type ContentWidth } from '@/shared/theme';
 
 import { useContentWidthModifiers } from './content-width';
 
-/** 컬럼의 블록 간격과 좌우 여백. 없으면 폼 기본값(간격 `md`, 여백 `lg`). */
-export type ColumnLayout = { gap: number; gutter: number };
+/** 컬럼의 블록 간격과 좌우 여백, 최대 폭 종류. 없으면 폼 기본값(간격 `md`, 여백 `lg`, 폭 `form`). */
+export type ColumnLayout = { gap: number; gutter: number; width?: ContentWidth };
 
 type ContentColumnProps = PropsWithChildren<{
   spacing: number;
@@ -14,6 +14,8 @@ type ContentColumnProps = PropsWithChildren<{
   paddingBottom: number;
   /** 좌우 여백. 기본 `lg`(폼). 카드를 쌓는 홈은 웹 탭과 같은 `md`. */
   paddingHorizontal?: number;
+  /** 최대 폭 종류. 기본 `form`(`CONTENT_MAX_WIDTH`). 두 칸 대시보드는 `dashboard`. */
+  width?: ContentWidth;
 }>;
 
 /**
@@ -23,8 +25,15 @@ type ContentColumnProps = PropsWithChildren<{
  *  같은 층에 두면 컬럼이 528 + 패딩으로 넓어진다(iOS는 패딩이 프레임 안쪽). 층을 나눠 두 플랫폼 모두 528 안에 여백이 들어간다.
  *  부모가 최대 폭보다 좁으면(폰) 가운데 층이 부모 폭이 되어 여백만 남는다. 창 폭으로 계산하지 않는다.
  */
-export function ContentColumn({ children, spacing: gap, paddingTop, paddingBottom, paddingHorizontal = spacing.lg }: ContentColumnProps) {
-  const widthModifiers = useContentWidthModifiers();
+export function ContentColumn({
+  children,
+  spacing: gap,
+  paddingTop,
+  paddingBottom,
+  paddingHorizontal = spacing.lg,
+  width = 'form',
+}: ContentColumnProps) {
+  const widthModifiers = useContentWidthModifiers(width);
 
   return (
     <Column alignment="center" style={{ width: '100%' }}>
@@ -47,7 +56,8 @@ export function FormColumn({ children, bottomPadding, layout }: PropsWithChildre
       spacing={layout?.gap ?? spacing.md}
       paddingTop={spacing.md}
       paddingBottom={bottomPadding}
-      paddingHorizontal={layout?.gutter}>
+      paddingHorizontal={layout?.gutter}
+      width={layout?.width}>
       {children}
     </ContentColumn>
   );

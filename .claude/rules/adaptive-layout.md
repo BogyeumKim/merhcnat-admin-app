@@ -11,13 +11,14 @@ paths:
 ## 원칙
 
 - **기기가 아니라 창 크기로만** 분기한다: `useWindowLayout()`(`widthClass`, `isWide`, `isShort`, `fontScale`). 실측: 같은 iPhone Duo에서도 창 폭이 466pt·951pt로 바뀌었다.
-- **콘텐츠는 `CONTENT_MAX_WIDTH`(528dp, 좌우 여백 포함)로 가운데 정렬**한다. 넓은 창에서 입력창·버튼·목록이 창 끝까지 늘어나거나 왼쪽으로 쏠리면 안 된다.
+- **콘텐츠는 `CONTENT_MAX_WIDTH`(528dp, 좌우 여백 포함)로 가운데 정렬**한다(두 칸 대시보드는 `DASHBOARD_MAX_WIDTH`). 넓은 창에서 입력창·버튼·목록이 창 끝까지 늘어나거나 왼쪽으로 쏠리면 안 된다.
   - 폼/시트/탭 본문: `BrandedFormScreen` · `SheetFormScreen` · `PlainFormScreen` · `TabScreen` → `NativeFormScroll` → `FormColumn`/`FormFooter`가 이미 가운데 정렬한다. 새 화면은 반드시 이 셸을 쓴다.
   - 셸 밖에서 `@expo/ui` 컬럼을 직접 만들면 `useContentWidthModifiers()`(`shared/ui/content-width`)를 `modifiers`로 주고, 부모 `Column`에 `alignment="center"`.
   - RN `View` 래퍼는 `{ width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }`.
   - 범용 `@expo/ui` `style`에는 maxWidth가 없다. iOS는 `frame({ maxWidth })`, Android는 `width(CONTENT_MAX_WIDTH)`(Compose에 widthIn 미노출, `width`는 부모 제약 안으로 맞춰져 좁은 부모에서는 부모 폭) — `content-width.*`에 이미 있다. 최대 폭 modifier와 패딩은 다른 `Column` 층에 둔다(`ContentColumn`): Android는 `style` 패딩이 사용자 modifier보다 바깥이라 같은 층이면 528 + 패딩이 된다.
-- **모든 화면은 창 크기와 상관없이 같은 한 컬럼**이다(로그인·차단 화면 포함, 2026-11 확정). 좌우 분할이나 폴더블 전용 레이아웃을 만들지 않는다(Apple iPhone Duo HIG, Android 적응형 가이드, Expo "Supporting iPhone Duo"). 넓은 창은 같은 컬럼을 `CONTENT_MAX_WIDTH`로 가운데 두고 위 여백만 늘린다(`useHeroTopSpacing()`).
-  - 탭 화면 상단 바(`AppHeader`) 같은 셸 밖 RN 행도 본문과 같은 `CONTENT_MAX_WIDTH`로 가운데 둔다(창 끝까지 늘리지 않는다).
+- **폼·로그인·차단·시트·목록 화면은 창 크기와 상관없이 같은 한 컬럼**이다(2026-11 확정). 좌우 분할이나 폴더블 전용 레이아웃을 만들지 않는다(Apple iPhone Duo HIG, Android 적응형 가이드, Expo "Supporting iPhone Duo"). 넓은 창은 같은 컬럼을 `CONTENT_MAX_WIDTH`로 가운데 두고 위 여백만 늘린다(`useHeroTopSpacing()`).
+- **대시보드형 카드 화면(홈)만 넓은 창에서 최대 2칸**(2026-11-30, 근거 `docs/architecture/responsive-ui.md` "1-1. 대시보드 칸 수": M3 expanded 2 pane, Apple Duo 짝수 칸, Shopify 대시보드 같은 폭 2–3칸, 우리 폭에서 3칸은 칸 폭 약 260dp로 카드가 들어가지 않음). 칸 수는 `useWindowLayout().dashboardColumns`(넓은 창이고 손쉬운 사용 글꼴이 아니면 2, 아니면 1)만 쓴다. 칸은 universal `Row` 안 `FILL_ROW` `Column`으로 부모 폭을 나눈다(창 폭으로 칸 폭을 계산하지 않음, `HomeColumns`). 두 칸일 때 최대 폭은 `DASHBOARD_MAX_WIDTH`(`TabScreen`/`AppHeader`의 `contentWidth="dashboard"`). 한 칸으로 돌아가면 폼 폭(528)이다. 글자·숫자 크기는 창 폭으로 바꾸지 않는다.
+  - 탭 화면 상단 바(`AppHeader`) 같은 셸 밖 RN 행도 본문과 같은 최대 폭(`contentWidth`)으로 가운데 둔다(창 끝까지 늘리지 않는다).
 - 막대처럼 남는 폭을 채우는 요소는 폭을 계산하지 말고 유연한 `Spacer`(iOS `Spacer`, Android `weight(1)`)로 둔다(`StepBars`: 라벨·버튼이 자연 폭을 먼저 받는다). 같은 칸을 나란히 늘어놓는 행(OTP 6칸)도 칸 폭을 창 폭으로 계산하지 않는다: 칸마다 `FILL_ROW`(iOS `frame(maxWidth: .infinity)`, Android `weight(1)`)를 줘 부모 콘텐츠 폭을 똑같이 나눈다(창보다 좁은 폼 시트에서 계산이 어긋난다). 겹치는 입력란도 같은 유연 크기로 채운다.
 - **탭 바**: Android `NativeTabs`(expo-router 58, react-native-screens 4.30)는 Material `BottomNavigationView`만 쓴다. 내비게이션 레일/adaptive navigation suite 옵션이 없다(iOS만 `sidebarAdaptable`/`preferredPlacement`). 넓은 창에서도 하단 탭을 그대로 두고, JS 레일/커스텀 탭 바를 만들지 않는다(`bottom-tabs.md`).
 - **헤더 없는 전체 화면의 위쪽 여백은 `useScreenTopInset()`**(`shared/lib`)을 쓴다. 창 모드에서는 왼쪽 위 창 컨트롤(●●●)이 safe area top만으로는 로고/제목과 겹친다.
@@ -43,7 +44,7 @@ paths:
 | 시나리오 | 확인 |
 | --- | --- |
 | 접힌 폰 / 320dp 좁은 창 | 잘림·가로 스크롤 없음 |
-| 펼친 iPhone Duo·Galaxy Fold(세로/가로) | 폰과 같은 한 컬럼이 가운데 최대 폭, 한쪽 쏠림 없음, 로고/제목 표시 |
+| 펼친 iPhone Duo·Galaxy Fold(세로/가로) | 폼·목록은 폰과 같은 한 컬럼이 가운데 최대 폭, 대시보드(홈)는 같은 폭 2칸(큰 글꼴이면 1칸), 한쪽 쏠림 없음, 로고/제목 표시 |
 | 폼 시트를 펼친 상태에서 열기 | 시트 안 내용 가운데(본문·푸터 같은 축), 버튼이 시트 폭을 넘지 않음. Android는 시트가 640dp 가운데 카드. 시트 위 끝이 창 맨 위에 붙지 않음(56/72dp) |
 | 폼 시트 + 글꼴 최대(iOS AX5, Android 2.0) | 위 여백 없음, 하단 버튼이 스크롤 맨 끝(고정 아님), 나란한 버튼은 세로로 쌓임, 잘린 글자 없음 |
 | iOS 27 창 모드, 창 크기 조절 | 창 컨트롤과 겹침 없음, 크기 바꿔도 입력값 유지 |

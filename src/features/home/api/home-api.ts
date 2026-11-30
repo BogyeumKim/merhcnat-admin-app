@@ -20,15 +20,15 @@ function mockSummary(): HomeSummary {
     nextDepositDate: day(0),
     monthSales: 36480000,
     lastMonthSalesToDate: 35080000,
-    // 선지급 배너는 정산 주기 데이터 위치가 정해질 때까지 숨긴다(docs/pending-decisions.md 8번).
-    prepayAvailable: false,
+    yesterdaySalesToNow: 1160000,
     latestNotice: { id: '1', title: '11월 정산 일정 안내', date: day(3) },
     failedCount: 2,
+    pendingCancelRequestCount: 1,
     weeklySales: MOCK_WEEK.map((amount, index) => ({ date: day(MOCK_WEEK.length - 1 - index), amount })),
-    recentTransactions: [
-      { id: '1', cardName: '신한카드', merchantName: '테스트 가맹점 A', time: '14:32', installment: '일시불', canceled: false, amount: 18000 },
-      { id: '2', cardName: 'KB국민카드', merchantName: '테스트 가맹점 B', time: '14:10', installment: '3개월', canceled: false, amount: 52000 },
-      { id: '3', cardName: '현대카드', merchantName: '테스트 가맹점 A', time: '13:58', installment: '일시불', canceled: true, amount: 12000 },
+    paymentMethodSales: [
+      { name: '신용·체크카드', amount: 1020000 },
+      { name: '간편결제', amount: 184000 },
+      { name: '문자·카카오톡 결제', amount: 50000 },
     ],
     store: { normal: true, bizNo: '123-45-*****', settlementCycle: 'D+N 영업일', settlementAccount: '국민은행 ••1234', services: '키인결제 · SMS결제' },
   };

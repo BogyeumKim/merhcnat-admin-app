@@ -9,7 +9,7 @@
 - **홈**: 매출 요약 카드 등(아래 "현재 구현"). 상단 바: 알림만. 설정 진입점은 웹 전체메뉴 "설정"(`nav.openNative`) 하나다(임시 홈 톱니는 2026-11-29 제거).
 - **전체메뉴**: 웹이 그린다(메뉴 정의는 웹 `entities/menu/model/catalog.ts`, 로그아웃은 브리지 `auth.signOutRequest` → 앱 확인 대화상자). 네이티브 전체메뉴 화면(`menu-screen`, 카테고리 행)은 삭제했다.
 - 네이티브 `features/menu`에는 홈이 쓰는 카탈로그(`visibleItemIds`)·`openMenuItem`·`/feature/[id]` 임시 화면만 남았다. 혜택·선지급·알림(공지 placeholder)은 화면이 생기기 전까지 임시 화면으로 연다.
-- 홈 카드 → 웹 탭 경로(`openWebTab(WEB_PATHS.x)`, 브리지 `nav.open`, 전달 방식은 `webview.md` "홈 카드 → 웹 경로"): 오늘 매출 → 거래 `/transactions/history?period=today`, 결제 실패 → `/transactions/failed?period=today`, 최근 거래 "거래내역 >" → `/transactions/history`, 최근 거래 행 → `/transactions/history/<id>`, 내 가맹점 > → `/menu/merchant-info`, 최신 공지 → `/menu/notices/<id>`, 고객지원 공지사항/FAQ → `/menu/notices`·`/menu/faq`. 이번 달 매출은 합의한 웹 경로가 없어 거래 탭 루트만 연다. 웹 라우트 값은 `features/web-tabs/model/web-paths.ts` 한 곳(웹 구현 전이라 웹이 모르는 경로는 탭 루트에 머문다).
+- 홈 카드 → 웹 탭 경로(`openWebTab(WEB_PATHS.x)`, 브리지 `nav.open`, 전달 방식은 `webview.md` "홈 카드 → 웹 경로"): 오늘 매출 → 거래 `/transactions/history?period=today`, 확인할 일: 결제 실패 → `/transactions/failed?period=today`, 처리 중인 취소 요청 → `/transactions/cancel-requests`(웹 nav 경로는 `period` 쿼리만 받아 상태 필터 없이 목록 전체가 열린다), 바로가기: 결제 요청 → 거래 탭 첫 화면 `/transactions`(웹에 문자·카카오톡을 합친 경로가 없음), 거래내역 → `/transactions/history`, 정산내역 → `/settlement/history`, 현금영수증 → `/transactions/cash-receipts`, 내 가맹점 > → `/menu/merchant-info`, 최신 공지 → `/menu/notices/<id>`, FAQ → `/menu/faq`. 이번 달 매출·입금 예정은 탭 루트만 연다. 웹 라우트 값은 `features/web-tabs/model/web-paths.ts` 한 곳(웹 카탈로그 `entities/menu/model/catalog.ts`의 page id와 맞춘다).
 
 ## 단일 출처
 
@@ -47,6 +47,7 @@
 ## 현재 구현 (리뷰 반영, 2026-11)
 
 - 홈 카드 순서(2026-11-30 디자인 시안 `Home.dc` 반영, 모든 계정 같은 틀. 서버가 안 보낸 선택 블록은 생략): 상단 이름표(단일: 상호 + 아이디, 여러 가맹점: "전체 가맹점" + 수, 누를 수 없음) + 알림 → 오늘 매출 대표 카드(`HH:mm 기준 ⟳`, 눈 아이콘으로 금액 숨기기) → 입금 예정·이번 달 매출 타일 → 결제 실패(있을 때만) → 선지급 배너 → 최근 7일 막대(오늘만 action 색) → 최근 거래 3건(여러 가맹점은 가맹점명 접두) → 내 가맹점 → 공지/혜택 → 고객센터(카카오톡·전화 + FAQ) → 약관·버전. 단일/여러 가맹점 분기는 `features/home/model/home-scope.ts` 한 곳. 이전 기록의 "차트 없음"·`BenefitBanner`·`StoreCard`는 이후 바뀌었다.
+- 홈 개편(2026-11-30 2차, 사용자 결정: Shopify·Stripe·Square·토스페이먼츠 상점관리자 홈 참고): 최근 거래 카드 삭제(웹 거래내역과 중복), 결제 실패 행 → "확인할 일" 카드(0이 아닌 항목만: 오늘 결제 실패·처리 중인 취소 요청, 모두 0이면 숨김), "바로가기" 카드 추가(결제 요청·거래내역·정산내역·현금영수증, 모든 계정 같음, 2×2 칸이고 손쉬운 사용 글꼴이면 칸을 세로로 쌓음), 선지급 배너는 모든 계정(`prepayAvailable`·capability 조건 삭제), 빈 느낌을 줄이는 블록 2개(서버 새 API 없이 요약 응답의 선택 필드): 오늘 매출 카드의 "어제 이 시간보다 N%"(Stripe Today의 어제 비교)와 "오늘 결제수단별 매출" 카드(Square Dashboard 결제 수단 위젯). 순서: [오늘 매출 → 입금 예정·이번 달 → 확인할 일 → 바로가기 → 선지급] [최근 7일 → 결제수단별 → 내 가맹점 → 공지/혜택 → 고객센터] → 약관. 넓은 창은 앞 묶음이 왼쪽 칸, 뒤 묶음이 오른쪽 칸(`HomeColumns`, `responsive-ui.md` 1-1).
 - 동작은 `features/home/hooks/use-home-screen.ts`, 화면은 렌더링만. 쿼리 키는 `queries/query-keys.ts`(`homeQueryKeys.summary()`), `staleTime` 1분 + 앱 포그라운드 복귀 시 refetch.
 - 첫 로딩 중에는 "불러오는 중" 카드, 캐시 없이 실패하면 "다시 시도" 카드. 캐시가 있는 상태의 새로고침(⟳) 실패는 수치를 유지하고 `presentationOf`가 `toast`인 오류만 `error:<code>` 토스트로 알린다. 새로고침 중에는 기준 시각 대신 "새로고침 중".
 - `WeekCard` 막대 폭은 창 폭이 아니라 `min(창 폭 - 좌우 safe area, CONTENT_MAX_WIDTH) - 페이지·카드 패딩` 기준(펼친 폴더블에서 카드 밖으로 넘치지 않게).

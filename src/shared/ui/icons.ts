@@ -52,6 +52,14 @@ export const icons = {
   }),
   /** 선지급(정산금 미리 받기) 배너 배지. 지폐 = 돈을 받는다는 뜻. */
   advancePayout: Icon.select({ ios: 'banknote', android: import('@expo/material-symbols/payments.xml') }),
+  /** 처리 중인 취소 요청("확인할 일" 행). 되돌리기 화살표 = 결제 취소. */
+  cancelRequest: Icon.select({ ios: 'arrow.uturn.backward', android: import('@expo/material-symbols/undo.xml') }),
+
+  // 홈 바로가기(웹 거래·정산 탭 화면)
+  paymentRequest: Icon.select({ ios: 'paperplane', android: import('@expo/material-symbols/send.xml') }),
+  transactionHistory: Icon.select({ ios: 'list.bullet.rectangle', android: import('@expo/material-symbols/receipt_long.xml') }),
+  settlementHistory: Icon.select({ ios: 'wonsign.circle', android: import('@expo/material-symbols/account_balance_wallet.xml') }),
+  cashReceipt: Icon.select({ ios: 'doc.text', android: import('@expo/material-symbols/description.xml') }),
 
   // 세션·기기
   deviceTransfer: Icon.select({ ios: 'iphone.and.arrow.forward', android: import('@expo/material-symbols/upload.xml') }),

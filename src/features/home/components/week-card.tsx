@@ -8,8 +8,8 @@ import { NativeText } from '@/shared/ui/native-text';
 
 import { CardTitle, HomeCard } from './home-card';
 import { formatAmount, formatWeekday, formatWeekdayLong } from '../model/format';
+import { summarizeWeek } from '../model/sales-math';
 import type { HomeSummary } from '../model/schemas';
-import { summarizeWeek } from '../model/week-chart';
 
 const CHART_HEIGHT = 110;
 const BAR_GAP = spacing.sm + spacing.xxs;

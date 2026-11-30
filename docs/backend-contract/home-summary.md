@@ -11,13 +11,12 @@
   "nextDepositAmount": 3480000,
   "nextDepositDate": "2026-11-04",
   "monthSales": 28430000,
-  "prepayAvailable": true,
   "latestNotice": { "id": "3", "title": "…", "date": "2026-11-03" }
 }
 ```
 
 - 금액은 원 단위 정수. `nextDepositAmount`/`nextDepositDate`가 없거나 null이면 "예정 없음". `latestNotice`는 선택(고객지원 카드의 공지사항 행 부제).
-- `prepayAvailable`은 서버의 가맹점별 선지급 스위치다. 앱은 이 값과 계정 타입(capability) 둘 다 허용일 때만 선지급 카드를 보여준다.
+- 선지급 배너는 모든 계정에 보인다(2026-11-30 사용자 결정). 가맹점별 사용 여부는 도착 화면이 처리하므로 앱은 `prepayAvailable`을 읽지 않는다(보내도 무시).
 - 앱 쪽: `features/home/api/home-api.ts`(zod 검증), `queries/use-home-summary-data.ts`. 로딩/실패(재시도)/캐시 유지 상태가 있다.
 - 현재 서버 값은 더미(서버 세션이 알려 줌). 확인: 로컬 서버에 `1234` 계정으로 로그인 → 이 엔드포인트가 위 형태로 200을 준다.
 
@@ -30,9 +29,11 @@
 | `merchantId` | string | 단일 가맹점 계정 홈 상단, 상호 아래 작은 글씨 | 상호만 |
 | `merchantCount` | int | 여러 가맹점 계정 홈 상단 "전체 가맹점" 아래 "가맹점 N곳" | "전체 가맹점"만 |
 | `lastMonthSalesToDate` | int(원) | 이번 달 매출 타일의 "지난달 같은 날보다 N% 많아요/적어요" | "M월 1일부터 오늘까지" |
-| `failedCount` | int | "오늘 결제 실패 N건" 행(0이면 숨김) | 행 숨김 |
+| `yesterdaySalesToNow` | int(원) | 오늘 매출 카드의 "어제 이 시간보다 N% 많아요/적어요/비슷해요"(어제 0시부터 지금 시각까지의 매출) | 문구 생략 |
+| `failedCount` | int | "확인할 일" 카드의 "오늘 결제 실패 N건"(누르면 웹 `/transactions/failed?period=today`) | 0 또는 없음이면 행 숨김 |
+| `pendingCancelRequestCount` | int | "확인할 일" 카드의 "처리 중인 취소 요청 N건"(누르면 웹 `/transactions/cancel-requests`) | 0 또는 없음이면 행 숨김. 두 항목 모두 0이면 카드 숨김 |
 | `weeklySales` | `[{date, amount}]` 7개, 오래된 순, 마지막이 오늘 | 최근 7일 막대 + 하루 평균(오늘 제외) + 가장 많은 요일 | 카드 숨김 |
-| `recentTransactions[].merchantName` | string | 여러 가맹점 계정의 최근 거래 행 앞 "가맹점명 · 카드사" | 카드사만 |
+| `paymentMethodSales` | `[{name, amount}]` 오늘, 많은 순 | "오늘 결제수단별 매출" 카드: 수단 이름(서버가 정한 표시 문구 그대로, 예: "신용·체크카드") · 비율(앱이 합계로 계산) · 금액 | 카드 숨김 |
 
 - 단일/여러 가맹점 구분은 서버 필드가 아니라 앱의 계정 유형 capability(`storeInfo: 'list'`)로 정한다(`features/home/model/home-scope.ts`). 서버는 계정 유형과 상관없이 같은 형태로 보내면 된다.
-- 최근 거래는 앱이 앞의 3건만 보여준다.
+- 최근 거래(`recentTransactions`)는 2026-11-30 홈에서 뺐다(웹 거래내역과 중복). 앱은 더 이상 읽지 않는다. `prepayAvailable`도 같다.

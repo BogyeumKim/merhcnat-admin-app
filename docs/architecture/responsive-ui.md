@@ -12,6 +12,7 @@
 ## 1. 레이아웃은 "기기"가 아니라 "창 크기"를 본다
 
 - `useWindowLayout()`(`shared/theme/layout.ts`): 너비 breakpoint **600dp, 840dp** (Material window size class 구분. 일반 지식, 이번 세션에서 문서 재확인 안 함), 가로 여부, `isShort`(높이 < 520), `fontScale`.
+- **칸 수 규칙(2026-11-30 갱신): 폼·로그인·차단·시트·목록 화면은 모든 창에서 한 컬럼, 대시보드형 카드 화면(홈)만 넓은 창에서 2칸.** 이전 규칙 "모든 화면은 한 컬럼"을 대체한다. 근거는 아래 "대시보드 칸 수".
 - **로그인·차단 화면은 모든 창에서 한 단**(2026-11 확정, 좌우 분할·`isSplit` 폐기): Apple iPhone Duo HIG("레이아웃을 넓히되 새로 만들지 않는다"), Android 적응형 가이드("최대 폭, 창 분할은 필수 아님"), Expo 블로그 "Supporting iPhone Duo" 기준. 폴더블 전용 레이아웃 코드는 없다. 넓은 창(`isWide`, ≥ 600)에서는 같은 컬럼을 `CONTENT_MAX_WIDTH`(528dp, 여백 포함)로 가운데 두고 위쪽 여백을 `useHeroTopSpacing()`(창 높이의 10%, 최소 `spacing.xl`)으로 늘린다. 화면 컴포넌트는 공용 셸만 조합하고 창 크기로 분기하지 않는다. 로고는 두 셸 모두 `BrandLogoHost`(`shared/ui/brand-logo`) 하나로 그린다.
 - 콘텐츠 최대 폭은 `FormColumn`/`FormFooter`가 iOS `frame(maxWidth)`, Android 계산 `width()`로 강제한다(범용 style에 maxWidth 없음). 폼 시트도 같은 컬럼이라 넓은 시트에서 왼쪽으로 쏠리지 않는다.
 - iOS 27 리사이즈 창 모드에서는 왼쪽 위 창 컨트롤이 safe area top만으로는 로고와 겹쳐 `useScreenTopInset()`이 24pt를 더한다. 화면을 꽉 채운 창(접힌/펼친 iPhone Duo)은 더하지 않는다.
@@ -21,6 +22,24 @@
 - 높이를 `height`로 고정하지 않는다. 폼은 `ScrollView`(네이티브) 안에 있어 어떤 높이에서도 도달 가능하다.
 - `app.json`의 `orientation`을 `default`로 풀었다 (세로 고정이면 가로/펼침 레이아웃을 쓸 수 없다). SDK 58 changelog: iOS 27 SDK로 빌드하면 앱이 리사이즈 가능해지고 `ScreenOrientation.lockAsync`가 무효일 수 있다 → **어떤 크기에서도 깨지지 않아야 한다**.
 - 힌지: SDK 58의 `expo-hinge`는 힌지 각도/상태용이고 레이아웃용이 아니라는 Apple 권고가 changelog에 있다. 도입하지 않았다. 컨트롤을 힌지 위에 걸치지 않게 하는 처리(Android 접이식 posture)는 **미구현/미확인**.
+
+### 1-1. 대시보드 칸 수 (2026-11-30 조사·결정)
+
+결론: **최대 2칸**. `useWindowLayout().dashboardColumns`가 넓은 창(`isWide`, 폭 ≥ 600dp)이면서 손쉬운 사용 글꼴이 아닐 때(`!isLargeText`) 2, 그 밖(폰, 글꼴 배율 ≥ 1.6)은 1이다. 두 칸일 때 본문 최대 폭은 `DASHBOARD_MAX_WIDTH`(= `CONTENT_MAX_WIDTH` × 2 = 1056dp): 한 칸이 한 컬럼 화면과 거의 같은 폭이 되고 큰 태블릿·외부 화면에서도 카드가 한없이 넓어지지 않는다.
+
+| 근거 | 내용 |
+| --- | --- |
+| Android 창 크기 클래스 | compact < 600(폰), medium 600–839(대부분의 펼친 폴더블 세로, 태블릿 세로), expanded 840–1199(태블릿 가로, 펼친 폴더블 가로). 레이아웃 결정은 기기가 아니라 창 폭으로 한다. https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes |
+| Android/M3 canonical "feed" | 카드 피드는 "한 칸 스크롤에서 여러 칸으로" 늘어나고 칸 수는 카드 최소 폭으로 정한다(`GridCells.Adaptive(minSize)`). https://developer.android.com/develop/ui/compose/layouts/adaptive/canonical-layouts |
+| M3 pane 수(SAP Fiori for Android 정리) | compact 1 · medium 1 · expanded 2 · large 2 · extra-large 2–3. 3칸은 1600dp 이상(데스크톱)부터. |
+| Samsung One UI 큰 화면 | 600dp부터 큰 화면 레이아웃, Z Fold는 세로·가로 모두 medium(600–839). 폰 레이아웃을 그대로 늘리지 말고 그리드를 조정해 더 많은 정보를 보이라고 한다. https://developer.samsung.com/one-ui/largescreen-and-foldable/large_screen_layout.html |
+| Apple "Designing for iPhone Duo" | 바깥 화면은 compact, 안쪽 화면은 regular 폭으로 설계하고 레이아웃을 새로 만들지 말고 넓힌다. **그리드는 짝수 칸**을 권장한다(접힌 각도에서 힌지 양쪽으로 깨끗이 나뉨). 텍스트·컨트롤 크기는 바꾸지 않는다. https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo |
+| Shopify App Design Guidelines | 대시보드 같은 페이지는 "두 칸 또는 세 칸 같은 폭 열", 상하 관계 없는 홈에 주/보조 두 칸을 쓰지 말라. 3칸은 데스크톱 관리자 폭 기준. https://shopify.dev/docs/apps/design/layout |
+| Stripe Dashboard 앱 | iPhone 전용, iPad 최적화 없음(공식 지원 문서). 참고할 태블릿 다칸 레이아웃이 없다. https://docs.stripe.com/dashboard/mobile |
+
+우리 폭에 대입: 펼친 Galaxy Fold 에뮬레이터 816dp(medium), 펼친 iPhone Duo 951pt에서 오른쪽 세로 탭 바 84pt를 빼면 약 867pt(창 폭으로는 expanded). 좌우 여백 16 + 칸 사이 12를 빼면 칸 폭은 Fold 약 386dp, Duo 약 411pt로 폰 한 컬럼(360–430)과 같다. 3칸이면 약 250–270dp로 홈 카드의 최소 폭(7일 막대 7칸, "36,480,000원" 20sp 굵게, 라벨 | 값 행)보다 좁고, Apple의 짝수 칸 권고와도 맞지 않는다. 600dp 창이면 칸 폭이 약 280dp라 입금 예정·이번 달 타일은 칸 안에서 위아래로 쌓는다(`SummaryTiles`: 반반 나란히는 compact 폭 ≥ 360에서만).
+
+구현: `features/home/components/home-columns.tsx`의 `HomeColumns`가 `start`/`end` 두 묶음을 받아 1칸이면 이어 쌓고, 2칸이면 universal `Row` 안에 `FILL_ROW` `Column` 두 개(폭 계산 없음, 칸 높이 맞추지 않음)로 둔다. 폰 카드 순서 = 왼쪽 칸 + 오른쪽 칸이라 읽는 순서가 같다. `TabScreen`/`AppHeader`는 `contentWidth="dashboard"`일 때 같은 1056 최대 폭으로 가운데 둔다. 글자·숫자 크기는 창 폭에 따라 바꾸지 않는다. Fold 실측(2026-11-30): 펼침 2칸, 접힘 폭(344dp) 1칸, 펼침 + 글꼴 2.0은 528 가운데 1칸.
 
 ## 2. 시스템 글꼴 크기
 

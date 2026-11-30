@@ -15,6 +15,18 @@ export const BREAKPOINTS = { medium: 600, expanded: 840 } as const;
 export const CONTENT_MAX_WIDTH = 528;
 
 /**
+ * 대시보드형 카드 화면(홈)이 두 칸일 때 전체 최대 폭(dp, 좌우 여백 포함). 한 칸이 한 컬럼 화면(`CONTENT_MAX_WIDTH`)과 거의 같은 폭이 되게
+ * 두 배로 둔다: 큰 태블릿·외부 화면에서 카드가 한없이 넓어지지 않는다. 칸 수 근거: `docs/architecture/responsive-ui.md` "대시보드 칸 수".
+ */
+export const DASHBOARD_MAX_WIDTH = CONTENT_MAX_WIDTH * 2;
+
+/** 본문 컬럼의 최대 폭 종류: 폼·시트·목록(`form`, 한 컬럼)과 대시보드 카드 화면(`dashboard`, 넓은 창에서 두 칸). */
+export type ContentWidth = 'form' | 'dashboard';
+export const CONTENT_WIDTHS: Record<ContentWidth, number> = { form: CONTENT_MAX_WIDTH, dashboard: DASHBOARD_MAX_WIDTH };
+/** 대시보드가 넓은 창에서 쓰는 칸 수. 근거: `docs/architecture/responsive-ui.md` "대시보드 칸 수". */
+const DASHBOARD_WIDE_COLUMNS = 2;
+
+/**
  * Android 폼 시트(M3 바텀 시트)의 최대 폭(dp). 창이 이보다 넓으면(펼친 폴더블, 태블릿) 시트를 이 폭으로 가운데 띄운다.
  * Material 3 `BottomSheetDefaults.SheetMaxWidth`(640dp)와 같다. iOS는 네이티브 page sheet가 알아서 가운데 카드로 띄운다.
  */
@@ -65,6 +77,11 @@ export function useWindowLayout() {
   /** 손쉬운 사용 글꼴 크기(`LARGE_TEXT_FONT_SCALE` 이상): 가로로 나란한 버튼은 세로로 쌓고, 시트 위 여백을 없앤다. */
   const isLargeText = fontScale >= LARGE_TEXT_FONT_SCALE;
   /**
+   * 대시보드형 카드 화면(홈)의 칸 수: 넓은 창(≥ 600, 펼친 Fold 816dp·펼친 Duo 951pt 포함)은 2칸, 폰·손쉬운 사용 글꼴은 1칸.
+   * 큰 글꼴에서는 두 칸에 글자가 들어가지 않아(금액·라벨이 꺾임) 한 칸으로 돌아간다. 폼·시트·목록은 칸 수와 상관없이 늘 한 컬럼이다.
+   */
+  const dashboardColumns = isWide && !isLargeText ? DASHBOARD_WIDE_COLUMNS : 1;
+  /**
    * 전체 높이 시트의 위쪽 여백(dp). 0인 경우: 매우 낮은 창(`isShort`: 휴대폰 가로, 분할 화면. iOS도 compact height에서는 시트를
    * 전체 화면으로 띄운다)과 손쉬운 사용 글꼴(`isLargeText`). 둘 다 여백보다 내용이 보이는 높이가 우선이다.
    */
@@ -92,6 +109,7 @@ export function useWindowLayout() {
     isWide,
     isShort,
     isLargeText,
+    dashboardColumns,
     prefersFullSheet,
     sheetTopGap,
     fullSheetDetent,

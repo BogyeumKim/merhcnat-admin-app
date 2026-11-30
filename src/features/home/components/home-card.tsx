@@ -1,7 +1,8 @@
-import { Column, Icon, Row, Spacer } from '@expo/ui';
+import { Column, Icon, Row } from '@expo/ui';
 import type { PropsWithChildren } from 'react';
 
 import { radius, spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
+import { FILL_ROW } from '@/shared/ui/fill-row';
 import { icons } from '@/shared/ui/icons';
 import { NativeText } from '@/shared/ui/native-text';
 import { pressableA11y } from '@/shared/ui/pressable-a11y';
@@ -72,13 +73,16 @@ export function CardTitle({
 }) {
   const colors = useNativeColors();
   // 손쉬운 사용 글꼴에서는 보조 글자·링크를 제목 아래 줄로 내린다(나란히 두면 금액이 한 글자씩 꺾였다).
+  // 나란히 둘 때도 제목 칸만 남는 폭을 받는다(`FILL_ROW`): 오른쪽 금액·링크가 자기 폭을 먼저 받아 숫자 중간에서 꺾이지 않고,
+  // 좁으면 제목이 줄바꿈된다(Android 글꼴을 앱이 켜진 채 바꿔 배율이 아직 갱신되기 전에도 "하루 평균 2,510,000원"이 꺾이지 않음).
   const { isLargeText } = useWindowLayout();
   const Line = isLargeText ? Column : Row;
 
   return (
     <Line alignment={isLargeText ? 'start' : 'center'} spacing={isLargeText ? spacing.xxs : spacing.sm} style={{ width: '100%' }}>
-      <NativeText variant="headline">{title}</NativeText>
-      {isLargeText ? null : <Spacer flexible />}
+      <Column modifiers={isLargeText ? undefined : FILL_ROW}>
+        <NativeText variant="headline">{title}</NativeText>
+      </Column>
       {trailing ? (
         <NativeText variant="caption" tone="secondary" tabular>
           {trailing}

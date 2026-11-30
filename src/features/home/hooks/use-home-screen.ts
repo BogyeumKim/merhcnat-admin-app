@@ -8,8 +8,11 @@ import { asApiError } from '@/shared/api/errors';
 import { useTranslation } from '@/shared/i18n';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
 import { useRunOnce } from '@/shared/lib/use-run-once';
+import { icons } from '@/shared/ui/icons';
 import { showErrorToast } from '@/shared/ui/toast';
 
+import type { Shortcut } from '../components/shortcuts-card';
+import type { TodoItem } from '../components/todo-card';
 import { formatAmount } from '../model/format';
 import { homeScopeOf } from '../model/home-scope';
 import { useHomeSummaryData } from '../queries/use-home-summary-data';
@@ -47,11 +50,39 @@ export function useHomeScreen() {
         }
       : { title: summary?.storeName, subtitle: summary?.merchantId ?? undefined };
 
+  // "확인할 일": 0이 아닌 항목만. 모두 0이거나 서버가 보내지 않으면 빈 목록(카드 숨김).
+  const todos: TodoItem[] = [
+    {
+      key: 'failed',
+      icon: icons.paymentFailed,
+      tone: 'danger' as const,
+      label: t('home.todoFailed'),
+      count: summary?.failedCount ?? 0,
+      onPress: () => openWebTab(WEB_PATHS.todayFailed),
+    },
+    {
+      key: 'cancel-requests',
+      icon: icons.cancelRequest,
+      tone: 'neutral' as const,
+      label: t('home.todoCancelRequests'),
+      count: summary?.pendingCancelRequestCount ?? 0,
+      onPress: () => openWebTab(WEB_PATHS.cancelRequests),
+    },
+  ].filter((item) => item.count > 0);
+
+  // 바로가기: 모든 계정에 같은 네 개(쓸 수 없는 메뉴는 웹이 배지·이유 시트로 알린다).
+  const shortcuts: Shortcut[] = [
+    { key: 'payment-request', icon: icons.paymentRequest, label: t('home.shortcutPaymentRequest'), onPress: () => openWebTab(WEB_PATHS.paymentRequests) },
+    { key: 'transactions', icon: icons.transactionHistory, label: t('home.shortcutTransactions'), onPress: () => openWebTab(WEB_PATHS.transactions) },
+    { key: 'settlements', icon: icons.settlementHistory, label: t('home.shortcutSettlements'), onPress: () => openWebTab(WEB_PATHS.settlementHistory) },
+    { key: 'cash-receipts', icon: icons.cashReceipt, label: t('home.shortcutCashReceipts'), onPress: () => openWebTab(WEB_PATHS.cashReceipts) },
+  ];
+
   return {
     summary,
     header,
-    /** 여러 가맹점 계정: 최근 거래 행 앞에 가맹점 이름을 붙인다. */
-    showMerchant: scope === 'all',
+    todos,
+    shortcuts,
     /** 보여줄 캐시도 없이 실패했다(첫 로딩 실패). 로딩 중과 구분해 "다시 시도"를 보여준다. */
     failed: isError && summary === undefined,
     refreshing: isRefetching,
@@ -63,9 +94,6 @@ export function useHomeScreen() {
     openMonthSales: () => navigateOnce(() => router.navigate('/transactions')),
     // 입금 예정 → 정산 탭(합의한 세부 웹 경로가 없어 탭 루트만 연다).
     openDeposits: () => navigateOnce(() => router.navigate('/settlement')),
-    openTransactions: () => openWebTab(WEB_PATHS.transactions),
-    openTransaction: (id: string) => openWebTab(WEB_PATHS.transaction(id)),
-    openFailedTransactions: () => openWebTab(WEB_PATHS.todayFailed),
     openMerchantInfo: () => openWebTab(WEB_PATHS.merchantInfo),
     openNotices: () => openMenuItem('notices'),
   };
