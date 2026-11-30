@@ -70,7 +70,7 @@
 **결정:**
 - config plugin `plugins/withAndroidConfigChanges.js`가 MainActivity `android:configChanges`에 `fontScale|fontWeightAdjustment`를 더한다(`app.json`에 해당 필드가 없음, `ios/`·`android/`는 CNG). Expo SDK 58 템플릿 기본값은 `keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|smallestScreenSize` + `assetsPaths|locale|layoutDirection`이라 다크 모드·창 크기·회전은 원래 재생성되지 않는다.
 - 네이티브 텍스트는 재생성 없이 반영된다. `ReactHostImpl.onConfigurationChanged`가 `DisplayMetricsHolder`를 갱신하고 surface를 다시 레이아웃한다(`enableFontScaleChangesUpdatingLayout`, 기본 켜짐). 굵은 텍스트는 탭 라벨·RN 텍스트에 바로 적용되었다(Fold 실측).
-- JS `useWindowDimensions().fontScale`은 RN `DeviceInfoModule`이 캐시하고 `onHostResume`에서만 다시 읽는다. 그러면 폴더블 분할 화면처럼 앱이 resumed 상태로 남은 채 글꼴을 바꿀 때 `useWindowLayout()`·WebView `textZoom`이 이전 값에 머문다. **알려진 제한:** 앱이 앞에 있는 채로 글꼴을 바꾸면 JS 값과 WebView 글자 크기는 다음 resume 때 반영된다(설정 앱에서 바꾸고 돌아오는 보통 경우는 바로 반영). 구성 변경 때 RN `DeviceInfo` 모듈의 `onHostResume`을 직접 부르는 로컬 모듈로 맞출 수 있었지만 채택하지 않았다: RN 내부 모듈 이름과 메서드에 기대어 RN을 올릴 때 조용히 깨질 수 있고, 맞추는 경우가 분할 화면처럼 드물다.
+- JS `useWindowDimensions().fontScale`은 RN `DeviceInfoModule`이 캐시하고 `onHostResume`에서만 다시 읽는다. 그러면 폴더블 분할 화면처럼 앱이 resumed 상태로 남은 채 글꼴을 바꿀 때 `useWindowLayout()`·웹에 보내는 `prefs.fontScale`이 이전 값에 머문다. **알려진 제한:** 앱이 앞에 있는 채로 글꼴을 바꾸면 JS 값과 WebView 글자 크기는 다음 resume 때 반영된다(설정 앱에서 바꾸고 돌아오는 보통 경우는 바로 반영). 구성 변경 때 RN `DeviceInfo` 모듈의 `onHostResume`을 직접 부르는 로컬 모듈로 맞출 수 있었지만 채택하지 않았다: RN 내부 모듈 이름과 메서드에 기대어 RN을 올릴 때 조용히 깨질 수 있고, 맞추는 경우가 분할 화면처럼 드물다.
 - `density`(디스플레이 크기)는 넣지 않았다. RN 화면 배율(PixelRatio)이 surface 시작 때 정해져 재생성 쪽이 안전하고, 드문 변경이다. 이때는 탭이 홈으로 돌아가고 개발 빌드에서 위 경고가 뜬다(알려진 동작).
 
 ## 3. 키보드: 네이티브 방식을 쓴다 (react-native-keyboard-controller 미사용)

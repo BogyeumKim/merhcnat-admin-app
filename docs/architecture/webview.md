@@ -28,7 +28,7 @@
 - **배경**: 컨테이너·WebView 모두 `canvas`(라이트 #F2F4F8, 다크 #0B0F19, 웹 `--background`와 같은 값). 웹도 `<meta name="color-scheme">`·CSS로 JS 전에 같은 색을 그린다. 흰 화면 깜빡임 없음.
 - **첫 주소**: `/<tab>?theme=light|dark&lang=ko|en`. 웹이 렌더 전에 읽고 주소에서 지운다. 마운트(와 재시도) 때 한 번만 정한다: 값이 바뀔 때마다 `source`를 바꾸면 문서를 다시 불러오므로, 이후 변경은 `prefs`로 보낸다. **토큰·개인정보는 주소에 넣지 않는다.**
 - **인셋**: 위쪽(상태 표시줄, iOS 창 모드 컨트롤)은 `useScreenTopInset()`, 좌우는 safe area를 컨테이너 패딩으로 처리한다(웹의 `env(safe-area-inset-*)`는 0이 된다). 하단 탭 바는 탭 레이아웃 흐름 안에 있다.
-- **글꼴**: Android는 `textZoom = round(fontScale × 100)`. iOS WKWebView는 Dynamic Type을 따르지 않아 `prefs.fontScale`로 보내고 웹이 루트 글꼴 크기로 적용한다(둘을 같이 쓰면 두 번 커진다).
+- **글꼴**: iOS·Android 모두 시스템 글꼴 배율을 `prefs.fontScale`로 보내고 웹이 루트 글꼴 크기로 적용한다(웹이 배율을 알아야 큰 글꼴에서 열 수를 줄인다. 웹 계약 ec5ebbd). 값은 웹 스키마 범위 0.5–3으로 맞춘다(iOS 접근성 최대 글꼴은 3을 넘고, 범위 밖이면 웹이 값을 버린다). Android WebView `textZoom`은 **100 고정**: 기본값은 시스템 배율을 따라 `prefs.fontScale`과 함께 두 번 커진다. iOS WKWebView는 Dynamic Type을 따르지 않는다.
 - **로딩**: 웹이 첫 `nav.state`(라우터가 화면을 그림)를 보낼 때까지 네이티브 스피너(iOS `ProgressView`, Android M3 `CircularProgressIndicator`, `shared/ui/spinner`)가 웹 위를 덮는다. 웹 화면 모양의 스켈레톤은 웹 배포와 어긋나므로 두지 않는다(목록 스켈레톤은 웹이 그린다).
 - **오류**: 연결 실패 `onError`, 문서 HTTP 오류 `onHttpError`(≥ 400), 문서는 왔지만 15초 안에 `nav.state`가 없음 → 네이티브 오류("화면을 불러오지 못했어요" + 다시 시도). 다시 시도는 `key`를 바꿔 WebView를 새로 만든다. 웹 프로세스 종료(iOS `onContentProcessDidTerminate`, Android `onRenderProcessGone`)는 빈 화면이 되므로 바로 다시 만든다. 오류 원인은 개발 빌드에서만 코드로 로그(주소·토큰 없음).
 - **당겨서 새로고침**: 넣지 않는다. 문서 전체를 다시 불러오면 웹 상태(목록 위치·필터)가 사라지고 토큰 왕복이 다시 일어난다. 목록 새로고침은 웹이 화면 안에서 한다.
@@ -73,7 +73,7 @@
 | `tab.reselect` | `{}` | 이미 보고 있는 탭을 다시 누름 |
 | `nav.open` | `{ path }` | 홈 카드가 연 웹 경로(`/transactions/history?period=today` 등, 그 탭 루트 아래). 웹이 준비됐으면 바로, 준비 전이면 `bridge.ready` 처리 끝에. WebView가 아직 없으면 보내지 않고 그 경로를 첫 주소로 연다(아래). 웹이 다시 검증하고, 거부하면 탭 루트에 머문다 (2026-11-29 추가, 웹 구현 전) |
 | `scope` | `{ path }` | 가맹점 범위(`scope.select`와 같은 형식). `bridge.ready`마다 `prefs` 다음에(고른 값이 있을 때만), 그리고 어느 탭이든 `scope.select`를 보내면 브리지가 시작된 모든 탭에 (2026-11-29 추가, 웹 구현 전) |
-| `prefs` | `{ hideAmounts, fontScale?(iOS만), colorScheme: 'light' \| 'dark', locale }` | `bridge.ready`마다 토큰 다음에, 그리고 금액 숨김·테마(OS 다크 모드)·언어(설정)·글꼴 배율이 바뀔 때마다 열린 모든 탭 WebView에 |
+| `prefs` | `{ hideAmounts, fontScale(iOS·Android, 0.5–3), colorScheme: 'light' \| 'dark', locale }` | `bridge.ready`마다 토큰 다음에, 그리고 금액 숨김·테마(OS 다크 모드)·언어(설정)·글꼴 배율이 바뀔 때마다 열린 모든 탭 WebView에 |
 
 토큰은 URL·쿠키·`injectedJavaScript`·전역 변수로 넣지 않고 로그에 남기지 않는다. 웹은 모듈 클로저 변수에만 둔다.
 

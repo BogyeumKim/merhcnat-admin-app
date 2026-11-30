@@ -60,13 +60,18 @@ function postScope(controller: WebScreenController | null) {
   if (path !== null) controller?.post({ type: 'scope', payload: { path } });
 }
 
+/** 웹 계약 범위(0.5–3). 밖이면 웹 zod가 값을 버리므로 경계로 맞춘다(iOS 접근성 최대 글꼴은 3을 넘는다). */
+function webFontScale(fontScale: number) {
+  return Math.min(Math.max(fontScale, 0.5), 3);
+}
+
 function prefsMessage({ hideAmounts, scheme, language, fontScale }: Prefs): AppMessage {
   return {
     type: 'prefs',
     payload: {
       hideAmounts,
-      // Android는 WebView `textZoom`이 시스템 글꼴 배율을 적용한다(`WebScreen`). 같이 보내면 두 번 커진다.
-      ...(process.env.EXPO_OS === 'ios' ? { fontScale } : null),
+      // 두 플랫폼 모두 웹이 루트 글꼴 크기로 적용한다. Android WebView `textZoom`은 100 고정(`WebScreen`, 이중 확대 방지).
+      fontScale: webFontScale(fontScale),
       // 앱은 시스템 테마를 따르지만 Android WebView의 `prefers-color-scheme`은 기기마다 달라 앱 값으로 맞춘다.
       colorScheme: scheme,
       locale: language,

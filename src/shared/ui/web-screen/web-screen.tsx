@@ -5,7 +5,7 @@ import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 
 import { useScreenTopInset } from '@/shared/lib/use-screen-top-inset';
-import { useNativeColors, useWindowLayout } from '@/shared/theme';
+import { useNativeColors } from '@/shared/theme';
 
 import { parseWebMessage, serializeAppMessage, type AppMessage, type WebMessage } from './bridge-messages';
 import { isWebOrigin, originOf, WEB_ORIGIN, webUrl } from './web-origin';
@@ -48,7 +48,8 @@ type Phase = 'loading' | 'ready' | 'error';
  * - 오류: 연결 실패(`onError`), 문서 HTTP 오류(`onHttpError`), 시간 초과는 네이티브 오류 + 다시 시도(`key`로 다시 마운트).
  *   웹 프로세스 종료(iOS `onContentProcessDidTerminate`, Android `onRenderProcessGone`)는 빈 화면이 되므로 바로 다시 마운트한다.
  * - 웹 안의 인셋: 위쪽 상태 표시줄·좌우는 여기서 패딩으로 처리한다(웹의 `env(safe-area-inset-*)`는 0이 된다). 아래 탭 바는 탭 레이아웃 흐름 안에 있다.
- * - 글꼴: Android는 시스템 글꼴 배율을 `textZoom`으로 적용한다. iOS는 WKWebView가 Dynamic Type을 따르지 않아 브리지 `prefs.fontScale`로 보낸다.
+ * - 글꼴: 시스템 글꼴 배율은 두 플랫폼 모두 브리지 `prefs.fontScale`로 보내고 웹이 루트 글꼴 크기로 적용한다(웹 레이아웃이 배율을 알고 열 수를 정한다).
+ *   Android WebView `textZoom`은 100으로 고정한다. 기본값은 시스템 배율을 따라 글자가 두 번 커진다.
  * 토큰은 URL·쿠키·`injectedJavaScript`로 넣지 않는다. 브리지(`post`)로만 보내며, 보내는 쪽(`features/web-tabs`)이 시점을 정한다.
  */
 export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload, ref }: WebScreenProps) {
@@ -63,7 +64,6 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
   const colors = useNativeColors();
   const insets = useSafeAreaInsets();
   const topInset = useScreenTopInset();
-  const { fontScale } = useWindowLayout();
 
   useImperativeHandle(ref, () => ({
     post: (message) => {
@@ -130,7 +130,7 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
           allowsLinkPreview={false}
           webviewDebuggingEnabled={__DEV__}
           incognito={false}
-          textZoom={process.env.EXPO_OS === 'android' ? Math.round(fontScale * 100) : undefined}
+          textZoom={100}
           style={{ flex: 1, backgroundColor: colors.canvas }}
           containerStyle={{ backgroundColor: colors.canvas }}
           onLoadStart={({ nativeEvent }) => {

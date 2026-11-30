@@ -99,7 +99,7 @@ type AppPayloads = {
   scope: { path: ScopePath };
   prefs: {
     hideAmounts: boolean;
-    /** iOS만: Android는 WebView `textZoom`이 시스템 글꼴 배율을 적용한다(이중 적용 방지). */
+    /** 시스템 글꼴 배율(0.5–3, iOS·Android). 웹이 루트 글꼴 크기로 적용한다. Android `textZoom`은 100 고정(이중 적용 방지). */
     fontScale?: number;
     colorScheme?: 'light' | 'dark' | null;
     locale?: Language;
