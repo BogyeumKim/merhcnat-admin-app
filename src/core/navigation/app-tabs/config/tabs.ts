@@ -9,7 +9,7 @@ import type { SFSymbol } from 'expo-symbols';
  */
 export const TAB_ITEMS = [
   { name: 'index', labelKey: 'tabs.home', sf: { default: 'house', selected: 'house.fill' }, md: 'home', web: false },
-  { name: 'transactions', labelKey: 'tabs.transactions', sf: { default: 'doc.text', selected: 'doc.text.fill' }, md: 'receipt_long', web: true },
+  { name: 'transactions', labelKey: 'tabs.transactions', sf: { default: 'creditcard', selected: 'creditcard.fill' }, md: 'credit_card', web: true },
   {
     name: 'settlement',
     labelKey: 'tabs.settlement',

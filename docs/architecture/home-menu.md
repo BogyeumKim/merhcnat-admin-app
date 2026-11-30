@@ -5,7 +5,7 @@
 ## 구조
 
 - 탭 4개(2026-11-29): **홈(네이티브) · 거래 · 정산 · 전체메뉴** (`core/navigation/app-tabs/config/tabs.ts`). 거래·정산·전체메뉴는 탭마다 WebView 하나가 웹 SPA의 `/transactions`·`/settlement`·`/menu`를 연다(`features/web-tabs`, 설계 `webview.md`). 이전 가맹점 탭은 빠졌다(가맹점 정보는 웹 전체메뉴로 옮겨 갈 예정).
-- 아이콘: 거래 `doc.text`/`receipt_long`, 정산 `wonsign.circle`/`account_balance_wallet`, 전체메뉴 `line.3.horizontal`/`menu`. 웹 탭은 네이티브 맨 위로·루트로 효과를 끄고 같은 탭 다시 누름을 웹(`tab.reselect`)이 처리한다.
+- 아이콘: 거래 `creditcard`/`credit_card`, 정산 `wonsign.circle`/`account_balance_wallet`, 전체메뉴 `line.3.horizontal`/`menu`. 웹 탭은 네이티브 맨 위로·루트로 효과를 끄고 같은 탭 다시 누름을 웹(`tab.reselect`)이 처리한다.
 - **홈**: 매출 요약 카드 등(아래 "현재 구현"). 상단 바: 알림만. 설정 진입점은 웹 전체메뉴 "설정"(`nav.openNative`) 하나다(임시 홈 톱니는 2026-11-29 제거).
 - **전체메뉴**: 웹이 그린다(메뉴 정의는 웹 `entities/menu/model/catalog.ts`, 로그아웃은 브리지 `auth.signOutRequest` → 앱 확인 대화상자). 네이티브 전체메뉴 화면(`menu-screen`, 카테고리 행)은 삭제했다.
 - 네이티브 `features/menu`에는 홈이 쓰는 카탈로그(`visibleItemIds`)·`openMenuItem`·`/feature/[id]` 임시 화면만 남았다. 혜택·선지급·알림(공지 placeholder)은 화면이 생기기 전까지 임시 화면으로 연다.
