@@ -51,6 +51,8 @@ const palettes = {
     actionText: '#C2002C',
     /** Android 시트 드래그 핸들(M3 onSurfaceVariant 40% 상당): `secondaryText`에 알파 0x66. 장식용이라 대비 기준 밖. */
     sheetHandle: '#5A647266',
+    /** Android 누름 리플(M3 pressed state layer: 위 콘텐츠 색 10%): `ink`에 알파 0x1A. 장식용이라 대비 기준 밖. */
+    pressOverlay: '#2D36401A',
   }),
   dark: Object.freeze({
     scheme: 'dark',
@@ -80,6 +82,7 @@ const palettes = {
     /** 다크 `actionSurface`(#331821) 위 강조 글자: 7.0. */
     actionText: '#FF8FA3',
     sheetHandle: '#A9B4C866',
+    pressOverlay: '#F2F6FF1A',
   }),
 } as const;
 

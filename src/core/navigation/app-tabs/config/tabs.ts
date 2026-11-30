@@ -26,7 +26,13 @@ export const TAB_ITEMS = [
   web: boolean;
 }[];
 
-export type TabName = (typeof TAB_ITEMS)[number]['name'];
+/**
+ * Android 탭 라벨 크기(sp): M3 내비게이션 바 라벨 = label-medium 12sp. 선택/비선택 같은 크기라 선택 시 글자가 커지며 흔들리지 않는다.
+ *  react-native-screens 기본값도 12sp지만 Material 버전이 바뀌어도 사양이 유지되도록 명시한다.
+ */
+export const TAB_LABEL_FONT_SIZE = 12;
+
+export type TabName =(typeof TAB_ITEMS)[number]['name'];
 
 /** 탭 라우트 이름의 라벨 키. 모르는 이름(아직 탭 상태가 없을 때 등)은 첫 탭(홈): `NativeTabs`의 초기 탭과 같다. */
 export function tabLabelKey(name: string | undefined) {
