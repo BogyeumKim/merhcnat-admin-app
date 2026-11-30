@@ -258,7 +258,7 @@ export function useWebTab(tab: WebTab) {
   }
 
   /** 첫 렌더 전에 웹이 읽는 표시 값(테마·언어). 토큰은 절대 넣지 않는다. `WebScreen`은 마운트·재시도 때만 이 값을 읽는다. */
-  const initialQuery = { theme: scheme, lang: language, devScenario: 'group' };
+  const initialQuery = { theme: scheme, lang: language };
 
   return { initialPath, rootPath: WEB_TAB_ROOTS[tab], controllerRef, initialQuery, onMessage, onReload };
 }
