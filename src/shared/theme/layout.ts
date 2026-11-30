@@ -44,6 +44,14 @@ export const SHEET_CORNER_RADIUS = 28;
  * 일반 휴대폰 세로(약 800dp 이상)는 넘고, 펼친 iPhone Duo 가로(669pt)·접힌 Duo(678pt)·휴대폰 가로·분할 화면은 못 미친다.
  */
 export const PARTIAL_SHEET_MIN_HEIGHT = 760;
+/**
+ * iOS 폼의 하단 `footer`를 키보드 위에 고정해 두는 최소 창 높이(pt). 이보다 낮은 창(펼친 iPhone Duo 669pt·접힌 Duo 678pt,
+ * iPhone SE 667pt, 휴대폰 가로, 분할 화면)에서는 `footer`를 스크롤 맨 끝에 둔다(`NativeFormScroll` iOS).
+ * 이유: iOS는 포커스된 입력란을 키보드 위 끝 기준으로만 보이게 스크롤하고, 스크롤 뷰와 키보드 사이에 고정된 `footer`는 계산에 넣지 않는다.
+ * 낮은 창에서는 키보드 + 고정 `footer`가 남기는 스크롤 높이가 폼보다 작아, 포커스된 칸이 `footer` 뒤에 가려졌다(펼친 Duo 비밀번호 칸 절반, 실측).
+ * SwiftUI 표준 해법인 `safeAreaInset(edge: .bottom)`은 `@expo/ui` 58에 없다. Android(Compose)는 스크롤 뷰포트 기준으로 포커스 칸을 보이게 하므로 고정을 유지한다.
+ */
+export const PINNED_FOOTER_MIN_HEIGHT = PARTIAL_SHEET_MIN_HEIGHT;
 /** 이 이상의 시스템 글꼴 배율에서는 부분 높이 시트에 내용이 들어가지 않는다. */
 const PARTIAL_SHEET_MAX_FONT_SCALE = 1.3;
 /**

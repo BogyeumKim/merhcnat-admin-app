@@ -2,7 +2,7 @@ import { Column } from '@expo/ui';
 import { ScrollView } from '@expo/ui/swift-ui';
 import { scrollDismissesKeyboard } from '@expo/ui/swift-ui/modifiers';
 
-import { spacing, useWindowLayout } from '@/shared/theme';
+import { PINNED_FOOTER_MIN_HEIGHT, spacing, useWindowLayout } from '@/shared/theme';
 
 import { FormColumn } from './form-column';
 import { FormFooter } from './form-footer';
@@ -15,11 +15,14 @@ import type { NativeFormScrollProps } from './native-form-scroll.types';
  *  키보드: SwiftUI `ScrollView`는 키보드 safe area를 따르고(Host는 `ignoreSafeArea`를 설정하지 않음),
  *  `scrollDismissesKeyboard`(iOS 16+)로 키보드를 드래그해 내릴 수 있다. `footer`가 있으면 컬럼 전체가 키보드 위로 줄어 푸터가 계속 보인다.
  *  홈 인디케이터 인셋은 SwiftUI가 직접 적용하므로 여기서 `bottomInset`은 쓰지 않는다.
- *  손쉬운 사용 글꼴(`isLargeText`)에서는 `footer`를 고정하지 않고 스크롤 맨 끝에 둔다(`inlineFooter`).
+ *  `footer`를 고정하지 않고 스크롤 맨 끝에 두는 경우(`inlineFooter`): 손쉬운 사용 글꼴(`isLargeText`)과 낮은 창(`PINNED_FOOTER_MIN_HEIGHT` 미만).
+ *  낮은 창: iOS는 포커스된 입력란을 키보드 위 끝 기준으로만 보이게 스크롤해, 고정 `footer`가 그 칸을 가렸다(펼친 iPhone Duo).
+ *  `footer`가 스크롤 안에 있으면 스크롤 뷰가 키보드 바로 위까지 닿아 포커스된 칸이 온전히 보인다. 키보드 여부가 아니라 창 높이로 정한다:
+ *  포커스 중 같은 트리의 구조를 바꾸면 키보드가 닫힐 수 있다(Android 실측, `BrandedFormScreen` 히어로 주석).
  */
 export function NativeFormScroll({ children, layout, footer }: NativeFormScrollProps) {
-  const { isLargeText } = useWindowLayout();
-  const inlineFooter = footer != null && isLargeText;
+  const { isLargeText, height } = useWindowLayout();
+  const inlineFooter = footer != null && (isLargeText || height < PINNED_FOOTER_MIN_HEIGHT);
   const scroll = (
     <ScrollView modifiers={[scrollDismissesKeyboard('interactively')]}>
       {inlineFooter ? (
