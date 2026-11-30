@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { ApiError, type ErrorCode } from '@/shared/api/errors';
 import { resetSessionActivity } from '@/shared/api/session-activity';
 import { getAccessToken, setAccessToken, setUnauthorizedHandler } from '@/shared/api/session-token';
+import { dismissKeyboard } from '@/shared/lib/focused-field';
 
 import { authFlowActions } from './auth-flow-store';
 import { clearTempPasswordToken } from './temp-password-vault';
@@ -95,8 +96,10 @@ export function completeSignIn(result: SignInResult, enteredUserId: string | nul
 /**
  * 로컬 로그아웃: 토큰, 세션, 대기 중인 challenge를 버린 뒤 핸들러가 정리하게 한다.
  * `reason`을 주면 로그인 화면이 그 이유로 안내를 먼저 보여준다(사용자가 직접 로그아웃하면 없음).
+ * 키보드도 내린다: 입력 중 세션이 끝나면(401·유휴 만료) 입력란이 사라져도 iOS 키보드가 안내·로그인 화면 위에 남았다(iPhone Duo 실측).
  */
 export function signOutLocally(reason: SessionEndReason | null = null) {
+  void dismissKeyboard();
   setAccessToken(null);
   authFlowActions().clear();
   clearTempPasswordToken();

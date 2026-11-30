@@ -4,6 +4,7 @@ import { isSignedInNow, signOutLocally } from '@/features/auth';
 import { blockingErrorRoute, type BlockingPresentation, type BlockingRoute } from '@/shared/api/blocking-error-route';
 import type { ApiError } from '@/shared/api/errors';
 import { setBlockingNavigator } from '@/shared/lib/blocking-navigation';
+import { dismissKeyboard } from '@/shared/lib/focused-field';
 import { holdBlockingPayload } from '@/shared/model/blocking-payload';
 
 import { getCurrentPath } from './current-path';
@@ -58,6 +59,8 @@ export function routeBlockingError(error: ApiError): boolean {
 export function showBlockingScreen(blocking: BlockingRoute): void {
   if (getCurrentPath() === blocking.href || Date.now() < settlingUntil) return;
   settlingUntil = Date.now() + SETTLE_MS;
+  // 입력 중에 차단되면 입력란이 사라져도 키보드가 차단 화면 위에 남지 않게 내린다(세션 종료 경로는 `signOutLocally`도 내린다).
+  void dismissKeyboard();
   // 표시 값은 URL이 아니라 메모리로 넘긴다(딥링크 위조 방지). 화면은 마운트 때 이 값을 읽는다.
   holdBlockingPayload(blocking);
 
