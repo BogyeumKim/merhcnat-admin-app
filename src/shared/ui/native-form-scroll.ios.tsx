@@ -8,6 +8,8 @@ import { FormColumn } from './form-column';
 import { FormFooter } from './form-footer';
 import type { NativeFormScrollProps } from './native-form-scroll.types';
 
+const SCROLL_MODIFIERS = [scrollDismissesKeyboard('interactively')];
+
 /**
  * `Host` 안에 네이티브로 그리는 스크롤 폼 본문 (iOS).
  *  범용 `ScrollView`가 아니라 SwiftUI `ScrollView`를 직접 쓴다: `@expo/ui` 58.0.23의 범용 iOS `ScrollView`는 자식을 일반 SwiftUI `VStack`으로
@@ -24,7 +26,7 @@ export function NativeFormScroll({ children, layout, footer }: NativeFormScrollP
   const { isLargeText, height } = useWindowLayout();
   const inlineFooter = footer != null && (isLargeText || height < PINNED_FOOTER_MIN_HEIGHT);
   const scroll = (
-    <ScrollView modifiers={[scrollDismissesKeyboard('interactively')]}>
+    <ScrollView modifiers={SCROLL_MODIFIERS}>
       {inlineFooter ? (
         <Column style={{ width: '100%' }}>
           <FormColumn layout={layout} bottomPadding={0}>{children}</FormColumn>

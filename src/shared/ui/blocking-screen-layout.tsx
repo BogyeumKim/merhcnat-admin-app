@@ -1,17 +1,13 @@
 import { Column, type Icon } from '@expo/ui';
 import type { ComponentProps, ReactNode } from 'react';
-import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useScreenTopInset } from '@/shared/lib/use-screen-top-inset';
-import { spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
+import { spacing, useWindowLayout } from '@/shared/theme';
 
 import { useHeroTopSpacing } from './brand-hero';
 import { BrandLogoHost } from './brand-logo';
 import { NativeButton } from './native-button';
 import type { NativeButtonProps } from './native-button.types';
-import { NativeFormScroll } from './native-form-scroll';
-import { NativeHost } from './native-host';
+import { PlainFormScreen } from './plain-form-screen';
 import { StatusHeader, type StatusTone } from './status-header';
 import { SupportContactButtons } from './support-contact-buttons';
 
@@ -19,7 +15,7 @@ import { SupportContactButtons } from './support-contact-buttons';
  * 차단 화면의 주 버튼. 색은 화면이 고르지 않고 셸 기본(`filled` = 주 행동, `action` 빨강)을 따른다.
  * `variant`는 앞으로 다른 강조가 꼭 필요한 화면을 위한 여지일 뿐, 차단 화면끼리 어긋나게 쓰지 않는다.
  */
-export type BlockingAction = Pick<NativeButtonProps, 'label' | 'onPress' | 'testID' | 'variant'>;
+type BlockingAction = Pick<NativeButtonProps, 'label' | 'onPress' | 'testID' | 'variant'>;
 
 type BlockingScreenLayoutProps = {
   /** 상태 배지 아이콘(`icons.<이름>`). */
@@ -48,9 +44,6 @@ const LOGO_HEIGHT = 32;
  *  손쉬운 사용 글꼴에서는 푸터가 스크롤 맨 끝으로 옮겨진다(`NativeFormScroll`). 뒤로가기는 화면이 정한다: 점검·업데이트·보안 위험은 `useBlockBackButton(true, 'exit')`(앱 종료), 잠김·정지는 로그인 화면(`useAccountNoticeActions`).
  */
 export function BlockingScreenLayout({ icon, tone, title, description, details, primaryAction, showSupport = false }: BlockingScreenLayoutProps) {
-  const insets = useSafeAreaInsets();
-  const topInset = useScreenTopInset();
-  const native = useNativeColors();
   const { isShort, isLargeText } = useWindowLayout();
   // 로그인 히어로와 같은 규칙: 기본 글꼴의 낮은 창(가로 폰·분할 화면)에서만 뺀다. 큰 글꼴은 어차피 스크롤하므로 보인다.
   const showLogo = !isShort || isLargeText;
@@ -58,29 +51,16 @@ export function BlockingScreenLayout({ icon, tone, title, description, details, 
   const footer = primaryAction || showSupport ? <BlockingActions primaryAction={primaryAction} showSupport={showSupport} /> : undefined;
 
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: native.background,
-        paddingTop: topInset,
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
-      }}>
-      <NativeHost fill>
-        <NativeFormScroll
-          bottomInset={insets.bottom}
-          footer={footer}>
-          {showLogo ? <BlockingLogo /> : null}
-          <StatusHeader
-            icon={icon}
-            tone={tone}
-            title={title}
-            body={description}
-          />
-          {details}
-        </NativeFormScroll>
-      </NativeHost>
-    </View>
+    <PlainFormScreen footer={footer}>
+      {showLogo ? <BlockingLogo /> : null}
+      <StatusHeader
+        icon={icon}
+        tone={tone}
+        title={title}
+        body={description}
+      />
+      {details}
+    </PlainFormScreen>
   );
 }
 

@@ -21,7 +21,7 @@ const hasSpecial = (value: string) => /[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]/.t
 const charsetOk = (value: string) => onlyAllowedChars(value) && hasLetter(value) && hasDigit(value) && hasSpecial(value);
 
 /** 서버가 알려준 위반 항목(`PASSWORD_POLICY_VIOLATION`의 `violations`), 없으면 `[]`. */
-export type ServerViolations = readonly string[];
+type ServerViolations = readonly string[];
 
 type RuleContext = {
   violations?: ServerViolations;

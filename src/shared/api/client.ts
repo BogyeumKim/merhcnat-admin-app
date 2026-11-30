@@ -104,7 +104,10 @@ async function readJson(response: Response, timeout: AbortSignal): Promise<unkno
   }
 }
 
-/** 요청을 보낸다. 일반 응답은 토큰을 싣지 않는다(유휴 연장은 서버가 같은 토큰으로 처리): 토큰은 `apiTokenJson`만 적용한다. */
+/**
+ * 전역 `fetch`(`expo/fetch`)로 요청을 보낸다: bearer 토큰, 언어, 앱 버전·플랫폼(`X-App-Version`/`X-App-Platform`)을 붙이고 실패를 `ApiError`로 정규화한다.
+ * 일반 응답은 토큰을 싣지 않는다(유휴 연장은 서버가 같은 토큰으로 처리): 토큰은 `apiTokenJson`만 적용한다.
+ */
 async function send(path: string, options: RequestOptions): Promise<Sent> {
   const generation = getSessionGeneration();
   const token = getAccessToken();
@@ -147,14 +150,6 @@ async function send(path: string, options: RequestOptions): Promise<Sent> {
   return { response, generation, timeout };
 }
 
-/**
- * 전역 `fetch`(SDK 56+에서는 `expo/fetch`)의 얇은 래퍼: bearer 토큰, 언어, 앱 버전·플랫폼(`X-App-Version`/`X-App-Platform`)을 붙이고,
- * 실패를 `ApiError`로 정규화한다. 응답에서 토큰을 읽지 않는다.
- */
-export async function apiFetch(path: string, options: RequestOptions = {}): Promise<Response> {
-  return (await send(path, options)).response;
-}
-
 /** 성공 본문을 읽어 `schema`로 검증한다. 성공은 200만 쓰므로 다른 2xx나 스키마와 맞지 않는 본문은 `INVALID_RESPONSE`다. */
 async function receiveJson<T>({ response, timeout }: Sent, schema: z.ZodType<T>): Promise<T> {
   if (response.status !== 200) throw new ApiError({ status: response.status, code: 'INVALID_RESPONSE' });
@@ -164,7 +159,7 @@ async function receiveJson<T>({ response, timeout }: Sent, schema: z.ZodType<T>)
 }
 
 /**
- * JSON API용 `apiFetch`: 200 본문(DTO)을 `schema`로 검증해 돌려준다. 실패는 `send`가 envelope `code`의 `ApiError`로 던진다.
+ * JSON API 호출: 200 본문(DTO)을 `schema`로 검증해 돌려준다. 실패는 `send`가 envelope `code`의 `ApiError`로 던진다.
  * 로그인 단계 API는 `schema`에 본문 `step`을 넣어 분기한다. 토큰은 다루지 않는다.
  */
 export async function apiJson<T>(path: string, schema: z.ZodType<T>, options: RequestOptions = {}): Promise<T> {

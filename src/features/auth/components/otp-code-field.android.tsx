@@ -8,6 +8,10 @@ import type { OtpCodeFieldProps } from './otp-code-field.types';
 import { OTP_BOX_HEIGHT, useOtpCodeField } from '../hooks/use-otp-code-field';
 import { CODE_LENGTH } from '../model/forms';
 
+/** 칸 행과 같은 영역(부모 폭 × 칸 높이). 입력란은 같은 영역을 투명하게 덮는다. */
+const OVERLAY_AREA = [fillMaxWidth(), height(OTP_BOX_HEIGHT)];
+const HIDDEN_INPUT = [...OVERLAY_AREA, alpha(0)];
+
 /**
  * Android: Compose `Box`로 칸 위에 입력란을 겹친다. `alpha(0)`은 그리기만 막고 터치·입력은 그대로 받으므로
  * 칸 어디를 눌러도 입력란에 포커스가 가고 키보드가 열린다.
@@ -18,7 +22,7 @@ export function OtpCodeField({ invalid, locked, disabled, autoFocus, accessibili
   const field = useOtpCodeField(onChange, locked, inputRef);
 
   return (
-    <Box modifiers={[fillMaxWidth(), height(OTP_BOX_HEIGHT)]}>
+    <Box modifiers={OVERLAY_AREA}>
       <OtpBoxes value={field.value} focused={field.focused} invalid={invalid} inactive={locked || disabled} />
       <TextInput
         ref={inputRef}
@@ -33,7 +37,7 @@ export function OtpCodeField({ invalid, locked, disabled, autoFocus, accessibili
         onSelectionChange={field.selectionChange}
         onFocus={field.onFocus}
         onBlur={field.onBlur}
-        modifiers={[fillMaxWidth(), height(OTP_BOX_HEIGHT), alpha(0)]}
+        modifiers={HIDDEN_INPUT}
       />
     </Box>
   );

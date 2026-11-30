@@ -127,7 +127,7 @@ export type DeviceState = z.infer<typeof deviceStateSchema>;
 export type Authenticated = z.infer<typeof authenticatedSchema>;
 export type ChallengeRequired = z.infer<typeof challengeRequiredSchema>;
 /** 임시비밀번호 계정: 새 비밀번호를 등록하기 전에는 토큰이 없고 홈으로 갈 수 없다. */
-export type TempPasswordRequired = { status: 'TEMP_PASSWORD_REQUIRED'; reason?: 'TEMP_PASSWORD' | 'PASSWORD_EXPIRED' };
+type TempPasswordRequired = { status: 'TEMP_PASSWORD_REQUIRED'; reason?: 'TEMP_PASSWORD' | 'PASSWORD_EXPIRED' };
 export type LoginResult = Authenticated | ChallengeRequired | TempPasswordRequired;
 /** API가 mutation에 넘기는 값: challenge 토큰은 거기서 분리해 메모리(`challenge-vault`, `temp-password-vault`)에 보관한다. */
 export type TempPasswordApiResult = TempPasswordRequired & { challengeToken: string; userId?: string };

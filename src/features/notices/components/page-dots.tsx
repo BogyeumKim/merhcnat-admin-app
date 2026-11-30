@@ -14,18 +14,18 @@ export function PageDots({ count, index, label }: { count: number; index: number
   return (
     <View accessible accessibilityLabel={label}>
       <NativeHost>
-      <Row alignment="center" spacing={spacing.sm} style={{ width: '100%', paddingVertical: spacing.sm }}>
-        <Spacer flexible />
-        {Array.from({ length: count }, (_, position) => (
-          <Column key={position} style={{ width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: position === index ? colors.action : colors.fieldBorder }}>
-            <Spacer />
-          </Column>
-        ))}
-        <NativeText variant="caption" tone="secondary" tabular>
-          {label}
-        </NativeText>
-        <Spacer flexible />
-      </Row>
+        <Row alignment="center" spacing={spacing.sm} style={{ width: '100%', paddingVertical: spacing.sm }}>
+          <Spacer flexible />
+          {Array.from({ length: count }, (_, position) => (
+            <Column key={position} style={{ width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: position === index ? colors.action : colors.fieldBorder }}>
+              <Spacer />
+            </Column>
+          ))}
+          <NativeText variant="caption" tone="secondary" tabular>
+            {label}
+          </NativeText>
+          <Spacer flexible />
+        </Row>
       </NativeHost>
     </View>
   );

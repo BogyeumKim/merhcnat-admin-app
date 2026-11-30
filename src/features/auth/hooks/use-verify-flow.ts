@@ -37,7 +37,7 @@ type InlineError = Pick<ApiError, 'code'>;
  * 400 `ACCOUNT_LOCKED`를 준다(`OTP_ATTEMPTS_EXCEEDED`는 폐지, 계약 문서). 이 잠김(발송 중 잠김, 정지도 같음)은
  * 공용 표시기가 이 시트를 닫고 로그인 화면 위에 `/account-locked`를 띄운다(시트 안 단계가 아니다, `route-blocking-error.ts`).
  */
-export type VerifyStep = 'noContact' | 'device' | 'method' | 'code';
+type VerifyStep = 'noContact' | 'device' | 'method' | 'code';
 
 /** "인증번호를 다시 보냈어요" 확인 토스트 id(연타해도 한 개만 갱신된다). */
 const RESENT_TOAST_ID = 'otp-resent';

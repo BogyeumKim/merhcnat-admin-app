@@ -65,7 +65,6 @@ const webMessageSchema = z.discriminatedUnion('type', [
 ]);
 
 export type WebMessage = z.infer<typeof webMessageSchema>;
-export type WebMessageOf<T extends WebMessage['type']> = Extract<WebMessage, { type: T }>;
 
 /** 웹이 보낸 문자열을 검증한다. JSON이 아니거나 계약에 없는 메시지는 `null`(내용은 로그에 남기지 않는다). */
 export function parseWebMessage(raw: string): WebMessage | null {
@@ -106,7 +105,7 @@ type AppPayloads = {
   };
 };
 
-export type AppMessageType = keyof AppPayloads;
+type AppMessageType = keyof AppPayloads;
 export type AppMessage = {
   [T in AppMessageType]: { type: T; payload: AppPayloads[T]; id?: string };
 }[AppMessageType];

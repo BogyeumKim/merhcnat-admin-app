@@ -17,7 +17,7 @@ export function holdBlockingPayload(payload: HeldPayload) {
 }
 
 /** `kind`의 값이 없으면(앱 내부 이동이 아님) `null`: 화면은 아무것도 그리지 않고 `blockingFallbackHref()`로 보낸다. */
-export function getBlockingPayload<K extends BlockingPresentation>(kind: K): BlockingPayloads[K] | null {
+function getBlockingPayload<K extends BlockingPresentation>(kind: K): BlockingPayloads[K] | null {
   return held?.kind === kind ? (held.data as BlockingPayloads[K]) : null;
 }
 

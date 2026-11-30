@@ -3,7 +3,7 @@ import type { FieldError } from 'react-hook-form';
 import { useTranslation } from '@/shared/i18n';
 
 /** zod 메시지로 쓰는 머신 코드. 로케일 파일의 `validation.<code>`로 번역한다. */
-export const VALIDATION_CODES = ['USER_ID_REQUIRED', 'PASSWORD_REQUIRED', 'CODE_INVALID_FORMAT'] as const;
+const VALIDATION_CODES = ['USER_ID_REQUIRED', 'PASSWORD_REQUIRED', 'CODE_INVALID_FORMAT'] as const;
 export type ValidationCode = (typeof VALIDATION_CODES)[number];
 
 /** 스키마가 알려진 코드만 쓰도록 하는 항등 헬퍼. */

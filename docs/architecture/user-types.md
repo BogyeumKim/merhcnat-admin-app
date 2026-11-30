@@ -76,7 +76,7 @@ const DRILL_DOWN: Record<UserType, { initial: Level; levels: readonly Level[] }>
 
 숫자는 `features/auth/model/user-type.ts`의 `UserType`(`as const` 객체 + 유니온 타입)에만 있다.
 
-- 로그인 응답은 경계에서 한 번만 파싱한다(`isUserType`/`parseUserType`, 숫자·숫자 문자열 허용, 집합 밖은 `null`).
+- 로그인 응답은 경계에서 한 번만 검증한다: 응답 스키마(`features/auth/model/schemas.ts`)가 `isUserType`으로 숫자 값만 받고, 집합 밖의 값은 응답 검증 실패(`INVALID_RESPONSE`)로 로그인을 진행하지 않는다.
 - `useSession()`이 `userType: UserType | null`을 돌려준다. `0`이 유효한 값이라 로그인 여부는 `!== null`로 본다.
 - 값에 따른 분기는 `features/auth/model/capabilities.ts`의 `Record<UserType, Capabilities>` 한 곳에서 capability로 바꾸고, 화면은 `useCapabilities()`만 읽는다. 새 타입이 생기면 맵을 채우기 전까지 컴파일 오류가 난다.
 

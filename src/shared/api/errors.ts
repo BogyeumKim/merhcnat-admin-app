@@ -1,5 +1,5 @@
 /** 앱이 번역할 수 있는 안정적인 머신 코드(로케일 파일의 `errors.<code>`). */
-export const ERROR_CODES = [
+const ERROR_CODES = [
   'UNKNOWN',
   'INVALID_CREDENTIALS',
   'UNSUPPORTED_LOGIN_TYPE',

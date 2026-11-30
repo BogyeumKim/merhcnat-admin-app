@@ -6,10 +6,10 @@ import { requestIntegrityNonce } from '../api/integrity-api';
 export type DeviceIntegrity = { token: string; nonce: string; keyId?: string };
 
 /** 플랫폼 증명 결과. iOS App Attest는 `keyId`(등록한 키)와 assertion(`token`)을 준다. */
-export type IntegrityAttestation = { token: string; keyId?: string };
+type IntegrityAttestation = { token: string; keyId?: string };
 
 /** 2단계에서 Play Integrity(Android, nonce = requestHash)·App Attest(iOS) 구현을 여기에 꽂는다. 쓸 수 없으면 `null`. */
-export type IntegrityProvider = {
+type IntegrityProvider = {
   getIntegrity(nonce: string): Promise<IntegrityAttestation | null>;
 };
 

@@ -6,19 +6,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
  * expanded)를 따른다. 레이아웃은 기기 이름이 아니라 *윈도우*에 반응하므로 폴더블(iPhone Duo, Galaxy Fold),
  * 태블릿, 분할 화면, iOS 27 크기 조절 윈도우가 모두 같은 방식으로 동작한다.
  */
-export const BREAKPOINTS = { medium: 600, expanded: 840 } as const;
+const BREAKPOINTS = { medium: 600, expanded: 840 } as const;
 
 /**
  * 폼·시트·카드 같은 콘텐츠 컬럼의 최대 폭(좌우 여백 포함, dp). 넓은 창에서는 이 폭으로 가운데 정렬한다.
  * 펼친 폴더블에서 입력창·버튼이 창 끝까지 늘어나거나 한쪽으로 쏠리지 않게 하는 단일 기준값이다.
  */
-export const CONTENT_MAX_WIDTH = 528;
+const CONTENT_MAX_WIDTH = 528;
 
 /**
  * 대시보드형 카드 화면(홈)이 두 칸일 때 전체 최대 폭(dp, 좌우 여백 포함). 한 칸이 한 컬럼 화면(`CONTENT_MAX_WIDTH`)과 거의 같은 폭이 되게
  * 두 배로 둔다: 큰 태블릿·외부 화면에서 카드가 한없이 넓어지지 않는다. 칸 수 근거: `docs/architecture/responsive-ui.md` "대시보드 칸 수".
  */
-export const DASHBOARD_MAX_WIDTH = CONTENT_MAX_WIDTH * 2;
+const DASHBOARD_MAX_WIDTH = CONTENT_MAX_WIDTH * 2;
 
 /** 본문 컬럼의 최대 폭 종류: 폼·시트·목록(`form`, 한 컬럼)과 대시보드 카드 화면(`dashboard`, 넓은 창에서 두 칸). */
 export type ContentWidth = 'form' | 'dashboard';
@@ -35,7 +35,7 @@ export const SHEET_MAX_WIDTH = 640;
  * 전체 높이 폼 시트 위쪽 여백(dp, 창 맨 위에서 시트 위 끝까지). 시트가 화면 끝까지 올라오지 않고 뒤 화면이 보이게 남긴다.
  * Material 3 바텀 시트 사양: 위 여백 72dp, 창이 640dp보다 넓으면 56dp. iOS도 같은 값을 쓴다(`fullSheetDetent`).
  */
-export const SHEET_TOP_GAP = { compact: 72, wide: 56 } as const;
+const SHEET_TOP_GAP = { compact: 72, wide: 56 } as const;
 /** 모든 폼 시트의 위쪽 둥근 모서리(dp). 네이티브 `sheetCornerRadius`와 Android 가운데 시트 카드가 같은 값을 쓴다. */
 export const SHEET_CORNER_RADIUS = 28;
 
@@ -43,7 +43,7 @@ export const SHEET_CORNER_RADIUS = 28;
  * 부분 높이 폼 시트(창 높이의 약 70%)에 인증 단계(머리 + 카드 3개 + 링크 + 하단 버튼)가 스크롤 없이 들어가는 최소 창 높이(dp).
  * 일반 휴대폰 세로(약 800dp 이상)는 넘고, 펼친 iPhone Duo 가로(669pt)·접힌 Duo(678pt)·휴대폰 가로·분할 화면은 못 미친다.
  */
-export const PARTIAL_SHEET_MIN_HEIGHT = 760;
+const PARTIAL_SHEET_MIN_HEIGHT = 760;
 /**
  * iOS 폼의 하단 `footer`를 키보드 위에 고정해 두는 최소 창 높이(pt). 이보다 낮은 창(펼친 iPhone Duo 669pt·접힌 Duo 678pt,
  * iPhone SE 667pt, 휴대폰 가로, 분할 화면)에서는 `footer`를 스크롤 맨 끝에 둔다(`NativeFormScroll` iOS).
@@ -62,7 +62,7 @@ const LARGE_TEXT_FONT_SCALE = 1.6;
 /** iOS large detent 시트의 위 끝 = 창 위 safe area + 이 값(pt, 대략). 위 인셋이 0인 펼친·접힌 iPhone Duo 실측 약 8pt. */
 const IOS_LARGE_DETENT_TOP = 10;
 
-export type WidthClass = 'compact' | 'medium' | 'expanded';
+type WidthClass = 'compact' | 'medium' | 'expanded';
 
 export function useWindowLayout() {
   const { width, height, fontScale } = useWindowDimensions();
