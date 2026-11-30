@@ -39,7 +39,7 @@ paths:
 - 호스팅된 입력창은 RN의 `TextInputState`(포커스/블러)에 참여한다: `Keyboard.dismiss()`가 동작한다.
 - 키보드/스크롤은 네이티브가 맡는다 (`docs/architecture/responsive-ui.md`). iOS는 SwiftUI 키보드 세이프에어리어, Android는 `imePadding()` 또는 Host의 `useViewportSizeMeasurement`.
 - 플랫폼 전용 모디파이어(`@expo/ui/swift-ui/modifiers`, `@expo/ui/jetpack-compose/modifiers`)는 `*.ios.tsx`와 기본 파일 쌍으로 분리해 import한다.
-- Android 전용 Compose 모디파이어는 `*.android.tsx`에만 둔다 (기본 파일은 플랫폼 중립 폴백). `native-form-scroll`, `native-text`(iOS), `native-button`(iOS)이 이 패턴이다.
+- Android 전용 Compose 모디파이어는 `*.android.tsx`에만 둔다 (기본 파일은 플랫폼 중립 폴백). `native-form-scroll`, `native-text`(iOS), `native-button`(iOS)이 이 패턴이다. Android 앱 코드의 Compose `Text`에는 `lineBreak: WORD_LINE_BREAK`(`shared/ui/native-text-style.ts`)를 준다: 없으면 한글이 음절마다 끊긴다(`docs/architecture/responsive-ui.md`).
 - `NativeText`의 `selectable`(길게 눌러 복사)·`tabular`(고정 폭 숫자)는 iOS `textSelection(true)`/`monospacedDigit()`. 58.0.29 Android에는 `SelectionContainer`·`fontFeatureSettings`가 노출되지 않아 무시된다(Roboto 숫자는 기본이 고정 폭).
 - 버튼은 `NativeButton`, 입력창은 `LabeledField`/`NativeField`, 문구는 `NativeText`를 쓴다. `@expo/ui`의 `Button`/`TextInput`/`Text`를 화면에서 직접 쓰지 않는다 (touch target, 라벨, 글꼴 크기 정책이 여기에 모여 있다).
 - **버튼 역할(한 화면에 주 버튼 하나)**: 진행·제출은 `filled`(action 빨강), 취소·닫기·나중에·뒤로 같은 보조 동작은 `tonal`(회색). 단 키보드 위에 고정되는 입력 폼 footer(비밀번호 변경 등)의 보조 동작은 `text`: 버튼 두 개를 꽉 찬 높이로 쌓으면 작은 화면(iPhone SE)에서 키보드가 올라올 때 입력란이 가려진다(실측). 차단 화면은 `BlockingScreenLayout`의 `primaryAction`으로만 넘긴다(기본 filled). 색 값을 직접 넘기지 않고 variant(역할 이름)로 고른다.

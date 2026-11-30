@@ -52,7 +52,8 @@
 **`@expo/ui` `Text`의 함정 (소스 확인):**
 - iOS: universal `Text`에 `textStyle.fontSize`를 주면 SwiftUI `font({ size })`가 되고, 이는 **고정 크기라 Dynamic Type으로 커지지 않는다** (modifier 주석: "Fixed-size system font (no Dynamic Type scaling)"). 커지게 하려면 `font({ textStyle: 'title2' })` 같은 SwiftUI text style을 쓴다.
 - Android: `fontSize`는 Compose `sp`로 변환되어(`TextView.kt`) 시스템 글꼴 크기를 따른다.
-- 그래서 `native-text.ios.tsx`는 text style 모디파이어(+ `isHeader` 접근성 trait), 기본 파일(Android)은 `fontSize`를 쓴다.
+- 그래서 `native-text.ios.tsx`는 text style 모디파이어(+ `isHeader` 접근성 trait), `native-text.android.tsx`는 Compose `Text`에 `fontSize`(sp)를 쓴다(기본 파일은 universal `Text` 폴백).
+- Android 한글 줄바꿈: Compose 기본 `LineBreak.Simple`은 `WordBreak.Default`라 한글을 음절마다 끊는다("결/제"). universal `Text`는 `lineBreak`를 넘기지 않으므로 `native-text.android.tsx`는 Compose `Text`를 직접 쓰고 `lineBreak: 'heading'`(`WORD_LINE_BREAK`, `shared/ui/native-text-style.ts`)을 준다. `heading`은 `WordBreak.Phrase`를 켜는 유일한 preset이고, Android 15+는 **한국어 로캘**에서 Phrase를 어절(띄어쓰기) 단위 줄바꿈으로 처리한다(CSS `word-break: keep-all`, Android `LineBreakConfig.LINE_BREAK_WORD_STYLE_AUTO` 문서). 앱이 직접 그리는 다른 Compose `Text`(`NativeButton` 라벨, `LinkText`, `EmphasisText`, 알림 다이얼로그)도 같은 값을 쓴다. 한계(2026-11-30 Fold 에뮬레이터 API 36 실측): 기기 로캘이 한국어가 아니면(앱 언어만 한국어) 효과가 없다. 한 어절이 칸보다 넓으면(큰 글꼴의 좁은 칸) 그때는 음절에서 끊긴다.
 
 **금지:** `allowFontScaling={false}`, 본문에 `maxFontSizeMultiplier` 상한, RN 텍스트 `lineHeight` 고정값(큰 글꼴에서 글자가 잘림. 문구는 `NativeText` variant로만 크기를 정한다), `numberOfLines`로 의미 있는 문구 자르기.
 

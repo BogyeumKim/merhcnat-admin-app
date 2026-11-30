@@ -4,6 +4,9 @@ import { useTranslation } from '@/shared/i18n';
 import { useAlertModal, useCloseAlertModal } from '@/shared/model/alert-modal-store';
 import { useNativeColors } from '@/shared/theme';
 import { NativeHost } from '@/shared/ui/native-host';
+import { WORD_LINE_BREAK } from '@/shared/ui/native-text-style';
+
+const DIALOG_TEXT = { lineBreak: WORD_LINE_BREAK } as const;
 
 /**
  * 전역 알림 다이얼로그(Android): Jetpack Compose M3 `AlertDialog`. 앱의 다른 Compose UI와 같은 Material 3 모양이다
@@ -37,11 +40,11 @@ export function AlertModalHost() {
         onDismissRequest={cancel}
         colors={{ containerColor: card, titleContentColor: text, textContentColor: secondaryText }}>
         <AlertDialog.Title>
-          <Text>{alert.title}</Text>
+          <Text style={DIALOG_TEXT}>{alert.title}</Text>
         </AlertDialog.Title>
         {alert.description ? (
           <AlertDialog.Text>
-            <Text>{alert.description}</Text>
+            <Text style={DIALOG_TEXT}>{alert.description}</Text>
           </AlertDialog.Text>
         ) : null}
         <AlertDialog.DismissButton>
