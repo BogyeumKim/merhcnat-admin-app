@@ -20,6 +20,8 @@
 
 | # | 항목 | 세션 권장 | 근거 |
 |---|---|---|---|
+| 11 | Android 아이디 칸이 한글 키보드로 열림(앱 언어 ko) | 지금은 그대로 두고 Expo에 수정 요청(사용자 승인 시). `@expo/ui` 58 Android universal `TextInput`이 `ascii-capable`을 `text`로 바꿔 ASCII 키보드를 강제할 수 없다. 대안은 Compose `BasicTextField` 직접 사용(래퍼 재구현). | `node_modules/@expo/ui/src/universal/TextInput/index.android.tsx` `mapKeyboardType`, `features/auth/components/login-form.tsx` |
+| 12 | 홈 "처리 중인 취소 요청"에 "요청 접수" 포함 여부 | 지금은 `processing`만. 포함하면 웹 필터를 여러 상태 선택으로 바꿔야 한다. | 홈 확인할 일, 웹 취소 요청 목록 |
 
 ## 세션이 정한 것 (디자인, 사용자 위임 2026-11-29)
 
