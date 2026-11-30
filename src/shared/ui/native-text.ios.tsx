@@ -8,6 +8,8 @@ import type { NativeTextProps } from './native-text.types';
 
 /** SwiftUI 텍스트 스타일은 사용자의 Dynamic Type 설정(접근성 크기 포함)에 따라 커진다. */
 const textStyles = {
+  display: font({ textStyle: 'largeTitle', weight: 'heavy' }),
+  figure: font({ textStyle: 'title3', weight: 'heavy' }),
   largeTitle: font({ textStyle: 'title', weight: 'bold' }),
   title: font({ textStyle: 'title2', weight: 'bold' }),
   headline: font({ textStyle: 'headline' }),

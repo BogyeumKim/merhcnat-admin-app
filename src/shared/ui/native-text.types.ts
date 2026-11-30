@@ -1,4 +1,5 @@
-export type NativeTextVariant = 'largeTitle' | 'title' | 'headline' | 'label' | 'fieldLabel' | 'body' | 'subhead' | 'caption';
+/** `display`(34, 아주 굵게)는 화면의 대표 금액 하나, `figure`(20, 아주 굵게)는 작은 타일의 금액·홈 상단 이름. */
+export type NativeTextVariant = 'display' | 'figure' | 'largeTitle' | 'title' | 'headline' | 'label' | 'fieldLabel' | 'body' | 'subhead' | 'caption';
 export type NativeTextTone = 'default' | 'secondary' | 'danger' | 'onAction' | 'action' | 'success';
 
 export type NativeTextProps = {

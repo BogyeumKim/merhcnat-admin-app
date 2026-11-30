@@ -19,7 +19,7 @@ export function PrepayBanner({ available }: { available: boolean }) {
 
   return (
     <HomeCard>
-      <Row testID="home-prepay" alignment="center" onPress={() => openMenuItem('prepay')} modifiers={pressableA11y()} style={{ width: '100%' }}>
+      <Row testID="home-prepay" alignment="center" onPress={() => openMenuItem('prepay')} modifiers={pressableA11y(`${t('home.prepayTitle')}, ${t('home.prepayAction')}`)} style={{ width: '100%' }}>
         <Column spacing={spacing.xxs}>
           <NativeText variant="subhead" tone="secondary">
             {t('home.prepayTitle')}

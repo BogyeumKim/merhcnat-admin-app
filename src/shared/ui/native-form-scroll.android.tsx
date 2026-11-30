@@ -26,14 +26,14 @@ const FILL_COLUMN = [fillMaxWidth(), weight(1)];
  *  키보드가 닫혀 있으면 `imePadding()`은 0이다. 열려 있는 동안은 인셋이 두 번 반영되지만, 콘텐츠 끝에 스크롤 여유가 조금 늘 뿐이다.
  *  손쉬운 사용 글꼴(`isLargeText`)에서는 `footer`를 고정하지 않고 스크롤 맨 끝에 둔다(`native-form-scroll.types.ts`).
  */
-export function NativeFormScroll({ children, bottomInset, footer }: NativeFormScrollProps) {
+export function NativeFormScroll({ children, layout, bottomInset, footer }: NativeFormScrollProps) {
   const { isLargeText } = useWindowLayout();
 
   if (footer != null && isLargeText) {
     return (
       <ScrollView modifiers={SCROLL}>
         <Column style={{ width: '100%' }}>
-          <FormColumn bottomPadding={0}>{children}</FormColumn>
+          <FormColumn layout={layout} bottomPadding={0}>{children}</FormColumn>
           <FormFooter bottomPadding={bottomInset + spacing.md}>{footer}</FormFooter>
         </Column>
       </ScrollView>
@@ -43,7 +43,7 @@ export function NativeFormScroll({ children, bottomInset, footer }: NativeFormSc
   if (!footer) {
     return (
       <ScrollView modifiers={SCROLL}>
-        <FormColumn bottomPadding={bottomInset + spacing.md}>{children}</FormColumn>
+        <FormColumn layout={layout} bottomPadding={bottomInset + spacing.md}>{children}</FormColumn>
       </ScrollView>
     );
   }
@@ -51,7 +51,7 @@ export function NativeFormScroll({ children, bottomInset, footer }: NativeFormSc
   return (
     <Column modifiers={IME} style={{ width: '100%', height: '100%' }}>
       <ScrollView modifiers={FILL_COLUMN}>
-        <FormColumn bottomPadding={spacing.md}>{children}</FormColumn>
+        <FormColumn layout={layout} bottomPadding={spacing.md}>{children}</FormColumn>
       </ScrollView>
       <FormFooter bottomPadding={bottomInset + spacing.md}>{footer}</FormFooter>
     </Column>

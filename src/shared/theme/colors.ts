@@ -38,6 +38,8 @@ const palettes = {
     fieldBorder: '#8A94A6',
     /** 선택되지 않은 카드의 헤어라인(Korpay 디자인의 #E3E7EE), 차분한 안내 패널 채움, 성공 색 쌍. */
     hairline: '#E3E7EE',
+    /** 카드 안 행 구분선과 그래프의 기본 막대: hairline보다 한 단계 진하다(웹 `--separator`와 같은 값). 장식용. */
+    separator: '#D3D9E2',
     infoSurface: '#F6F7FA',
     success: '#0B6B3A',
     successSurface: '#E8F5EE',
@@ -68,6 +70,7 @@ const palettes = {
     tonal: '#2A3347',
     fieldBorder: '#6B7690',
     hairline: '#2A3347',
+    separator: '#3A4560',
     infoSurface: '#151B29',
     success: '#7DD3A0',
     successSurface: '#12261B',

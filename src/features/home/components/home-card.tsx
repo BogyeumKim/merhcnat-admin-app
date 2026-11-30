@@ -1,28 +1,103 @@
 import { Column, Icon, Row, Spacer } from '@expo/ui';
 import type { PropsWithChildren } from 'react';
 
-import { radius, spacing, useNativeColors } from '@/shared/theme';
+import { radius, spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
 import { icons } from '@/shared/ui/icons';
 import { NativeText } from '@/shared/ui/native-text';
 import { pressableA11y } from '@/shared/ui/pressable-a11y';
 
 /**
- * 모든 홈 블록이 얹히는 둥근 흰 카드(토스·신한·트래블월렛의 색 배경 위 카드 패턴).
- * 선택적으로 쉐브론이 붙은 굵은 제목(`onTitlePress`가 있으면 눌러서 이동)이 오고, 그 아래에 내용이 온다.
+ * 카드 모양 단계(디자인 시안 `Home.dc`): 맨 위 대표 카드는 한 단계 크게(28), 일반 카드·타일은 웹 탭 카드와 같은 24, 얇은 한 행은 20.
+ * 그림자·테두리 없이 canvas와 카드 바탕색 차이로만 나눈다(웹 `Card`와 같음).
  */
-export function HomeCard({ title, onTitlePress, testID, children }: PropsWithChildren<{ title?: string; onTitlePress?: () => void; testID?: string }>) {
+/** 모든 카드의 안쪽 좌우 여백(20). 카드마다 같아야 글자가 한 세로줄에 맞는다(상단 이름표·약관 줄도 이 줄에 맞춘다). */
+export const CARD_INSET = spacing.md + spacing.xs;
+
+const SHAPES = {
+  // 맨 아래 줄(기준 시각 버튼)이 44 터치 높이를 위해 위아래 12를 이미 가져 아래 여백을 그만큼 줄인다(보이는 여백은 위와 같은 24).
+  hero: { borderRadius: radius.hero, paddingTop: spacing.lg, paddingBottom: spacing.sm + spacing.xs, paddingHorizontal: CARD_INSET },
+  section: { borderRadius: radius.xl, paddingVertical: CARD_INSET, paddingHorizontal: CARD_INSET },
+  // 행 목록 카드: 행·제목 링크가 위아래 12씩 터치 여백을 가져 카드 위아래 여백을 8로 줄인다(보이는 여백 20, `section`과 같음).
+  list: { borderRadius: radius.xl, paddingVertical: spacing.sm, paddingHorizontal: CARD_INSET },
+  tile: { borderRadius: radius.xl, paddingVertical: spacing.md, paddingHorizontal: CARD_INSET },
+  row: { borderRadius: radius.card, paddingVertical: spacing.sm + spacing.xs, paddingHorizontal: CARD_INSET },
+} as const;
+
+export type HomeCardShape = keyof typeof SHAPES;
+
+type HomeCardProps = PropsWithChildren<{
+  shape?: HomeCardShape;
+  /** 카드 전체를 누르는 경우(타일, 결제 실패 행). 안에 다른 버튼을 두지 않는다(VoiceOver가 한 요소로 합친다). */
+  onPress?: () => void;
+  /** 내용 사이 간격. 기본 `sm`. */
+  gap?: number;
+  /** 누르는 카드의 스크린 리더 이름. iOS는 없으면 `testID`를 이름으로 읽었다(Duo 실측), 누르는 카드에는 반드시 준다. */
+  label?: string;
+  testID?: string;
+}>;
+
+/** 홈 블록 하나 = canvas 위 흰 카드 하나. 폭은 부모를 채운다(타일은 부모 칸이 폭을 나눈다). */
+export function HomeCard({ shape = 'section', onPress, gap = spacing.sm, label, testID, children }: HomeCardProps) {
   const colors = useNativeColors();
 
   return (
-    <Column spacing={spacing.sm} style={{ width: '100%', padding: spacing.lg, borderRadius: radius.xl, backgroundColor: colors.card }}>
-      {title ? (
-        <Row testID={testID} alignment="center" onPress={onTitlePress} modifiers={onTitlePress ? pressableA11y() : undefined} style={{ width: '100%' }}>
-          <NativeText variant="headline">{title}</NativeText>
-          <Spacer flexible />
-          {onTitlePress ? <Icon name={icons.chevronRight} size={18} color={colors.secondaryText} /> : null}
-        </Row>
-      ) : null}
+    <Column
+      testID={testID}
+      spacing={gap}
+      onPress={onPress}
+      modifiers={onPress ? pressableA11y(label) : undefined}
+      style={{ width: '100%', ...SHAPES[shape], backgroundColor: colors.card }}>
       {children}
     </Column>
+  );
+}
+
+/**
+ * 카드 제목 줄: 왼쪽 굵은 제목(17), 오른쪽에 조용한 링크("거래에서 보기 >") 또는 짧은 보조 값("하루 평균 …").
+ * 링크는 회색 글자 + 작은 쉐브론이고 위아래 여백으로 44 터치 높이를 맞춘다(웹 `CardTitle` action과 같은 모양).
+ */
+export function CardTitle({
+  title,
+  link,
+  onLink,
+  trailing,
+  testID,
+}: {
+  title: string;
+  link?: string;
+  onLink?: () => void;
+  /** 링크 대신 오른쪽에 두는 보조 글자. */
+  trailing?: string;
+  testID?: string;
+}) {
+  const colors = useNativeColors();
+  // 손쉬운 사용 글꼴에서는 보조 글자·링크를 제목 아래 줄로 내린다(나란히 두면 금액이 한 글자씩 꺾였다).
+  const { isLargeText } = useWindowLayout();
+  const Line = isLargeText ? Column : Row;
+
+  return (
+    <Line alignment={isLargeText ? 'start' : 'center'} spacing={isLargeText ? spacing.xxs : spacing.sm} style={{ width: '100%' }}>
+      <NativeText variant="headline">{title}</NativeText>
+      {isLargeText ? null : <Spacer flexible />}
+      {trailing ? (
+        <NativeText variant="caption" tone="secondary" tabular>
+          {trailing}
+        </NativeText>
+      ) : null}
+      {link && onLink ? (
+        <Row
+          testID={testID}
+          alignment="center"
+          spacing={spacing.xxs}
+          onPress={onLink}
+          modifiers={pressableA11y(link)}
+          style={{ paddingVertical: spacing.sm + spacing.xs, paddingLeft: isLargeText ? 0 : spacing.sm }}>
+          <NativeText variant="subhead" tone="secondary">
+            {link}
+          </NativeText>
+          <Icon name={icons.chevronRight} size={14} color={colors.secondaryText} />
+        </Row>
+      ) : null}
+    </Line>
   );
 }

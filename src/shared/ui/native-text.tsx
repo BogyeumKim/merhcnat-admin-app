@@ -7,6 +7,8 @@ import type { NativeTextProps } from './native-text.types';
 
 /** Android(기본) 크기. Compose가 `fontSize`를 `sp`로 변환하므로 시스템 글자 크기를 따른다. */
 const sizes = {
+  display: { fontSize: 34, fontWeight: '800' },
+  figure: { fontSize: 20, fontWeight: '800' },
   largeTitle: { fontSize: 28, fontWeight: '700' },
   title: { fontSize: 24, fontWeight: '700' },
   headline: { fontSize: 17, fontWeight: '600' },

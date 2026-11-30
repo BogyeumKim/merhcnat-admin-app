@@ -17,18 +17,18 @@ import type { NativeFormScrollProps } from './native-form-scroll.types';
  *  홈 인디케이터 인셋은 SwiftUI가 직접 적용하므로 여기서 `bottomInset`은 쓰지 않는다.
  *  손쉬운 사용 글꼴(`isLargeText`)에서는 `footer`를 고정하지 않고 스크롤 맨 끝에 둔다(`inlineFooter`).
  */
-export function NativeFormScroll({ children, footer }: NativeFormScrollProps) {
+export function NativeFormScroll({ children, layout, footer }: NativeFormScrollProps) {
   const { isLargeText } = useWindowLayout();
   const inlineFooter = footer != null && isLargeText;
   const scroll = (
     <ScrollView modifiers={[scrollDismissesKeyboard('interactively')]}>
       {inlineFooter ? (
         <Column style={{ width: '100%' }}>
-          <FormColumn bottomPadding={0}>{children}</FormColumn>
+          <FormColumn layout={layout} bottomPadding={0}>{children}</FormColumn>
           <FormFooter bottomPadding={spacing.md}>{footer}</FormFooter>
         </Column>
       ) : (
-        <FormColumn bottomPadding={spacing.md}>{children}</FormColumn>
+        <FormColumn layout={layout} bottomPadding={spacing.md}>{children}</FormColumn>
       )}
     </ScrollView>
   );

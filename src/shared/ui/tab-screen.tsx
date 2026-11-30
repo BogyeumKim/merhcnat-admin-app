@@ -4,10 +4,17 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useScreenTopInset } from '@/shared/lib/use-screen-top-inset';
-import { useNativeColors } from '@/shared/theme';
+import { spacing, useNativeColors } from '@/shared/theme';
 
+import type { ColumnLayout } from './form-column';
 import { NativeFormScroll } from './native-form-scroll';
 import { NativeHost } from './native-host';
+
+/**
+ * `canvas` 화면(홈)의 카드 컬럼: 카드 사이 12, 좌우 16. 웹 탭(`--gutter` 16)과 같은 여백이라 탭을 오가도 카드 가장자리가 같은 자리에 온다.
+ * 12는 4pt 그리드 값이지만 이곳에만 쓰여 토큰으로 두지 않는다.
+ */
+const CANVAS_LAYOUT: ColumnLayout = { gap: spacing.sm + spacing.xs, gutter: spacing.md };
 
 /**
  * 탭 화면 본문: 로그인 전 화면처럼 네이티브(SwiftUI/Compose) 스크롤 Host 하나.
@@ -32,9 +39,14 @@ export function TabScreen({ children, header, canvas = false }: PropsWithChildre
         paddingRight: insets.right,
       }}>
       {header}
-      <NativeHost fill>
-        <NativeFormScroll bottomInset={0}>{children}</NativeFormScroll>
-      </NativeHost>
+      {/* 스크롤 영역을 헤더 아래에서 자른다: iOS SwiftUI 스크롤 내용은 Host 경계 밖(헤더 글자 아래)까지 그려졌다(Duo 실측). */}
+      <View style={{ flex: 1, overflow: 'hidden' }}>
+        <NativeHost fill>
+          <NativeFormScroll bottomInset={0} layout={canvas ? CANVAS_LAYOUT : undefined}>
+            {children}
+          </NativeFormScroll>
+        </NativeHost>
+      </View>
     </View>
   );
 }

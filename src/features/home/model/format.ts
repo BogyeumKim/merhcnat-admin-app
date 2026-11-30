@@ -18,6 +18,8 @@ function perLanguage<T>(create: (locale: string) => T): () => T {
 
 const amountFormat = perLanguage((locale) => new Intl.NumberFormat(locale));
 const weekdayFormat = perLanguage((locale) => new Intl.DateTimeFormat(locale, { weekday: 'short' }));
+const weekdayLongFormat = perLanguage((locale) => new Intl.DateTimeFormat(locale, { weekday: 'long' }));
+const monthDayFormat = perLanguage((locale) => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }));
 const clockFormat = perLanguage((locale) => new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false }));
 
 /** 천 단위 구분 기호를 넣은 전체 금액: 1,250,000. */
@@ -25,6 +27,18 @@ export const formatAmount = (value: number) => amountFormat().format(value);
 
 /** ISO 날짜의 짧은 요일 이름(ko: 수, en: Wed). 기기 시간대의 그날 자정으로 해석한다. */
 export const formatWeekday = (isoDate: string) => weekdayFormat().format(new Date(`${isoDate}T00:00:00`));
+
+/** ISO 날짜의 긴 요일 이름(ko: 토요일, en: Saturday). 문장 안에 쓴다. */
+export const formatWeekdayLong = (isoDate: string) => weekdayLongFormat().format(new Date(`${isoDate}T00:00:00`));
+
+/** ISO 날짜의 월·일(ko: 11월 4일, en: Nov 4). */
+export const formatMonthDay = (isoDate: string) => monthDayFormat().format(new Date(`${isoDate}T00:00:00`));
+
+/** 기기 시간대 기준 오늘의 ISO 날짜(YYYY-MM-DD). */
+export function todayIsoDate(now = new Date()) {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
 
 /** 타임스탬프의 시각(14:32). 한국 앱이 "기준 시각" 라벨에 쓰는 24시간제. */
 export const formatClock = (timestamp: number) => clockFormat().format(new Date(timestamp));

@@ -20,3 +20,19 @@
 - `prepayAvailable`은 서버의 가맹점별 선지급 스위치다. 앱은 이 값과 계정 타입(capability) 둘 다 허용일 때만 선지급 카드를 보여준다.
 - 앱 쪽: `features/home/api/home-api.ts`(zod 검증), `queries/use-home-summary-data.ts`. 로딩/실패(재시도)/캐시 유지 상태가 있다.
 - 현재 서버 값은 더미(서버 세션이 알려 줌). 확인: 로컬 서버에 `1234` 계정으로 로그인 → 이 엔드포인트가 위 형태로 200을 준다.
+
+## 선택 필드 (앱이 이미 받을 준비가 됨, 2026-11-30 홈 개편)
+
+모두 선택이다. 서버가 보내지 않으면 앱은 해당 문구만 생략하고 화면 틀은 그대로 둔다. 앱 개발 대체 데이터(`EXPO_PUBLIC_API_MOCK=1`)에는 들어 있다.
+
+| 필드 | 형식 | 앱이 쓰는 곳 | 없을 때 |
+|---|---|---|---|
+| `merchantId` | string | 단일 가맹점 계정 홈 상단, 상호 아래 작은 글씨 | 상호만 |
+| `merchantCount` | int | 여러 가맹점 계정 홈 상단 "전체 가맹점" 아래 "가맹점 N곳" | "전체 가맹점"만 |
+| `lastMonthSalesToDate` | int(원) | 이번 달 매출 타일의 "지난달 같은 날보다 N% 많아요/적어요" | "M월 1일부터 오늘까지" |
+| `failedCount` | int | "오늘 결제 실패 N건" 행(0이면 숨김) | 행 숨김 |
+| `weeklySales` | `[{date, amount}]` 7개, 오래된 순, 마지막이 오늘 | 최근 7일 막대 + 하루 평균(오늘 제외) + 가장 많은 요일 | 카드 숨김 |
+| `recentTransactions[].merchantName` | string | 여러 가맹점 계정의 최근 거래 행 앞 "가맹점명 · 카드사" | 카드사만 |
+
+- 단일/여러 가맹점 구분은 서버 필드가 아니라 앱의 계정 유형 capability(`storeInfo: 'list'`)로 정한다(`features/home/model/home-scope.ts`). 서버는 계정 유형과 상관없이 같은 형태로 보내면 된다.
+- 최근 거래는 앱이 앞의 3건만 보여준다.

@@ -30,6 +30,9 @@ export const icons = {
   clear: Icon.select({ ios: 'xmark.circle.fill', android: import('@/assets/icons/cancel-filled.xml') }),
   passwordShow: Icon.select({ ios: 'eye', android: import('@expo/material-symbols/visibility.xml') }),
   passwordHide: Icon.select({ ios: 'eye.slash', android: import('@expo/material-symbols/visibility_off.xml') }),
+  /** 홈 금액 숨기기 토글: 지금 보이면 "숨기기"(눈 가림), 숨겨져 있으면 "보기"(눈). */
+  amountsShow: Icon.select({ ios: 'eye', android: import('@expo/material-symbols/visibility.xml') }),
+  amountsHide: Icon.select({ ios: 'eye.slash', android: import('@expo/material-symbols/visibility_off.xml') }),
 
   // 알림·상태
   error: Icon.select({ ios: 'exclamationmark.circle.fill', android: import('@expo/material-symbols/error.xml') }),

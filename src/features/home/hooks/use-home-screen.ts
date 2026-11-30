@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 
+import { useCapabilities } from '@/features/auth';
 import { openMenuItem } from '@/features/menu';
 import { openWebTab, WEB_PATHS } from '@/features/web-tabs';
 import { presentationOf } from '@/shared/api/error-presentation';
@@ -9,6 +10,8 @@ import { navigateOnce } from '@/shared/lib/navigation-lock';
 import { useRunOnce } from '@/shared/lib/use-run-once';
 import { showErrorToast } from '@/shared/ui/toast';
 
+import { formatAmount } from '../model/format';
+import { homeScopeOf } from '../model/home-scope';
 import { useHomeSummaryData } from '../queries/use-home-summary-data';
 
 /**
@@ -21,6 +24,7 @@ export function useHomeScreen() {
   // 새로고침·다시 시도 연타 잠금. `isRefetching`은 다시 렌더링된 뒤에야 바뀌고, `refetch()`는 기본값(`cancelRefetch: true`)이
   // 진행 중 요청을 취소하고 새로 보내므로 두 번째 탭이 요청을 또 만든다.
   const runOnce = useRunOnce();
+  const scope = homeScopeOf(useCapabilities());
 
   const refresh = () =>
     runOnce((done) => {
@@ -34,8 +38,20 @@ export function useHomeScreen() {
         .finally(done);
     });
 
+  // 상단 이름표: 단일 가맹점은 상호 + 아이디, 여러 가맹점은 "전체 가맹점" + 수(서버가 보낸 경우). 누를 수 없는 글자다.
+  const header =
+    scope === 'all'
+      ? {
+          title: t('home.scopeAll'),
+          subtitle: summary?.merchantCount != null ? t('home.merchantCount', { count: formatAmount(summary.merchantCount) }) : undefined,
+        }
+      : { title: summary?.storeName, subtitle: summary?.merchantId ?? undefined };
+
   return {
     summary,
+    header,
+    /** 여러 가맹점 계정: 최근 거래 행 앞에 가맹점 이름을 붙인다. */
+    showMerchant: scope === 'all',
     /** 보여줄 캐시도 없이 실패했다(첫 로딩 실패). 로딩 중과 구분해 "다시 시도"를 보여준다. */
     failed: isError && summary === undefined,
     refreshing: isRefetching,
@@ -45,6 +61,8 @@ export function useHomeScreen() {
     // 홈 카드 → 웹 탭의 화면(`nav.open`, 경로는 `WEB_PATHS` 한 곳). 이번 달 매출은 합의한 웹 경로가 없어 거래 탭만 연다.
     openTodaySales: () => openWebTab(WEB_PATHS.todaySales),
     openMonthSales: () => navigateOnce(() => router.navigate('/transactions')),
+    // 입금 예정 → 정산 탭(합의한 세부 웹 경로가 없어 탭 루트만 연다).
+    openDeposits: () => navigateOnce(() => router.navigate('/settlement')),
     openTransactions: () => openWebTab(WEB_PATHS.transactions),
     openTransaction: (id: string) => openWebTab(WEB_PATHS.transaction(id)),
     openFailedTransactions: () => openWebTab(WEB_PATHS.todayFailed),

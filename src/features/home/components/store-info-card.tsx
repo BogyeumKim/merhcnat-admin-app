@@ -1,15 +1,16 @@
-import { Column, Icon, Row, Spacer } from '@expo/ui';
+import { Column, Row } from '@expo/ui';
+import { Fragment } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { radius, spacing, useNativeColors } from '@/shared/theme';
-import { icons } from '@/shared/ui/icons';
+import { spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
+import { Divider } from '@/shared/ui/divider';
+import { FILL_ROW } from '@/shared/ui/fill-row';
 import { NativeText } from '@/shared/ui/native-text';
-import { pressableA11y } from '@/shared/ui/pressable-a11y';
 
-import { HomeCard } from './home-card';
+import { CardTitle, HomeCard } from './home-card';
 import type { HomeSummary } from '../model/schemas';
 
-/** "내 가맹점": 상태 칩과 라벨/값 네 행. */
+/** "내 가맹점": 제목 줄 + "자세히 >"(웹 가맹점 정보), 라벨/값 행(상태·사업자번호·정산 주기·정산 계좌·결제 서비스). 행 구분은 최근 거래와 같은 선. */
 export function StoreInfoCard({ store, onMore }: { store: NonNullable<HomeSummary['store']>; onMore: () => void }) {
   const { t } = useTranslation();
   const colors = useNativeColors();
@@ -21,29 +22,42 @@ export function StoreInfoCard({ store, onMore }: { store: NonNullable<HomeSummar
   ];
 
   return (
-    <HomeCard>
-      <Row testID="home-store-more" alignment="center" spacing={spacing.sm} onPress={onMore} modifiers={pressableA11y()} style={{ width: '100%' }}>
-        <NativeText variant="headline">{t('home.myStore')}</NativeText>
-        {store.normal ? (
-          <Column style={{ paddingVertical: 2, paddingHorizontal: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.tonal }}>
-            <NativeText variant="caption">{t('home.storeNormal')}</NativeText>
-          </Column>
-        ) : null}
-        <Spacer flexible />
-        <NativeText variant="caption" tone="secondary">
-          {t('home.storeMore')}
-        </NativeText>
-        <Icon name={icons.chevronRight} size={16} color={colors.secondaryText} />
-      </Row>
+    <HomeCard shape="list" gap={0}>
+      <CardTitle title={t('home.myStore')} link={t('home.storeMore')} onLink={onMore} testID="home-store-more" />
+      {store.normal ? (
+        <>
+          <Divider color={colors.separator} />
+          <InfoRow label={t('home.storeStatus')} value={t('home.storeNormal')} success />
+        </>
+      ) : null}
       {rows.map((row) => (
-        <Row key={row.label} alignment="center" style={{ width: '100%', paddingVertical: spacing.xs }}>
-          <NativeText variant="subhead" tone="secondary">
-            {row.label}
-          </NativeText>
-          <Spacer flexible />
-          <NativeText variant="label">{row.value}</NativeText>
-        </Row>
+        <Fragment key={row.label}>
+          <Divider color={colors.separator} />
+          <InfoRow label={row.label} value={row.value} />
+        </Fragment>
       ))}
     </HomeCard>
+  );
+}
+
+/** 라벨 | 값 한 행. 손쉬운 사용 글꼴에서는 값을 라벨 아래로 내린다(나란히 두면 라벨이 한 글자씩 꺾였다, 접힌 Fold 2.0 실측). */
+function InfoRow({ label, value, success = false }: { label: string; value: string; success?: boolean }) {
+  const { isLargeText } = useWindowLayout();
+  const Line = isLargeText ? Column : Row;
+
+  return (
+    <Line
+      alignment={isLargeText ? 'start' : 'center'}
+      spacing={isLargeText ? spacing.xxs : spacing.md}
+      style={{ width: '100%', paddingVertical: spacing.sm + spacing.xs }}>
+      <Column modifiers={isLargeText ? undefined : FILL_ROW}>
+        <NativeText variant="subhead" tone="secondary">
+          {label}
+        </NativeText>
+      </Column>
+      <NativeText variant="label" tone={success ? 'success' : 'default'} selectable>
+        {value}
+      </NativeText>
+    </Line>
   );
 }
