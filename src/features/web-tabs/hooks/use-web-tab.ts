@@ -62,7 +62,8 @@ function postScope(controller: WebScreenController | null) {
 
 /** 웹 계약 범위(0.5–3). 밖이면 웹 zod가 값을 버리므로 경계로 맞춘다(iOS 접근성 최대 글꼴은 3을 넘는다). */
 function webFontScale(fontScale: number) {
-  return Math.min(Math.max(fontScale, 0.5), 3);
+  // Android fontScale은 float라 1.3이 1.2999999…로 와 웹의 `>= 1.3` 판단이 빗나간다. 소수 둘째 자리로 맞춘다.
+  return Math.round(Math.min(Math.max(fontScale, 0.5), 3) * 100) / 100;
 }
 
 function prefsMessage({ hideAmounts, scheme, language, fontScale }: Prefs): AppMessage {
@@ -257,7 +258,7 @@ export function useWebTab(tab: WebTab) {
   }
 
   /** 첫 렌더 전에 웹이 읽는 표시 값(테마·언어). 토큰은 절대 넣지 않는다. `WebScreen`은 마운트·재시도 때만 이 값을 읽는다. */
-  const initialQuery = { theme: scheme, lang: language };
+  const initialQuery = { theme: scheme, lang: language, devScenario: 'group' };
 
   return { initialPath, rootPath: WEB_TAB_ROOTS[tab], controllerRef, initialQuery, onMessage, onReload };
 }
