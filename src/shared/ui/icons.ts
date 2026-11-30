@@ -30,9 +30,12 @@ export const icons = {
   clear: Icon.select({ ios: 'xmark.circle.fill', android: import('@/assets/icons/cancel-filled.xml') }),
   passwordShow: Icon.select({ ios: 'eye', android: import('@expo/material-symbols/visibility.xml') }),
   passwordHide: Icon.select({ ios: 'eye.slash', android: import('@expo/material-symbols/visibility_off.xml') }),
-  /** 홈 금액 숨기기 토글: 지금 보이면 "숨기기"(눈 가림), 숨겨져 있으면 "보기"(눈). */
-  amountsShow: Icon.select({ ios: 'eye', android: import('@expo/material-symbols/visibility.xml') }),
-  amountsHide: Icon.select({ ios: 'eye.slash', android: import('@expo/material-symbols/visibility_off.xml') }),
+  /**
+   * 홈 금액 숨기기 토글: 지금 보이면 "숨기기"(눈 가림), 숨겨져 있으면 "보기"(눈). Android는 대표 카드의 작은 보조 아이콘이라
+   * 기본 outlined 400 대신 rounded·weight 300·opsz 20 변형(`add-material-symbols`로 받은 프로젝트 에셋)으로 가늘고 부드럽게 둔다.
+   */
+  amountsShow: Icon.select({ ios: 'eye', android: import('@/assets/icons/visibility-rounded.xml') }),
+  amountsHide: Icon.select({ ios: 'eye.slash', android: import('@/assets/icons/visibility-off-rounded.xml') }),
 
   // 알림·상태
   error: Icon.select({ ios: 'exclamationmark.circle.fill', android: import('@expo/material-symbols/error.xml') }),

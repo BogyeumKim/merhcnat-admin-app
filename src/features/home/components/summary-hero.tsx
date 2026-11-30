@@ -78,7 +78,8 @@ export function SummaryHero({ summary, updatedAt, refreshing, onRefresh, onOpen 
           testID="home-hide-amounts"
           icon={hidden ? icons.amountsShow : icons.amountsHide}
           label={hidden ? t('home.showAmounts') : t('home.hideAmounts')}
-          size={20}
+          size={18}
+          weight="medium"
           color={colors.secondaryText}
           onPress={() => setHidden(!hidden)}
         />
