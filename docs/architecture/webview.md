@@ -24,7 +24,7 @@
 ## WebView 설정 (`WebScreen`)
 
 - **출처 제한**: `originWhitelist=[WEB_ORIGIN]`(기본값 `http://*`·`https://*`를 쓰지 않음). 목록 밖 주소는 WebView가 막고 외부 앱·브라우저로 넘긴다(`Linking`). 그 위에 `onShouldStartLoadWithRequest`가 출처를 정확히 비교한다(사용자 정보가 붙은 주소 등 패턴 우회 방지).
-- `setSupportMultipleWindows={false}`, `javaScriptCanOpenWindowsAutomatically={false}`, `allowsBackForwardNavigationGestures={false}`(뒤로가기는 웹 히스토리를 브리지로), `allowsLinkPreview={false}`, `webviewDebuggingEnabled={__DEV__}`, `incognito` 아님(시크릿 모드는 Android에서 쿠키·캐시를 지울 뿐 이점이 없음, 토큰은 저장소에 없음).
+- `setSupportMultipleWindows={false}`, `javaScriptCanOpenWindowsAutomatically={false}`, `allowsBackForwardNavigationGestures`(iOS 전용, 웹 히스토리 스와이프. 아래 "뒤로가기"), `allowsLinkPreview={false}`, `webviewDebuggingEnabled={__DEV__}`, `incognito` 아님(시크릿 모드는 Android에서 쿠키·캐시를 지울 뿐 이점이 없음, 토큰은 저장소에 없음).
 - **배경**: 컨테이너·WebView 모두 `canvas`(라이트 #F2F4F8, 다크 #0B0F19, 웹 `--background`와 같은 값). 웹도 `<meta name="color-scheme">`·CSS로 JS 전에 같은 색을 그린다. 흰 화면 깜빡임 없음.
 - **첫 주소**: `/<tab>?theme=light|dark&lang=ko|en`. 웹이 렌더 전에 읽고 주소에서 지운다. 마운트(와 재시도) 때 한 번만 정한다: 값이 바뀔 때마다 `source`를 바꾸면 문서를 다시 불러오므로, 이후 변경은 `prefs`로 보낸다. **토큰·개인정보는 주소에 넣지 않는다.**
 - **인셋**: 위쪽(상태 표시줄, iOS 창 모드 컨트롤)은 `useScreenTopInset()`, 좌우는 safe area를 컨테이너 패딩으로 처리한다(웹의 `env(safe-area-inset-*)`는 0이 된다). 하단 탭 바는 탭 레이아웃 흐름 안에 있다.
@@ -99,7 +99,8 @@
 ## 뒤로가기 · 탭 재선택
 
 - **Android 하드웨어 뒤로가기**: 탭이 포커스된 동안 `BackHandler`를 듣는다. 웹이 준비됐으면(`nav.state`를 받음) `nav.back { id }`를 보내고 이벤트를 소비한다. 웹은 열린 시트 → 웹 히스토리 순서로 닫고, 더 갈 곳이 없으면 같은 `id`로 `nav.state { canGoBack: false }`를 답한다. 그때 앱이 네이티브 기본 동작을 대신 한다: 탭 네비게이터 뒤로(`backBehavior` 기본 `firstRoute` = 홈 탭), 갈 곳이 없으면 `BackHandler.exitApp()`. 웹이 준비되기 전(로딩·오류)에는 소비하지 않아 네이티브 기본 동작.
-- iOS는 하드웨어 뒤로가기가 없고 탭 루트에는 뒤로 스와이프가 없다. 웹 상세 화면의 뒤로는 웹 UI가 맡는다(WebView 자체 스와이프 제스처는 끔).
+- **iOS 스와이프**: 하드웨어 뒤로가기가 없으므로 WKWebView 내장 가장자리 스와이프(`allowsBackForwardNavigationGestures`)를 켠다. 웹 상세 화면에서 왼쪽 가장자리를 밀면 웹 히스토리로 뒤로 가 탭 루트까지 돌아간다. 탭 루트(히스토리 처음)에서는 아무 일도 없다(탭 네비게이터로 넘어가지 않음). 오른쪽 가장자리 스와이프로 앞으로 가기도 된다. 웹 UI의 뒤로 버튼도 그대로 쓴다.
+- **사용자 간 히스토리 분리**: back-forward 목록은 WKWebView 인스턴스에 있다. `(tabs)`는 `Stack.Protected guard={isSignedIn}` 안에 있어(`src/core/navigation/root-stack.tsx`) 로그아웃하면 탭 WebView가 언마운트된다(expo-router는 가드에 걸린 라우트의 화면 대신 `Redirect`를 그린다). 그래서 다음 사용자는 빈 목록으로 시작하고, 앞으로 스와이프로 이전 사용자의 화면에 갈 수 없다. 탭 화면을 로그아웃 뒤에도 살려 두는 구조(WebView 캐시, 가드 밖 이동 등)를 만들면 이 전제가 깨진다.
 - **탭 재선택**: expo-router 58 `NativeTabs`는 탭 바를 누를 때마다(같은 탭 포함) 탭 화면에 `tabPress`를 보낸다. 이미 포커스된 탭에서 온 `tabPress`만 `tab.reselect`로 보낸다(다른 탭에서 올 때는 아직 포커스 전). 웹이 루트로 되감거나 맨 위로 스크롤한다. 웹 탭은 네이티브 `disableScrollToTop`·`disablePopToTop`을 켜 WKWebView 스크롤 뷰가 웹과 따로 움직이지 않게 한다(`TAB_ITEMS`의 `web`).
 
 ## 설정 진입점

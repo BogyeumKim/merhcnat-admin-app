@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 
+import { registerSignOutHandler } from '@/features/auth';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
 
 import { webTabOf, type WebPath, type WebTab } from './web-paths';
@@ -40,3 +41,6 @@ export function subscribePendingPath(listener: (tab: WebTab) => void): () => voi
     listeners.delete(listener);
   };
 }
+
+// 로그아웃하면 걸린 경로를 버린다. 다음 로그인(다른 계정일 수 있다)의 탭이 이전 사용자의 경로를 열지 않게 한다.
+registerSignOutHandler(() => pending.clear());

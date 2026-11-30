@@ -125,7 +125,8 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
           onShouldStartLoadWithRequest={shouldStartLoad}
           setSupportMultipleWindows={false}
           javaScriptCanOpenWindowsAutomatically={false}
-          allowsBackForwardNavigationGestures={false}
+          // iOS 전용 prop: 가장자리 스와이프로 웹 히스토리 뒤로·앞으로(탭 루트에서는 아무 일 없음). Android는 무시한다.
+          allowsBackForwardNavigationGestures
           allowsLinkPreview={false}
           webviewDebuggingEnabled={__DEV__}
           incognito={false}
