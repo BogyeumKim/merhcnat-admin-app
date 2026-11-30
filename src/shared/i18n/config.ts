@@ -6,6 +6,7 @@ import { STORAGE_KEYS, storage } from '@/shared/lib/storage';
 
 import { en } from './locales/en';
 import { ko } from './locales/ko';
+import { syncNativeLocale } from './native-locale';
 
 export const SUPPORTED_LANGUAGES = ['ko', 'en'] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
@@ -33,6 +34,10 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
   react: { useSuspense: false },
 });
+
+// 네이티브 UI 로캘을 앱 언어와 맞춘다: 시작 시 한 번, 이후 `setLanguage()`마다.
+syncNativeLocale(i18n.language);
+i18n.on('languageChanged', syncNativeLocale);
 
 /** React 밖(전역 쿼리 오류 처리 등)에서 현재 언어로 번역한다. 화면에서는 `useTranslation()`을 쓴다. */
 export const translate: typeof i18n.t = i18n.t.bind(i18n);
