@@ -49,7 +49,7 @@ export function LoginForm({ pending, formError, passwordResetKey, onSubmit, onEd
     changePassword,
   } = useLoginForm({ pending, passwordResetKey, onSubmit, onEdit });
 
-  // 모든 창 크기에서 같은 배치: 버튼은 하단 고정(`footer`), 도움말은 비밀번호 칸 바로 아래 오른쪽.
+  // 버튼은 `footer`(키보드 위 고정 또는 스크롤 끝, 넓은 창에서는 폼 칸), 도움말은 비밀번호 칸 바로 아래 오른쪽. 칸 수는 셸이 정한다.
   const submitButton = (
     <NativeButton
       testID="login-submit"

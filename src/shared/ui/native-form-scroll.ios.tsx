@@ -25,25 +25,19 @@ const SCROLL_MODIFIERS = [scrollDismissesKeyboard('interactively')];
 export function NativeFormScroll({ children, layout, footer }: NativeFormScrollProps) {
   const { isLargeText, height } = useWindowLayout();
   const inlineFooter = footer != null && (isLargeText || height < PINNED_FOOTER_MIN_HEIGHT);
-  const scroll = (
-    <ScrollView modifiers={SCROLL_MODIFIERS}>
-      {inlineFooter ? (
-        <Column style={{ width: '100%' }}>
-          <FormColumn layout={layout} bottomPadding={0}>{children}</FormColumn>
-          <FormFooter bottomPadding={spacing.md}>{footer}</FormFooter>
-        </Column>
-      ) : (
-        <FormColumn layout={layout} bottomPadding={spacing.md}>{children}</FormColumn>
-      )}
-    </ScrollView>
-  );
+  const pinnedFooter = footer != null && !inlineFooter;
+  const footerBlock = <FormFooter bottomPadding={spacing.md}>{footer}</FormFooter>;
 
-  if (!footer || inlineFooter) return scroll;
-
+  // 본문(children)까지의 트리는 `footer` 위치와 상관없이 같다: 창 높이·글꼴로 고정↔스크롤 끝이 바뀌어도 입력란이 다시 마운트되지 않는다.
   return (
     <Column style={{ width: '100%', height: '100%' }}>
-      {scroll}
-      <FormFooter bottomPadding={spacing.md}>{footer}</FormFooter>
+      <ScrollView modifiers={SCROLL_MODIFIERS}>
+        <Column style={{ width: '100%' }}>
+          <FormColumn layout={layout} bottomPadding={inlineFooter ? 0 : spacing.md}>{children}</FormColumn>
+          {inlineFooter ? footerBlock : null}
+        </Column>
+      </ScrollView>
+      {pinnedFooter ? footerBlock : null}
     </Column>
   );
 }

@@ -1,7 +1,7 @@
 import { Column, ScrollView } from '@expo/ui';
 import { fillMaxWidth, imePadding, weight } from '@expo/ui/jetpack-compose/modifiers';
 
-import { spacing, useWindowLayout } from '@/shared/theme';
+import { PINNED_FOOTER_MIN_HEIGHT, spacing, useWindowLayout } from '@/shared/theme';
 
 import { FormColumn } from './form-column';
 import { FormFooter } from './form-footer';
@@ -13,7 +13,6 @@ import type { NativeFormScrollProps } from './native-form-scroll.types';
  * 그래서 넓은 시트·창에서 본문은 왼쪽, 푸터(정확한 폭의 컬럼 안)는 가운데로 어긋났다. 폭을 채우면 본문도 푸터와 똑같이 가운데 정렬된다.
  * 폰(부모 폭 < 528)은 원래도 컬럼이 부모 폭이라 결과가 같다.
  */
-const SCROLL = [fillMaxWidth(), imePadding()];
 const IME = [imePadding()];
 /** 컬럼 안에서 스크롤 영역은 푸터가 남긴 높이를 차지한다. */
 const FILL_COLUMN = [fillMaxWidth(), weight(1)];
@@ -24,36 +23,26 @@ const FILL_COLUMN = [fillMaxWidth(), weight(1)];
  *  커서를 화면에 보이게 한다. JS 키보드 리스너는 없다. `footer`가 있으면 `imePadding()`을 컬럼 전체에 적용해 푸터가 키보드 위로 올라온다.
  *  `bottomInset`(내비게이션 바)은 콘텐츠 안쪽 패딩이다: Host가 바 아래까지 확장되고(edge-to-edge)
  *  키보드가 닫혀 있으면 `imePadding()`은 0이다. 열려 있는 동안은 인셋이 두 번 반영되지만, 콘텐츠 끝에 스크롤 여유가 조금 늘 뿐이다.
- *  손쉬운 사용 글꼴(`isLargeText`)에서는 `footer`를 고정하지 않고 스크롤 맨 끝에 둔다(`native-form-scroll.types.ts`).
+ *  손쉬운 사용 글꼴(`isLargeText`)과 낮은 창의 전체 화면 폼(`fullWindow`)에서는 `footer`를 고정하지 않고 스크롤 맨 끝에 둔다(`native-form-scroll.types.ts`).
  */
-export function NativeFormScroll({ children, layout, bottomInset, footer }: NativeFormScrollProps) {
-  const { isLargeText } = useWindowLayout();
+export function NativeFormScroll({ children, layout, bottomInset, footer, fullWindow = false }: NativeFormScrollProps) {
+  const { isLargeText, height } = useWindowLayout();
+  const inlineFooter = footer != null && (isLargeText || (fullWindow && height < PINNED_FOOTER_MIN_HEIGHT));
+  const pinnedFooter = footer != null && !inlineFooter;
+  const footerBlock = <FormFooter bottomPadding={bottomInset + spacing.md}>{footer}</FormFooter>;
 
-  if (footer != null && isLargeText) {
-    return (
-      <ScrollView modifiers={SCROLL}>
-        <Column style={{ width: '100%' }}>
-          <FormColumn layout={layout} bottomPadding={0}>{children}</FormColumn>
-          <FormFooter bottomPadding={bottomInset + spacing.md}>{footer}</FormFooter>
-        </Column>
-      </ScrollView>
-    );
-  }
-
-  if (!footer) {
-    return (
-      <ScrollView modifiers={SCROLL}>
-        <FormColumn layout={layout} bottomPadding={bottomInset + spacing.md}>{children}</FormColumn>
-      </ScrollView>
-    );
-  }
-
+  // 본문(children)까지의 트리는 `footer` 위치와 상관없이 같다: 창 높이·글꼴로 고정↔스크롤 끝이 바뀌어도(접기·펼치기) 입력란이 다시 마운트되지 않는다.
   return (
     <Column modifiers={IME} style={{ width: '100%', height: '100%' }}>
       <ScrollView modifiers={FILL_COLUMN}>
-        <FormColumn layout={layout} bottomPadding={spacing.md}>{children}</FormColumn>
+        <Column style={{ width: '100%' }}>
+          <FormColumn layout={layout} bottomPadding={footer == null ? bottomInset + spacing.md : inlineFooter ? 0 : spacing.md}>
+            {children}
+          </FormColumn>
+          {inlineFooter ? footerBlock : null}
+        </Column>
       </ScrollView>
-      <FormFooter bottomPadding={bottomInset + spacing.md}>{footer}</FormFooter>
+      {pinnedFooter ? footerBlock : null}
     </Column>
   );
 }

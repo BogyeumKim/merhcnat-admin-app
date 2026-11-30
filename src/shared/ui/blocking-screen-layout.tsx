@@ -3,11 +3,11 @@ import type { ComponentProps, ReactNode } from 'react';
 
 import { spacing, useWindowLayout } from '@/shared/theme';
 
-import { useHeroTopSpacing } from './brand-hero';
+import { useHeroAsideInset } from './brand-hero';
 import { BrandLogoHost } from './brand-logo';
 import { NativeButton } from './native-button';
 import type { NativeButtonProps } from './native-button.types';
-import { PlainFormScreen } from './plain-form-screen';
+import { NO_ASIDE_INSET, PlainFormScreen } from './plain-form-screen';
 import { StatusHeader, type StatusTone } from './status-header';
 import { SupportContactButtons } from './support-contact-buttons';
 
@@ -38,8 +38,8 @@ const LOGO_HEIGHT = 32;
 
 /**
  * 차단 화면(점검·계정 잠김·정지·필수 업데이트·보안 위험 기기·자동 로그아웃) 공용 셸 (PDF p33~42).
- *  모든 창에서 한 컬럼이다(폴더블 좌우 분할 없음, `CONTENT_MAX_WIDTH`로 가운데는 `FormColumn`이 맡음).
- *  로그인과 같은 구조: 로고 + 상태 헤더(배지·제목·설명) + 상세가 스크롤 **안**에 있고, 버튼은 아래 고정 푸터.
+ *  로그인과 같은 구조: 로고 + 상태 헤더(배지·제목·설명)가 `aside`, 상세 카드가 폼 본문, 버튼은 아래 고정 푸터.
+ *  넓은 창은 왼쪽 안내 · 오른쪽 상세·버튼 두 칸, 상세가 없거나 폰이면 한 컬럼(칸 수는 `PlainFormScreen`이 정한다).
  *  버튼은 셸이 데이터(`showSupport`, `primaryAction`)로 직접 그린다: 화면마다 버튼 색·순서가 갈라지지 않게 한다.
  *  손쉬운 사용 글꼴에서는 푸터가 스크롤 맨 끝으로 옮겨진다(`NativeFormScroll`). 뒤로가기는 화면이 정한다: 점검·업데이트·보안 위험은 `useBlockBackButton(true, 'exit')`(앱 종료), 잠김·정지는 로그인 화면(`useAccountNoticeActions`).
  */
@@ -47,18 +47,22 @@ export function BlockingScreenLayout({ icon, tone, title, description, details, 
   const { isShort, isLargeText } = useWindowLayout();
   // 로그인 히어로와 같은 규칙: 기본 글꼴의 낮은 창(가로 폰·분할 화면)에서만 뺀다. 큰 글꼴은 어차피 스크롤하므로 보인다.
   const showLogo = !isShort || isLargeText;
+  const heroInset = useHeroAsideInset(0);
   // 푸터는 있는지 여부로 고정 영역을 만들므로, 버튼이 하나도 없으면 요소 자체를 넘기지 않는다.
   const footer = primaryAction || showSupport ? <BlockingActions primaryAction={primaryAction} showSupport={showSupport} /> : undefined;
 
   return (
-    <PlainFormScreen footer={footer}>
-      {showLogo ? <BlockingLogo /> : null}
-      <StatusHeader
-        icon={icon}
-        tone={tone}
-        title={title}
-        body={description}
-      />
+    <PlainFormScreen
+      footer={footer}
+      // 로고가 없으면 상태 헤더가 스크롤 맨 위에서 시작한다(이전과 같음).
+      asideInset={showLogo ? heroInset : NO_ASIDE_INSET}
+      aside={
+        // 로고~배지 간격 lg = 이전 로고 아래 패딩(sm) + 컬럼 간격(md).
+        <Column spacing={spacing.lg} style={{ width: '100%' }}>
+          {showLogo ? <BrandLogoHost height={LOGO_HEIGHT} /> : null}
+          <StatusHeader icon={icon} tone={tone} title={title} body={description} />
+        </Column>
+      }>
       {details}
     </PlainFormScreen>
   );
@@ -71,17 +75,5 @@ function BlockingActions({ primaryAction, showSupport }: Pick<BlockingScreenLayo
       {showSupport ? <SupportContactButtons /> : null}
       {primaryAction ? <NativeButton variant="filled" {...primaryAction} /> : null}
     </>
-  );
-}
-
-/** 스크롤 안 첫 요소인 로고. 위 여백은 로그인 히어로와 같은 `useHeroTopSpacing()`. */
-function BlockingLogo() {
-  const heroTop = useHeroTopSpacing();
-
-  return (
-    // 위: `FormColumn` 위 패딩(md)을 빼서 로그인 히어로와 같은 시작 높이. 아래: 컬럼 간격(md) + sm = 이전 로고~배지 간격.
-    <Column style={{ width: '100%', paddingTop: heroTop - spacing.md, paddingBottom: spacing.sm }}>
-      <BrandLogoHost height={LOGO_HEIGHT} />
-    </Column>
   );
 }

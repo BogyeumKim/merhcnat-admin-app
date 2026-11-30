@@ -27,6 +27,8 @@ const BODY_KEY = {
   voluntary: 'auth.passwordChange.voluntaryBody',
 } as const satisfies Record<PasswordChangeCopy, string>;
 
+const HEADER_INSET = { top: spacing.lg, bottom: 0 };
+
 /**
  * 비밀번호 변경 화면(두 흐름 공용): 임시비밀번호·90일 만료로 로그인 전(`temporary`, 문구는 서버 `reason`),
  * 설정에서 스스로 변경(`voluntary`). 로그인한 채 변경을 강제하는 흐름("나중에" 포함)은 없다.
@@ -58,6 +60,9 @@ export default function PasswordChangeScreen({ variant }: { variant: PasswordCha
 
   return (
     <PlainFormScreen
+      // 넓은 창은 왼쪽 칸, 폰은 스크롤 첫 요소(위 여백 lg).
+      asideInset={HEADER_INSET}
+      aside={<StatusHeader tone="action" icon={icons.lockReset} title={t(TITLE_KEY[copy])} body={t(BODY_KEY[copy])} />}
       footer={
         <>
           <NativeButton
@@ -76,14 +81,6 @@ export default function PasswordChangeScreen({ variant }: { variant: PasswordCha
           />
         </>
       }>
-      <Column style={{ width: '100%', paddingTop: spacing.lg }}>
-        <StatusHeader
-          tone="action"
-          icon={icons.lockReset}
-          title={t(TITLE_KEY[copy])}
-          body={t(BODY_KEY[copy])}
-        />
-      </Column>
       <Controller
         control={control}
         name="currentPassword"

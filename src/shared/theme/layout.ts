@@ -25,6 +25,11 @@ export type ContentWidth = 'form' | 'dashboard';
 export const CONTENT_WIDTHS: Record<ContentWidth, number> = { form: CONTENT_MAX_WIDTH, dashboard: DASHBOARD_MAX_WIDTH };
 /** 대시보드가 넓은 창에서 쓰는 칸 수. 근거: `docs/architecture/responsive-ui.md` "대시보드 칸 수". */
 const DASHBOARD_WIDE_COLUMNS = 2;
+/**
+ * 로그인·인증·차단 화면(`PlainFormScreen` 계열)이 넓은 창에서 쓰는 칸 수: 왼쪽 안내(브랜드·상태), 오른쪽 폼·버튼 (2026-12-01 사용자 결정).
+ * 두 칸 전체 최대 폭은 대시보드와 같은 `DASHBOARD_MAX_WIDTH`(한 칸 ≈ 한 컬럼 폼 폭). 근거: `docs/architecture/responsive-ui.md` "로그인·차단 화면 두 칸".
+ */
+const FORM_WIDE_PANES = 2;
 
 /**
  * Android 폼 시트(M3 바텀 시트)의 최대 폭(dp). 창이 이보다 넓으면(펼친 폴더블, 태블릿) 시트를 이 폭으로 가운데 띄운다.
@@ -49,7 +54,8 @@ const PARTIAL_SHEET_MIN_HEIGHT = 760;
  * iPhone SE 667pt, 휴대폰 가로, 분할 화면)에서는 `footer`를 스크롤 맨 끝에 둔다(`NativeFormScroll` iOS).
  * 이유: iOS는 포커스된 입력란을 키보드 위 끝 기준으로만 보이게 스크롤하고, 스크롤 뷰와 키보드 사이에 고정된 `footer`는 계산에 넣지 않는다.
  * 낮은 창에서는 키보드 + 고정 `footer`가 남기는 스크롤 높이가 폼보다 작아, 포커스된 칸이 `footer` 뒤에 가려졌다(펼친 Duo 비밀번호 칸 절반, 실측).
- * SwiftUI 표준 해법인 `safeAreaInset(edge: .bottom)`은 `@expo/ui` 58에 없다. Android(Compose)는 스크롤 뷰포트 기준으로 포커스 칸을 보이게 하므로 고정을 유지한다.
+ * SwiftUI 표준 해법인 `safeAreaInset(edge: .bottom)`은 `@expo/ui` 58에 없다. Android는 전체 화면 폼(`PlainFormScreen`)만 같은 규칙을 쓰고
+ * (펼친 Galaxy Fold 616dp에서 포커스된 칸이 고정 버튼 뒤에 절반 가려짐, 2026-12-01 실측) 폼 시트는 고정을 유지한다.
  */
 export const PINNED_FOOTER_MIN_HEIGHT = PARTIAL_SHEET_MIN_HEIGHT;
 /** 이 이상의 시스템 글꼴 배율에서는 부분 높이 시트에 내용이 들어가지 않는다. */
@@ -90,6 +96,12 @@ export function useWindowLayout() {
    */
   const dashboardColumns = isWide && !isLargeText ? DASHBOARD_WIDE_COLUMNS : 1;
   /**
+   * 로그인·인증·차단 화면의 칸 수(`PlainFormScreen`): 대시보드와 같은 넓은 창 규칙에 낮은 창(`isShort`)을 더해 2칸 또는 1칸.
+   * 넓어도 높이가 520 미만(휴대폰 가로, 분할 화면)이면 1칸: 두 칸이면 왼쪽 안내와 오른쪽 폼이 각각 따로 스크롤될 만큼 낮다.
+   * 손쉬운 사용 글꼴은 대시보드처럼 1칸(반쪽 폭에 큰 글자가 들어가지 않는다).
+   */
+  const formPanes = isWide && !isLargeText && !isShort ? FORM_WIDE_PANES : 1;
+  /**
    * 전체 높이 시트의 위쪽 여백(dp). 0인 경우: 매우 낮은 창(`isShort`: 휴대폰 가로, 분할 화면. iOS도 compact height에서는 시트를
    * 전체 화면으로 띄운다)과 손쉬운 사용 글꼴(`isLargeText`). 둘 다 여백보다 내용이 보이는 높이가 우선이다.
    */
@@ -118,6 +130,7 @@ export function useWindowLayout() {
     isShort,
     isLargeText,
     dashboardColumns,
+    formPanes,
     prefersFullSheet,
     sheetTopGap,
     fullSheetDetent,
