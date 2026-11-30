@@ -11,7 +11,7 @@ import { useRunOnce } from '@/shared/lib/use-run-once';
 import { icons } from '@/shared/ui/icons';
 import { showErrorToast } from '@/shared/ui/toast';
 
-import type { Shortcut } from '../components/shortcuts-card';
+import type { QuickAction } from '../components/quick-actions-card';
 import type { TodoItem } from '../components/todo-card';
 import { formatAmount } from '../model/format';
 import { homeScopeOf } from '../model/home-scope';
@@ -70,19 +70,17 @@ export function useHomeScreen() {
     },
   ].filter((item) => item.count > 0);
 
-  // 바로가기: 모든 계정에 같은 네 개(쓸 수 없는 메뉴는 웹이 배지·이유 시트로 알린다).
-  const shortcuts: Shortcut[] = [
-    { key: 'payment-request', icon: icons.paymentRequest, label: t('home.shortcutPaymentRequest'), onPress: () => openWebTab(WEB_PATHS.paymentRequests) },
-    { key: 'transactions', icon: icons.transactionHistory, label: t('home.shortcutTransactions'), onPress: () => openWebTab(WEB_PATHS.transactions) },
-    { key: 'settlements', icon: icons.settlementHistory, label: t('home.shortcutSettlements'), onPress: () => openWebTab(WEB_PATHS.settlementHistory) },
-    { key: 'cash-receipts', icon: icons.cashReceipt, label: t('home.shortcutCashReceipts'), onPress: () => openWebTab(WEB_PATHS.cashReceipts) },
+  // 자주 쓰는 기능: 모든 계정에 같은 두 개(쓸 수 없는 메뉴는 웹이 배지·이유 시트로 알린다). 거래내역·정산내역은 하단 탭과 겹쳐 두지 않는다.
+  const quickActions: QuickAction[] = [
+    { key: 'payment-request', icon: icons.paymentRequest, label: t('home.quickPaymentRequest'), onPress: () => openWebTab(WEB_PATHS.paymentRequests) },
+    { key: 'cash-receipts', icon: icons.cashReceipt, label: t('home.quickCashReceipts'), onPress: () => openWebTab(WEB_PATHS.cashReceipts) },
   ];
 
   return {
     summary,
     header,
     todos,
-    shortcuts,
+    quickActions,
     /** 보여줄 캐시도 없이 실패했다(첫 로딩 실패). 로딩 중과 구분해 "다시 시도"를 보여준다. */
     failed: isError && summary === undefined,
     refreshing: isRefetching,

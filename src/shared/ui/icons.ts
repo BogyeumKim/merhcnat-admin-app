@@ -15,7 +15,6 @@ export const icons = {
   /** 화면 뒤로 가기(커스텀 헤더). iOS HIG의 chevron, Android M3의 화살표. */
   back: Icon.select({ ios: 'chevron.left', android: import('@expo/material-symbols/arrow_back.xml') }),
   chevronRight: Icon.select({ ios: 'chevron.right', android: import('@expo/material-symbols/chevron_right.xml') }),
-  chevronLeft: Icon.select({ ios: 'chevron.left', android: import('@expo/material-symbols/chevron_left.xml') }),
   chevronUp: Icon.select({ ios: 'chevron.up', android: import('@expo/material-symbols/keyboard_arrow_up.xml') }),
   chevronDown: Icon.select({ ios: 'chevron.down', android: import('@expo/material-symbols/keyboard_arrow_down.xml') }),
   arrowRight: Icon.select({ ios: 'arrow.right', android: import('@expo/material-symbols/arrow_forward.xml') }),
@@ -58,10 +57,8 @@ export const icons = {
   /** 처리 중인 취소 요청("확인할 일" 행). 되돌리기 화살표 = 결제 취소. */
   cancelRequest: Icon.select({ ios: 'arrow.uturn.backward', android: import('@expo/material-symbols/undo.xml') }),
 
-  // 홈 바로가기(웹 거래·정산 탭 화면)
+  // 홈 자주 쓰는 기능(웹 거래 탭 화면)
   paymentRequest: Icon.select({ ios: 'paperplane', android: import('@expo/material-symbols/send.xml') }),
-  transactionHistory: Icon.select({ ios: 'list.bullet.rectangle', android: import('@expo/material-symbols/receipt_long.xml') }),
-  settlementHistory: Icon.select({ ios: 'wonsign.circle', android: import('@expo/material-symbols/account_balance_wallet.xml') }),
   cashReceipt: Icon.select({ ios: 'doc.text', android: import('@expo/material-symbols/description.xml') }),
 
   // 세션·기기
@@ -72,8 +69,6 @@ export const icons = {
   // 고객센터 연락
   /** 전화 상담. iOS HIG 외곽선 수화기, Android M3 `call`. */
   phone: Icon.select({ ios: 'phone', android: import('@expo/material-symbols/call.xml') }),
-  /** 확인·안내 표시(점검 영향 범위 박스). */
-  check: Icon.select({ ios: 'checkmark', android: import('@expo/material-symbols/check.xml') }),
   /**
    * 카카오톡 말풍선(노란 원 배지 안의 글리프, `SupportContactButtons`). Android는 Kakao 마크(`channel-kakao.svg`)의
    * 말풍선 경로를 옮긴 벡터, iOS는 같은 모양의 SF Symbol.
@@ -86,5 +81,3 @@ export const icons = {
   /** OTP 앱. Android는 기존 화면과 같게 sms 글리프를 쓴다. */
   totp: Icon.select({ ios: 'lock.shield', android: import('@expo/material-symbols/sms.xml') }),
 } as const;
-
-export type AppIcon = keyof typeof icons;

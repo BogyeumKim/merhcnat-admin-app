@@ -10,15 +10,14 @@ import { pressableA11y } from '@/shared/ui/pressable-a11y';
 import { CardTitle, HomeCard } from './home-card';
 
 const FULL_WIDTH = { width: '100%' } as const;
-const CELL_GAP = spacing.sm;
 const ICON_SIZE = 24;
 /**
- * 아이콘 고정 정사각형 프레임. SF Symbol은 글리프마다 고유 높이가 달라(`paperplane`·`wonsign.circle`이 약 4pt 큼) 프레임이 없으면
+ * 아이콘 고정 정사각형 프레임. SF Symbol은 글리프마다 고유 높이가 달라(`paperplane`이 약 4pt 큼) 프레임이 없으면
  * 한 줄의 두 칸 높이가 달랐다(Duo 실측). Material Symbols는 모두 24라 Android는 그대로다(`PasswordToggle`과 같은 방식).
  */
 const ICON_FRAME = { width: ICON_SIZE, height: ICON_SIZE } as const;
 
-export type Shortcut = {
+export type QuickAction = {
   key: string;
   icon: ComponentProps<typeof Icon>['name'];
   label: string;
@@ -26,42 +25,36 @@ export type Shortcut = {
 };
 
 /**
- * "바로가기" 카드: 자주 여는 웹 화면 네 개(결제 요청·거래내역·정산내역·현금영수증). 모든 계정에 같은 네 개를 보이고,
- * 쓸 수 없는 메뉴는 도착한 웹 화면이 배지·이유 시트로 알린다(웹 메뉴와 같은 규칙).
- * 2×2 칸: 두 줄에 두 칸씩, 칸은 `FILL_ROW`로 카드 폭을 반씩 나눈다(접힌 Fold 344dp에서 칸 약 130dp라 이름이 한 줄에 들어간다).
- * 칸 안은 아이콘 위·이름 아래. 손쉬운 사용 글꼴(`isLargeText`)에서는 나란한 칸을 위아래로 쌓는다(`SupportContactButtons`와 같은 규칙).
+ * "자주 쓰는 기능" 카드: 하단 탭으로 바로 가지 않는 웹 화면 두 개(결제 요청·현금영수증)를 한 줄 두 칸으로 둔다.
+ * 거래내역·정산내역은 하단 탭과 같은 곳이라 두지 않는다. 모든 계정에 같은 칸을 보이고, 쓸 수 없는 메뉴는 도착한 웹 화면이 배지·이유 시트로 알린다.
+ * 칸은 `FILL_ROW`로 카드 폭을 반씩 나누고, 손쉬운 사용 글꼴(`isLargeText`)에서는 위아래로 쌓는다(`SupportContactButtons`와 같은 규칙).
  */
-export function ShortcutsCard({ items }: { items: readonly Shortcut[] }) {
+export function QuickActionsCard({ items }: { items: readonly QuickAction[] }) {
   const { t } = useTranslation();
   const { isLargeText } = useWindowLayout();
-  const Pair = isLargeText ? Column : Row;
-  const rows = [items.slice(0, 2), items.slice(2, 4)];
+  const Line = isLargeText ? Column : Row;
 
   return (
     <HomeCard gap={spacing.md}>
-      <CardTitle title={t('home.shortcutsTitle')} />
-      <Column spacing={CELL_GAP} style={FULL_WIDTH}>
-        {rows.map((pair) => (
-          <Pair key={pair.map((item) => item.key).join()} spacing={CELL_GAP} style={FULL_WIDTH}>
-            {pair.map((item) => (
-              <Column key={item.key} modifiers={isLargeText ? undefined : FILL_ROW} style={isLargeText ? FULL_WIDTH : undefined}>
-                <ShortcutCell item={item} />
-              </Column>
-            ))}
-          </Pair>
+      <CardTitle title={t('home.quickActionsTitle')} />
+      <Line spacing={spacing.sm} style={FULL_WIDTH}>
+        {items.map((item) => (
+          <Column key={item.key} modifiers={isLargeText ? undefined : FILL_ROW} style={isLargeText ? FULL_WIDTH : undefined}>
+            <QuickActionCell item={item} />
+          </Column>
         ))}
-      </Column>
+      </Line>
     </HomeCard>
   );
 }
 
 /** 칸 하나: 옅은 바탕의 둥근 칸 전체가 버튼이다(아이콘 + 이름, 가운데 정렬). 칸 폭은 바깥 래퍼가 정한다. */
-function ShortcutCell({ item }: { item: Shortcut }) {
+function QuickActionCell({ item }: { item: QuickAction }) {
   const colors = useNativeColors();
 
   return (
     <Column
-      testID={`home-shortcut-${item.key}`}
+      testID={`home-quick-${item.key}`}
       alignment="center"
       spacing={spacing.xs}
       onPress={item.onPress}

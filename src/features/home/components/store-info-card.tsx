@@ -10,7 +10,7 @@ import { NativeText } from '@/shared/ui/native-text';
 import { CardTitle, HomeCard } from './home-card';
 import type { HomeSummary } from '../model/schemas';
 
-/** "내 가맹점": 제목 줄 + "자세히 >"(웹 가맹점 정보), 라벨/값 행(상태·사업자번호·정산 주기·정산 계좌·결제 서비스). 행 구분은 최근 거래와 같은 선. */
+/** "내 가맹점": 제목 줄 + "자세히 >"(웹 가맹점 정보), 라벨/값 행(상태·사업자번호·정산 주기·정산 계좌·결제 서비스). 행 구분은 다른 목록 카드와 같은 `Divider`. */
 export function StoreInfoCard({ store, onMore }: { store: NonNullable<HomeSummary['store']>; onMore: () => void }) {
   const { t } = useTranslation();
   const colors = useNativeColors();

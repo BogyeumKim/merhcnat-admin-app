@@ -12,14 +12,12 @@ export type WebPath = `/${string}`;
  */
 export const WEB_PATHS = {
   todaySales: '/transactions/history?period=today',
-  transactions: '/transactions/history',
   todayFailed: '/transactions/failed?period=today',
   /** 처리 중인 취소 요청만(`status`: requested | processing | completed | rejected). */
   cancelRequests: '/transactions/cancel-requests?status=processing',
   cashReceipts: '/transactions/cash-receipts',
   /** 웹에는 결제 요청을 한데 모은 경로가 없다(문자·카카오톡이 따로). 결제 요청 묶음이 있는 거래 탭 첫 화면을 연다. */
   paymentRequests: '/transactions',
-  settlementHistory: '/settlement/history',
   merchantInfo: '/menu/merchant-info',
   notices: '/menu/notices',
   notice: (id: string) => `/menu/notices/${encodeURIComponent(id)}`,

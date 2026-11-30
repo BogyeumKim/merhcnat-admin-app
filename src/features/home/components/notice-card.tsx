@@ -35,7 +35,7 @@ function TagRow({ tag, text, testID, onPress }: { tag: string; text: string; tes
   );
 }
 
-/** 최신 공지(누르면 웹 전체메뉴의 그 공지)와 이번 달 카드 무이자 혜택을 한 장의 카드에 행 하나씩. 행 사이는 최근 거래와 같은 선. */
+/** 최신 공지(누르면 웹 전체메뉴의 그 공지)와 이번 달 카드 무이자 혜택을 한 장의 카드에 행 하나씩. 행 사이는 다른 목록 카드와 같은 `Divider`. */
 export function NoticeCard({ latestNotice }: { latestNotice?: { id: string; title: string } | null }) {
   const { t } = useTranslation();
   const colors = useNativeColors();

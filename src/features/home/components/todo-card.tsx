@@ -3,17 +3,14 @@ import type { ComponentProps } from 'react';
 import { Fragment } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { radius, spacing, useNativeColors } from '@/shared/theme';
+import { spacing, useNativeColors } from '@/shared/theme';
 import { Divider } from '@/shared/ui/divider';
 import { FILL_ROW } from '@/shared/ui/fill-row';
 import { icons } from '@/shared/ui/icons';
 import { NativeText } from '@/shared/ui/native-text';
 import { pressableA11y } from '@/shared/ui/pressable-a11y';
 
-import { CardTitle, HomeCard } from './home-card';
-
-/** 배지 36 = 글리프 20 + 위아래 8. 고정 크기 Column 안의 Icon은 Android에서 가운데 오지 않아 패딩으로 만든다. */
-const BADGE_ICON = 20;
+import { CardTitle, HomeCard, IconBadge } from './home-card';
 
 export type TodoItem = {
   key: string;
@@ -50,14 +47,7 @@ export function TodoCard({ items }: { items: readonly TodoItem[] }) {
               onPress={item.onPress}
               modifiers={pressableA11y(`${item.label}, ${count}`)}
               style={{ width: '100%', paddingVertical: spacing.sm + spacing.xs }}>
-              <Column
-                style={{
-                  padding: spacing.sm,
-                  borderRadius: radius.md,
-                  backgroundColor: item.tone === 'danger' ? colors.dangerSurface : colors.tonal,
-                }}>
-                <Icon name={item.icon} size={BADGE_ICON} color={item.tone === 'danger' ? colors.danger : colors.actionText} />
-              </Column>
+              <IconBadge icon={item.icon} tone={item.tone} />
               <Column modifiers={FILL_ROW}>
                 <NativeText variant="body">{item.label}</NativeText>
               </Column>

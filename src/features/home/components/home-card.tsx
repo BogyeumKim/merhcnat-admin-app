@@ -1,5 +1,5 @@
 import { Column, Icon, Row } from '@expo/ui';
-import type { PropsWithChildren } from 'react';
+import type { ComponentProps, PropsWithChildren } from 'react';
 
 import { radius, spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
 import { FILL_ROW } from '@/shared/ui/fill-row';
@@ -103,5 +103,23 @@ export function CardTitle({
         </Row>
       ) : null}
     </Line>
+  );
+}
+
+/** 배지 36 = 글리프 20 + 사방 8. 고정 크기 Column 안의 Icon은 Android에서 가운데 오지 않아 패딩으로 만든다(`.claude/rules/expo-ui.md`). */
+const BADGE_ICON = 20;
+
+/**
+ * 행 앞의 둥근 아이콘 배지(확인할 일 행, 선지급 배너). 같은 크기라 여러 카드의 배지가 한 세로줄에 맞는다.
+ * `danger`: 바로 봐야 하는 일(옅은 오류색 바탕 + 오류색 글리프). `neutral`: `tonal` 바탕 + 행동색 글리프.
+ */
+export function IconBadge({ icon, tone = 'neutral' }: { icon: ComponentProps<typeof Icon>['name']; tone?: 'danger' | 'neutral' }) {
+  const colors = useNativeColors();
+  const danger = tone === 'danger';
+
+  return (
+    <Column style={{ padding: spacing.sm, borderRadius: radius.md, backgroundColor: danger ? colors.dangerSurface : colors.tonal }}>
+      <Icon name={icon} size={BADGE_ICON} color={danger ? colors.danger : colors.actionText} />
+    </Column>
   );
 }
