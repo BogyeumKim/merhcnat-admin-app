@@ -46,3 +46,27 @@ export function blurFocusedField(): Promise<void> {
     if (process.env.EXPO_OS === 'android') Keyboard.dismiss();
   });
 }
+
+/** 키보드가 완전히 내려가기(`keyboardDidHide`)를 기다리는 최대 시간. iOS 내림 애니메이션은 약 250ms. */
+const KEYBOARD_HIDE_TIMEOUT_MS = 600;
+
+/**
+ * 화면을 떠나는 제출(로그인, 비밀번호 변경) 전에 부른다: 포커스된 입력란을 블러하고(`blurFocusedField`)
+ * OS 키보드가 실제로 내려갈 때까지 기다린다. 입력란의 `onBlur`는 SwiftUI 포커스 상태일 뿐이라, 완료 키(Return)로 제출하면
+ * 키보드가 아직 내려가는 중에 화면이 바뀌고 다음 화면·시트 위에 닫히지 않는 키보드가 남았다(접힌 iPhone Duo 실측).
+ * 키보드 표시 여부는 OS 키보드 알림을 따르는 RN `Keyboard`로 판단한다(입력란 레지스트리와 무관).
+ */
+export async function dismissKeyboard(): Promise<void> {
+  await blurFocusedField();
+  if (!Keyboard.isVisible()) return;
+  Keyboard.dismiss();
+  await new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      subscription.remove();
+      resolve();
+    };
+    const subscription = Keyboard.addListener('keyboardDidHide', done);
+    const timer = setTimeout(done, KEYBOARD_HIDE_TIMEOUT_MS);
+  });
+}

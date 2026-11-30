@@ -2,7 +2,8 @@ import type { TextInputRef } from '@expo/ui';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Keyboard } from 'react-native';
+
+import { dismissKeyboard } from '@/shared/lib/focused-field';
 
 import { loginSchema, type LoginValues } from '../model/forms';
 
@@ -56,10 +57,13 @@ export function useLoginForm({ pending, passwordResetKey, onSubmit, onEdit }: Op
     return () => cancelAnimationFrame(frame);
   }, [passwordResetKey, resetField]);
 
-  // 제출하면 키보드를 내린다(요청 중에는 입력란이 잠긴다). 앞뒤 공백 제거는 스키마(`trim`)가 한다: `values.userId`는 다듬어진 값이다.
-  const submit = handleSubmit((values) => {
+  // 제출 전에 입력란 블러와 키보드 내림이 끝나기를 기다린다(`dismissKeyboard`). `Keyboard.dismiss()`만 부르고 바로 보내면
+  // 블러가 반영되기 전에 입력란이 잠기고(`editable={false}`) 로그인 성공으로 화면이 바뀌어, 닫히지 않는 키보드가
+  // 홈·공지 위에 남았다(iPhone Duo, 키보드 완료 키로 제출, 실측). 대기 중 연타는 `useSignIn`의 `runOnce`가 막는다.
+  // 앞뒤 공백 제거는 스키마(`trim`)가 한다: `values.userId`는 다듬어진 값이다.
+  const submit = handleSubmit(async (values) => {
     if (pending) return;
-    Keyboard.dismiss();
+    await dismissKeyboard();
     onSubmit(values);
   });
 

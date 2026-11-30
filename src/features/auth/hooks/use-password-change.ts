@@ -6,6 +6,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import type { ApiError, ErrorCode } from '@/shared/api/errors';
 import { useValidationMessage } from '@/shared/forms/validation';
 import { useTranslation } from '@/shared/i18n';
+import { dismissKeyboard } from '@/shared/lib/focused-field';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
 import { useRunOnce } from '@/shared/lib/use-run-once';
 import { showErrorToast, showSuccessToast } from '@/shared/ui/toast';
@@ -157,9 +158,11 @@ export function usePasswordChange(variant: PasswordChangeVariant) {
   // 버튼: 앱이 판단할 수 있는 규칙을 모두 만족하고 확인 칸까지 같을 때만 활성. 서버 판정 오류(`serverError`)는 막지 않는다.
   const canSubmit = formState.isValid && passwordLooksValid(newPassword) && rulesSatisfied(rules) && same && !change.isPending;
 
-  const submit = handleSubmit(({ currentPassword, newPassword: next }) => {
+  const submit = handleSubmit(async ({ currentPassword, newPassword: next }) => {
     // 키보드 "완료"로도 들어오므로 버튼과 같은 조건을 다시 확인한다(규칙·일치 검사는 스키마 밖에 있다).
     if (!canSubmit) return;
+    // 성공하면 화면이 사라지므로 포커스된 입력란의 블러가 끝난 뒤 보낸다(로그인 폼과 같은 이유: 키보드가 다음 화면 위에 남는다).
+    await dismissKeyboard();
     // 성공하면 이 화면을 떠나므로(로그인 완료로 홈, 설정으로 돌아감) 잠금을 풀지 않는다: 화면이 사라지는 동안
     // `reset()`으로 다시 활성화된 버튼을 눌러도 두 번째 변경(이미 쓴 임시 토큰·바뀐 현재 비밀번호)을 보내지 않는다. 실패만 푼다.
     runOnce((done) =>
