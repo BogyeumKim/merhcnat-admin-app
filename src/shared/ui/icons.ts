@@ -50,6 +50,8 @@ export const icons = {
     ios: 'creditcard.trianglebadge.exclamationmark',
     android: import('@expo/material-symbols/credit_card_off.xml'),
   }),
+  /** 선지급(정산금 미리 받기) 배너 배지. 지폐 = 돈을 받는다는 뜻. */
+  advancePayout: Icon.select({ ios: 'banknote', android: import('@expo/material-symbols/payments.xml') }),
 
   // 세션·기기
   deviceTransfer: Icon.select({ ios: 'iphone.and.arrow.forward', android: import('@expo/material-symbols/upload.xml') }),
