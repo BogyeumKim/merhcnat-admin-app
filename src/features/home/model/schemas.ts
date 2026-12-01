@@ -3,8 +3,6 @@ import { z } from 'zod';
 /** `GET /api/home/summary` `data` (docs/backend-contract/home-summary.md). 금액은 원 단위 정수. */
 export const homeSummarySchema = z.object({
   storeName: z.string(),
-  /** 선택. 가맹점 계정(단일)의 가맹점 아이디: 홈 상단 상호 아래 작은 글씨. */
-  merchantId: z.string().nullish(),
   /** 선택. 여러 가맹점 계정이 보는 가맹점 수: 홈 상단 "전체 가맹점" 옆. */
   merchantCount: z.number().int().nullish(),
   todaySales: z.number().int(),

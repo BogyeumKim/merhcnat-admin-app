@@ -15,6 +15,7 @@ import type { QuickAction } from '../components/quick-actions-card';
 import type { TodoItem } from '../components/todo-card';
 import { formatAmount } from '../model/format';
 import { homeScopeOf } from '../model/home-scope';
+import { awaitsFirstSale } from '../model/sales-math';
 import { useHomeSummaryData } from '../queries/use-home-summary-data';
 
 /**
@@ -41,14 +42,15 @@ export function useHomeScreen() {
         .finally(done);
     });
 
-  // 상단 이름표: 단일 가맹점은 상호 + 아이디, 여러 가맹점은 "전체 가맹점" + 수(서버가 보낸 경우). 누를 수 없는 글자다.
+  // 상단 이름표: 단일 가맹점은 상호만, 여러 가맹점은 "전체 가맹점" + 수(서버가 보낸 경우, 범위 안내). 누를 수 없는 글자다.
+  // 내부 가맹점 아이디는 사장님에게 의미가 없어 보이지 않는다(2026-12-01).
   const header =
     scope === 'all'
       ? {
           title: t('home.scopeAll'),
           subtitle: summary?.merchantCount != null ? t('home.merchantCount', { count: formatAmount(summary.merchantCount) }) : undefined,
         }
-      : { title: summary?.storeName, subtitle: summary?.merchantId ?? undefined };
+      : { title: summary?.storeName, subtitle: undefined };
 
   // "확인할 일": 0이 아닌 항목만. 모두 0이거나 서버가 보내지 않으면 빈 목록(카드 숨김).
   const todos: TodoItem[] = [
@@ -70,9 +72,14 @@ export function useHomeScreen() {
     },
   ].filter((item) => item.count > 0);
 
+  const firstSale = summary !== undefined && awaitsFirstSale(summary);
+
+  // 결제 요청은 자주 쓰는 기능 칸과 첫 결제 안내 카드가 같은 동작을 쓴다.
+  const openPaymentRequests = () => openWebTab(WEB_PATHS.paymentRequests);
+
   // 자주 쓰는 기능: 모든 계정에 같은 두 개(쓸 수 없는 메뉴는 웹이 배지·이유 시트로 알린다). 거래내역·정산내역은 하단 탭과 겹쳐 두지 않는다.
   const quickActions: QuickAction[] = [
-    { key: 'payment-request', icon: icons.paymentRequest, label: t('home.quickPaymentRequest'), onPress: () => openWebTab(WEB_PATHS.paymentRequests) },
+    { key: 'payment-request', icon: icons.paymentRequest, label: t('home.quickPaymentRequest'), onPress: openPaymentRequests },
     { key: 'cash-receipts', icon: icons.cashReceipt, label: t('home.quickCashReceipts'), onPress: () => openWebTab(WEB_PATHS.cashReceipts) },
   ];
 
@@ -81,6 +88,11 @@ export function useHomeScreen() {
     header,
     todos,
     quickActions,
+    /** 아직 받은 결제가 없다: 빈 7일 막대 대신 첫 결제 안내 카드를 보인다. */
+    firstSale,
+    /** 최근 7일 막대에 쓸 날들. 첫 결제 전에는 모두 0이라 그리지 않는다. */
+    weekDays: firstSale ? undefined : summary?.weeklySales,
+    openPaymentRequests,
     /** 보여줄 캐시도 없이 실패했다(첫 로딩 실패). 로딩 중과 구분해 "다시 시도"를 보여준다. */
     failed: isError && summary === undefined,
     refreshing: isRefetching,

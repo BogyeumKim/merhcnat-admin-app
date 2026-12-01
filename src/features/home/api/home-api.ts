@@ -11,7 +11,6 @@ function mockSummary(): HomeSummary {
   const day = (offset: number) => todayIsoDate(new Date(Date.now() - offset * 24 * 60 * 60 * 1000));
   return {
     storeName: '테스트 가맹점',
-    merchantId: 'merchant-0001',
     merchantCount: 1284,
     todaySales: 1254000,
     approvalCount: 38,
