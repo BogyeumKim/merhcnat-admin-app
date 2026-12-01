@@ -1,20 +1,19 @@
-import { Column, Icon, Row } from '@expo/ui';
-import type { ComponentProps } from 'react';
 import { Fragment } from 'react';
+import { View } from 'react-native';
 
 import { useTranslation } from '@/shared/i18n';
 import { spacing, useNativeColors } from '@/shared/theme';
-import { Divider } from '@/shared/ui/divider';
-import { FILL_ROW } from '@/shared/ui/fill-row';
+import { AppIcon } from '@/shared/ui/app-icon';
+import { AppPressable } from '@/shared/ui/app-pressable';
+import { AppText } from '@/shared/ui/app-text';
+import type { DecorativeIconProps } from '@/shared/ui/decorative-icon.types';
 import { icons } from '@/shared/ui/icons';
-import { NativeText } from '@/shared/ui/native-text';
-import { pressableA11y } from '@/shared/ui/pressable-a11y';
 
-import { CardTitle, HomeCard, IconBadge } from './home-card';
+import { CardTitle, HomeCard, IconBadge, ROW_PADDING, RowDivider } from './home-card';
 
 export type TodoItem = {
   key: string;
-  icon: ComponentProps<typeof Icon>['name'];
+  icon: DecorativeIconProps['name'];
   /** `danger`: 실패처럼 바로 봐야 하는 일(옅은 오류색 배지). `neutral`: 진행 중인 일. */
   tone: 'danger' | 'neutral';
   label: string;
@@ -32,30 +31,31 @@ export function TodoCard({ items }: { items: readonly TodoItem[] }) {
 
   return (
     <HomeCard shape="list" gap={0}>
-      <Column style={{ width: '100%', paddingVertical: spacing.sm + spacing.xs }}>
+      <View style={{ paddingVertical: ROW_PADDING }}>
         <CardTitle title={t('home.todoTitle')} />
-      </Column>
+      </View>
       {items.map((item) => {
         const count = t('home.todoCount', { count: item.count });
         return (
           <Fragment key={item.key}>
-            <Divider color={colors.separator} />
-            <Row
+            <RowDivider />
+            <AppPressable
               testID={`home-todo-${item.key}`}
-              alignment="center"
-              spacing={spacing.sm + spacing.xs}
+              label={`${item.label}, ${count}`}
               onPress={item.onPress}
-              modifiers={pressableA11y(`${item.label}, ${count}`)}
-              style={{ width: '100%', paddingVertical: spacing.sm + spacing.xs }}>
+              style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm + spacing.xs, paddingVertical: ROW_PADDING }}>
               <IconBadge icon={item.icon} tone={item.tone} />
-              <Column modifiers={FILL_ROW}>
-                <NativeText variant="body">{item.label}</NativeText>
-              </Column>
-              <NativeText variant="headline" tabular>
-                {count}
-              </NativeText>
-              <Icon name={icons.chevronRight} size={18} color={colors.secondaryText} />
-            </Row>
+              {/* 문구 | 건수. 한 줄에 들어가지 않으면 건수가 문구 아래 줄로 내려간다. */}
+              <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.sm + spacing.xs }}>
+                <AppText variant="body" style={{ flexGrow: 1 }}>
+                  {item.label}
+                </AppText>
+                <AppText variant="headline" tabular>
+                  {count}
+                </AppText>
+              </View>
+              <AppIcon name={icons.chevronRight} size={18} color={colors.secondaryText} />
+            </AppPressable>
           </Fragment>
         );
       })}

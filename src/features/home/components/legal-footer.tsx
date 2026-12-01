@@ -1,9 +1,9 @@
-import { Column } from '@expo/ui';
 import * as Application from 'expo-application';
+import { View } from 'react-native';
 
 import { useTranslation } from '@/shared/i18n';
 import { spacing } from '@/shared/theme';
-import { NativeText } from '@/shared/ui/native-text';
+import { AppText } from '@/shared/ui/app-text';
 
 import { CARD_INSET } from './home-card';
 
@@ -12,13 +12,13 @@ export function LegalFooter() {
   const { t } = useTranslation();
 
   return (
-    <Column spacing={spacing.xs} style={{ width: '100%', paddingHorizontal: CARD_INSET, paddingBottom: spacing.md }}>
-      <NativeText variant="caption" tone="secondary">
+    <View style={{ gap: spacing.xs, paddingHorizontal: CARD_INSET, paddingBottom: spacing.md }}>
+      <AppText variant="caption" tone="secondary">
         {`${t('home.legalTerms')}  ·  ${t('home.legalPrivacy')}  ·  ${t('home.legalEft')}`}
-      </NativeText>
-      <NativeText variant="caption" tone="secondary">
+      </AppText>
+      <AppText variant="caption" tone="secondary">
         {t('home.version', { version: Application.nativeApplicationVersion ?? '' })}
-      </NativeText>
-    </Column>
+      </AppText>
+    </View>
   );
 }

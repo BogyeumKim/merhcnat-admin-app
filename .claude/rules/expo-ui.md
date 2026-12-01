@@ -5,7 +5,7 @@ paths:
 
 # @expo/ui 사용 규칙
 
-- UI는 `@expo/ui`를 기본으로 한다. 순서: universal(`@expo/ui`) → 플랫폼별(`@expo/ui/swift-ui`, `@expo/ui/jetpack-compose`) → RN 내장(컴포넌트가 없을 때만).
+- UI는 `@expo/ui`를 기본으로 한다(폼·시트·설정·입력). 예외: 직접 디자인한 대시보드형 화면(홈)은 RN `View`/`Text`/`ScrollView`/`Pressable`로 그린다(아래 "RN 화면", 2026-12-02 사용자 결정). 순서: universal(`@expo/ui`) → 플랫폼별(`@expo/ui/swift-ui`, `@expo/ui/jetpack-compose`) → RN 내장(컴포넌트가 없을 때만).
 - 바텀시트, 피커, 슬라이더, 스위치, 메뉴, 폼 섹션에 Reanimated 직접 구현·`@gorhom/bottom-sheet`·RN `Picker`/`Switch`를 쓰지 않는다.
 - 모든 `@expo/ui` 트리는 `Host`로 감싼다. `Host`는 `@expo/ui` 루트에서만 import.
 - `@expo/ui/swift-ui`는 iOS 전용, `@expo/ui/jetpack-compose`는 Android 전용. 다른 플랫폼에서 import하면 런타임 크래시. `.ios.tsx`/`.android.tsx`로 분리하고 feature의 `components/`(공용이면 `shared/ui/`)에 둔다 (`src/app/` 안에서는 플랫폼 확장자 불가). 같은 이름의 기본 파일도 함께 둔다.
@@ -46,7 +46,13 @@ paths:
 - 폼 오류 UI: 필드 아래 오류는 `LabeledField error`, 폼 전체의 지속 오류는 `FormAlert`. 규칙은 `.claude/rules/feedback-ux.md`.
 - **iOS 폭 `'100%'` 함정 (58.0.23, 시뮬레이터로 확인)**: universal `ScrollView`(iOS)는 자식을 일반 SwiftUI `VStack`으로 감싸 그 아래 모든 `width: '100%'`가 무시되고 입력창/버튼이 내용 폭으로 줄어든다. 그래서 `native-form-scroll.ios.tsx`는 `@expo/ui/swift-ui`의 `ScrollView`를 직접 쓴다. SwiftUI `Button` 라벨 안의 `Column`도 퍼센트가 풀리지 않으므로 `native-button.ios.tsx`는 `frame({ maxWidth: Infinity })`로 채운다. 새 폼 화면은 반드시 `NativeFormScroll`을 쓰고, 화면에서 universal `ScrollView`를 직접 쓰지 않는다. `@expo/ui/swift-ui`의 `Background`/`ZStack`/`VStack` 등 universal이 아닌 SwiftUI 컨테이너도 퍼센트 부모를 끊는다(58.0.29 `UniversalPercentageParentBoundary`): 그 바로 아래 universal `Column`의 `'100%'` 자식은 폭 제안을 못 받아 내용 폭으로 줄어든다. `FormColumn`을 이런 컨테이너로 감싸지 않는다(퍼센트를 넘기는 것은 `Host`, universal `Row`/`Column`, SwiftUI `ScrollView`, `Group`뿐).
 - `TabScreen`은 네이티브 Stack 헤더가 보이면(`HeaderShownContext`) 위쪽 safe area를 더하지 않는다.
-- **스크롤/텍스트도 `@expo/ui`**: 화면 본문은 RN `ScrollView`/`Text`를 쓰지 않는다. `NativeHost` + `NativeFormScroll` + `NativeText`/`NativeButton`을 쓴다 (`TabScreen`, `ErrorScreen`, `BrandedFormScreen`이 이 패턴). 창 크기 분기용 RN `View` 래퍼만 예외.
+- **폼·시트·설정 화면의 스크롤/텍스트는 `@expo/ui`**: `NativeHost` + `NativeFormScroll` + `NativeText`/`NativeButton`을 쓴다 (`TabScreen`, `ErrorScreen`, `BrandedFormScreen`이 이 패턴). 창 크기 분기용 RN `View` 래퍼는 예외.
+- **RN 화면(직접 디자인한 카드 화면, 지금은 홈, 2026-12-02)**: RN `ScrollView`/`View`/`Pressable`과 `AppText`(`shared/ui/app-text`, `NativeText`와 같은 variant 토큰)로 그린다. UI 라이브러리를 쓰지 않는다.
+  - `ScrollView`가 화면의 첫 요소이고 `contentInsetAdjustmentBehavior="automatic"`: `NativeTabs`가 이 스크롤 뷰로 탭 다시 누르기(맨 위로)·iOS 자동 인셋·탭 바 최소화를 붙인다. 상단 이름표도 스크롤 내용 안에 둔다.
+  - 나란한 행은 `flexDirection: 'row', flexWrap: 'wrap'`(공간이 모자라면 뒤 요소가 아래 줄로), 같은 줄 높이는 기본 `alignItems: 'stretch'`. `isLargeText`·`fontScale` 분기와 폭 추정을 두지 않는다.
+  - 문구 옵션은 기본값만(`allowFontScaling` 기본 true). `lineBreakStrategyIOS`·`textBreakStrategy`·`dynamicTypeRamp`·`maxFontSizeMultiplier`를 주지 않는다. Android RN `Text`는 한글을 음절 중간에서 끊을 수 있다(2026-12-02 사용자 수용, 토스와 같음).
+  - 누름은 `AppPressable`(`shared/ui/app-pressable`: 버튼 역할·접근성 이름, Android `android_ripple`, iOS 투명도). 아이콘은 `AppIcon`(`shared/ui/app-icon`: 아이콘 맵 `icons.*`를 아이콘 크기의 고정 `Host` 하나에 그림, `matchContents` 없음, 터치·스크린 리더에서 제외).
+  - RN 화면 안에 `matchContents` `Host`를 두지 않는다: 창 폭이 바뀌면(접기·펼치기) 높이가 이전 측정값에 남을 수 있다.
 - **iOS 둥근 테두리 함정 (시뮬레이터로 확인)**: universal `borderWidth` + `borderRadius`는 둥근 모서리 쪽 테두리가 잘려 나간다. 입력창은 Korpay 디자인의 박스(56 높이, 둥근 16, 휴지 상태 `canvas` 채움, 포커스 흰색 + 1.5 잉크 링, 오류 흰색 + danger 링)다. iOS는 `native-field.ios.tsx`가 최소 높이 `frame` 뒤에 `background(shapes.roundedRectangle)` + `strokeBorder`를 modifier로 적용한다(링을 감싸는 Column은 최소 높이 프레임 때문에 두꺼운 띠로 보인다). Android는 링 색 `Column` 안에 채움 `Row`를 둔 이중 둥근 사각형이다(`native-field-base.tsx`).
 - 새 `.ios.tsx`/`.android.tsx` 파일을 추가한 직후 Metro가 기본 파일을 계속 쓰면, 그 파일을 import하는 쪽 파일을 한 번 저장(touch)하거나 `npx expo start --clear`.
 

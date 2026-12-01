@@ -21,7 +21,7 @@
 
 | # | 항목 | 내용 | 관련 |
 |---|---|---|---|
-| T1 | 홈 카드가 계정·데이터 상황에 따라 사라짐 | 2026-12-01 사용자 지적: 어떤 계정·어떤 상황이든 홈 UI/UX는 같은 틀이어야 한다. 지금은 서버가 값을 안 보내면 카드 자체를 숨긴다(7일 막대 `weekDays`, 결제수단별 `paymentMethodSales`, 가맹점 정보 `store`, 할 일 `todos`, 첫 결제 시 7일 막대 대신 `FirstSaleCard`). 서버는 지금 `weeklySales`를 어떤 계정에도 보내지 않아 7일 막대가 늘 안 보인다. 카드는 항상 두고 값이 없으면 빈 상태(0원·"아직 거래가 없어요" 등)를 보이도록 바꾼다. 서버 필드 형태(날짜·금액 배열, 여러 가맹점 합산 여부)는 홈 디자인 확정 때 함께 정한다. 바로 고치지 말 것(사용자 지시). | `features/home/screens/home-screen.tsx`, `use-home-screen.ts`, 서버 `GET /api/home/summary` |
+| T1 | 홈 카드가 계정·데이터 상황에 따라 사라짐 | 2026-12-01 사용자 지적: 어떤 계정·어떤 상황이든 홈 UI/UX는 같은 틀이어야 한다. 지금은 서버가 값을 안 보내면 카드 자체를 숨긴다(7일 막대 `weekDays`, 결제수단별 `paymentMethodSales`, 가맹점 정보 `store`, 할 일 `todos`, 첫 결제 시 7일 막대 대신 `FirstSaleCard`). 서버는 지금 `weeklySales`를 어떤 계정에도 보내지 않아 7일 막대가 늘 안 보인다. 카드는 항상 두고 값이 없으면 빈 상태(0원·"아직 거래가 없어요" 등)를 보이도록 바꾼다. 서버 필드 형태(날짜·금액 배열, 여러 가맹점 합산 여부)는 홈 디자인 확정 때 함께 정한다. 바로 고치지 말 것(사용자 지시). | `features/home/screens/home-screen.tsx`(2026-12-02부터 RN 홈), `use-home-screen.ts`, 서버 `GET /api/home/summary` |
 | T2 | 홈을 "길게"로 방향 변경 | `docs/architecture/home-menu.md`의 "홈은 짧게" 방침을 바꾼다. 추가할 정보는 사용자가 토스·당근 화면을 보여준 뒤 정한다(조사는 미리). | 앱 홈 |
 
 ## 사용자 확인이 필요한 것 (디자인 아님: 기능·보안)
@@ -61,7 +61,8 @@
 | 2026-11-29 | 운영(릴리스) 빌드는 에뮬레이터·시뮬레이터를 차단(개발 빌드는 허용). iOS 탈옥 앱 URL 스킴 6개(`LSApplicationQueriesSchemes`) 유지. |
 | 2026-11-29 | (서버 세션 경유) 가맹점 기능 상태 규칙 확정: user 테이블에 mid·gid·vid·cono 범위 ID 추가, 정지면 전부 suspended, 단말기·키오스크는 요청 기능 notApplicable(고정), SMS는 payment_type 3·카카오는 4에서 sms_flg로 판단(추후 설정으로 확대), 키인은 keyin_flg, 현금영수증은 payment_type 6만 available. 키인 결제 구현은 PG 사양 확인 전까지 보류. |
 | 2026-11-29 | (web 세션 경유) 현금영수증 발행 내역도 서버 상태를 따른다: cashReceipt가 notApplicable이면 메뉴·묶음 숨김, 그룹 계정은 한 곳이라도 available이면 보임("항상 보임" 결정 대체). 키인 메뉴는 상태만 표시하고 누르면 "준비 중". |
-| 2026-11-29 | Android `configChanges`에 `fontScale|fontWeightAdjustment`를 운영·개발 빌드 모두 유지(사용자 확인). 글씨 크기 변경은 그대로 반영되고 화면 재생성(탭·WebView 초기화)만 막는다. | `plugins/withAndroidConfigChanges.js` |
+| 2026-11-29 | (2026-12-02 폐기) Android `configChanges`에 `fontScale|fontWeightAdjustment`를 운영·개발 빌드 모두 유지(사용자 확인). 2026-12-02 사용자 결정으로 되돌림: OS 기본(토스와 같이 Activity 재생성), 플러그인 삭제. | (삭제됨) `plugins/withAndroidConfigChanges.js` |
+| 2026-12-02 | 홈을 RN View/Text/ScrollView/Pressable로 다시 만듦(이전 `@expo/ui` 홈은 `features/home/legacy-expo-ui/`에 백업). 나란한 행은 `flexWrap`, 홈에서 `isLargeText` 분기 없음. 한글 줄바꿈은 RN 기본(Android는 음절 중간에서 끊길 수 있음, 토스와 같음) 수용. 글꼴 크기 변경은 두 플랫폼 모두 OS 기본 동작(Android `configChanges`에서 `fontScale|fontWeightAdjustment` 제거). 폼·시트·설정은 계속 `@expo/ui`. | `features/home/`, `.claude/rules/expo-ui.md`, `docs/architecture/responsive-ui.md` |
 | 2026-11-29 | (web 세션 경유) 거래 탭 상태 표시 확정: unavailable 배지 "미사용", suspended "이용 정지", notApplicable "이용 불가"(회색+자물쇠, 이유는 시트에서만). 묶음 위 안내 한 줄은 넣지 않음. 대리점(3·4·5·9)도 문자·카카오 결제 요청 가능(보낼 때 가맹점 선택). 대리점 전용 첫 화면 없음, 모든 계정이 같은 홈·거래 틀. 기존 앱(mms-mobile)을 가장 중요한 참고로 보되 똑같이 할 필요는 없음. |
 | 2026-11-29 | (세션 회의 위임, 사용자) 우대사업자 조회는 넣지 않음. 가맹점 정보는 웹 전체메뉴 항목(MID는 내 가맹점 상세, 그 밖은 목록→상세), 앱 홈 "내 가맹점" 카드는 nav.open으로 연다. 카카오 채널 문의는 홈 배너 대신 앱 홈 고객지원 카드와 웹 전체메뉴에 "카카오톡 상담" 행(외부 링크, 주소는 운영 값). |
 | 2026-11-29 | (web 세션 경유, 사용자 직접 결정) 웹 CSP `style-src 'unsafe-inline'` 현행 유지(스크립트 인라인은 금지). |

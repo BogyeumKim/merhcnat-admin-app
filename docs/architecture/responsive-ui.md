@@ -50,9 +50,11 @@
 
 우리 폭에 대입: 펼친 Galaxy Fold 에뮬레이터 816dp(medium), 펼친 iPhone Duo 951pt에서 오른쪽 세로 탭 바 84pt를 빼면 약 867pt(창 폭으로는 expanded). 좌우 여백 16 + 칸 사이 12를 빼면 칸 폭은 Fold 약 386dp, Duo 약 411pt로 폰 한 컬럼(360–430)과 같다. 3칸이면 약 250–270dp로 홈 카드의 최소 폭(7일 막대 7칸, "36,480,000원" 20sp 굵게, 라벨 | 값 행)보다 좁고, Apple의 짝수 칸 권고와도 맞지 않는다. 600dp 창이면 칸 폭이 약 280dp라 입금 예정·이번 달 타일은 칸 안에서 위아래로 쌓는다(`SummaryTiles`: 반반 나란히는 아래 1-3의 최소 폭 이상에서만).
 
-구현: `features/home/components/home-columns.tsx`의 `HomeColumns`가 `start`/`end` 두 묶음을 받아 1칸이면 이어 쌓고, 2칸이면 universal `Row` 안에 `FILL_ROW` `Column` 두 개(폭 계산 없음, 칸 높이 맞추지 않음)로 둔다. 폰 카드 순서 = 왼쪽 칸 + 오른쪽 칸이라 읽는 순서가 같다. `TabScreen`/`AppHeader`는 `contentWidth="dashboard"`일 때 같은 1056 최대 폭으로 가운데 둔다. 글자·숫자 크기는 창 폭에 따라 바꾸지 않는다. Fold 실측(2026-11-30): 펼침 2칸, 접힘 폭(344dp) 1칸, 펼침 + 글꼴 2.0은 528 가운데 1칸.
+구현(2026-12-02 RN 홈): `features/home/components/home-columns.tsx`의 `HomeColumns`가 `start`/`end` 두 묶음을 받아 1칸이면 이어 쌓고, 2칸이면 RN `View` 행 안에 `flex: 1` 칸 두 개(폭 계산 없음, `alignItems: 'flex-start'`로 칸 높이 맞추지 않음)로 둔다. 폰 카드 순서 = 왼쪽 칸 + 오른쪽 칸이라 읽는 순서가 같다. 홈 화면은 스크롤 내용 컬럼(상단 이름표 포함)을 `CONTENT_WIDTHS[dashboard|form]` 최대 폭으로 가운데 둔다. 글자·숫자 크기는 창 폭에 따라 바꾸지 않는다. Fold 실측(2026-11-30): 펼침 2칸, 접힘 폭(344dp) 1칸, 펼침 + 글꼴 2.0은 528 가운데 1칸.
 
-### 1-3. 나란한 짝의 높이와 금액 줄바꿈 (2026-12-01)
+### 1-3. 나란한 짝의 높이와 금액 줄바꿈 (2026-12-01, 홈은 2026-12-02 RN으로 대체)
+
+- **홈(RN, 2026-12-02)**: 나란한 행(요약 타일, 자주 쓰는 기능 칸, 고객센터 버튼 쌍, 라벨 | 값, 제목 | 링크)은 `flexDirection: 'row', flexWrap: 'wrap'`이다. 뒤 요소는 한 줄에 다 들어가지 않으면 아래 줄로 내려간다(토스와 같음). 칸은 `flexGrow: 1`로 남는 폭을 나누고, 같은 줄의 높이는 Yoga 기본 `alignItems: 'stretch'`가 맞춘다(`EqualHeightRow`·`useEqualHeights`·`tile-metrics` 폭 추정은 홈에서 쓰지 않는다). 줄바꿈 판단은 각 칸의 내용 한 줄 폭(flex-basis auto) 기준이라, 보조 문구가 긴 타일은 이전 폭 추정보다 일찍 쌓일 수 있다. 아래 항목은 `@expo/ui` 화면(`SupportContactButtons` 등)과 백업(`legacy-expo-ui`)에 남은 방식이다.
 
 - **한 줄에 나란한 짝(버튼 [카카오톡][전화], 홈 요약 타일, 바로가기 칸)은 높이가 같다**: 짧은 쪽이 긴 쪽 높이까지 늘어난다. `EqualHeightRow`(`shared/ui/equal-height-row`) + `useEqualHeights()`(`shared/ui/equal-heights`)만 쓴다.
   - iOS: SwiftUI 표준 `HStack.fixedSize(vertical: true)` + 칸 `frame(maxHeight: .infinity)`. universal `Row`(58.0.29 `ParentAwareHStackLayout`)는 받은 세로 제안(fixedSize 아래 nil)을 그대로 자식에게 넘겨 칸이 늘어나지 않았다(접힌 Duo 실측) → `EqualHeightRow.ios`가 universal `Row`를 SwiftUI `HStack` 한 겹으로 감싼다(칸 안 `'100%'`는 universal `Row`가 계속 푼다). 카드 면은 `height: '100%'`(배경 안쪽에서 풀림), 버튼은 라벨 `frame(maxHeight: .infinity)`.
@@ -62,11 +64,21 @@
 - **요약 타일은 반 폭에 9자리 금액이 한 줄로 들어갈 때만 나란히** 둔다(`features/home/model/tile-metrics.*`, `figure` 20 굵게 실측: Android "128,430,000원" 129dp, iOS 149pt → 최소 칸 폭 Android 390dp, iOS 432pt, 글꼴 배율만큼 늘림). 칸 폭은 창 폭 − 좌우 safe area(접힌 Duo 오른쪽 84pt)를 칸 수로 나눈 값. 결과: Medium Phone(411dp)·펼친 Fold·펼친 Duo는 나란히, 360dp 폰·iPhone SE·일반 iPhone(≤430pt)·접힌 Duo는 위아래. 10자리(10억 원) 이상은 보장하지 않는다(`docs/pending-decisions.md`).
 - 영어 고객센터 버튼은 "KakaoTalk"(접근성 이름은 "Chat with support on KakaoTalk"): "KakaoTalk chat"은 접힌 Duo 반 폭에서 두 줄로 꺾였다.
 
+### 1-4. RN 홈과 탭 통합·접기/펼치기 (2026-12-02)
+
+- 구조: `collapsable={false}` 래퍼(`canvas` 배경, 위 여백 `useScreenTopInset()`, 좌우 safe area) → RN `ScrollView`(`contentInsetAdjustmentBehavior="automatic"`) → 최대 폭 컬럼(상단 이름표 `HomeHeader` + 카드). 래퍼가 위 여백을 가져 스크롤 영역이 상태 표시줄 아래에서 잘린다(처음에는 스크롤 내용에 위 여백을 줬더니 Android edge-to-edge에서 글자가 시계 아래로 지나갔다, Medium Phone 실측). iOS `automatic`은 아래(탭 바·홈 인디케이터)만 더한다.
+- 확인(2026-12-02): 홈 탭 다시 누르기 → 맨 위로(Android Medium Phone, 접힌 iPhone Duo, iPhone SE), iOS 내용이 탭 바 아래로 스크롤되고 끝은 탭 바 위에서 멈춤(SE), 펼친 Duo·Fold 2칸, 큰 글꼴 1칸.
+- 접기/펼치기 뒤 스크롤 끝 빈 공간: 사전 점검에서 RN `ScrollView` 안에 `Host matchContents`를 두었을 때 펼친 Duo에서 한 화면 넘게 비었다. `matchContents` Host는 마운트 때 정한 측정 방식으로 높이를 RN에 알려, 좁은 폭(접힘)에서 잰 높이가 넓은 폭에서 바로 줄지 않는 것으로 본다(원인 추정, 소스 확인 안 함). RN 홈은 `matchContents` Host를 두지 않는다(아이콘만 아이콘 크기 고정 `Host`). 펼친 Duo에서 접기→펼치기 2회, Fold에서 `wm size` 접힘 폭↔원래 폭 1회 뒤 스크롤 끝에 빈 공간이 없었다(첫 회차 Duo에서 약 56pt 더 스크롤되었고 두 번째에는 없었다: 접힌 상태의 아래 인셋이 잠시 남은 것으로 보임).
+- Yoga 함정: 줄바꿈(`flexWrap`) 행에서 `flexGrow`와 `flexShrink`를 둘 다 가진 자식이 하나뿐이면 Yoga가 그 자식의 flex-basis를 0으로 둔다(`computeFlexBasisForChildren` single flex child 최적화). 그러면 줄바꿈이 일어나지 않고 그 글이 한 글자 폭까지 줄었다(Duo AX5에서 "Approved 38 · Cancelled 2"가 세로로 한 글자씩). 줄바꿈 행의 글은 `flexGrow: 1`만 준다(기본 `flexShrink: 0`, flex-basis는 부모 폭 이하의 내용 폭).
+- 나란한 칸 폭: 칸마다 내용 폭(flex-basis auto) + 남는 폭을 똑같이 더하므로 두 칸 폭이 글 길이만큼 조금 다르다(`자주 쓰는 기능` 칸, 요약 타일, 고객센터 버튼). 같은 폭으로 만들려면 flex-basis를 같게(예: 0) 둬야 하는데 그러면 줄바꿈이 일어나지 않는다.
+- iOS 큰 글꼴: RN `Text`는 모든 크기에 같은 배율(`fontScale`, AX5 약 3.1)을 곱한다. SwiftUI 텍스트 스타일은 큰 글자일수록 덜 커지므로(largeTitle 34 → AX5 약 60) RN 홈의 대표 금액은 이전보다 훨씬 크고 AX5에서 숫자 중간에서 줄바꿈된다(사용자 결정대로 `dynamicTypeRamp`·`maxFontSizeMultiplier` 없이 기본값).
+- 미해결 관찰(홈 변경과 무관할 수 있음): 펼친 Duo에서 접기·펼치기를 반복한 뒤 iOS 세로 탭 바가 창 왼쪽에 나타나 홈 카드 왼쪽 위를 덮었다. 좌우 여백은 `useSafeAreaInsets()`(창 기준)라 탭 바 위치를 모른다.
+
 ## 2. 시스템 글꼴 크기
 
 | 항목 | 방식 | 근거 |
 | --- | --- | --- |
-| 일반 문구 | React Native `Text`(`AppText`). 기본이 시스템 글꼴 크기 추종, 줄바꿈 | RN 기본 `allowFontScaling` |
+| RN 화면(홈) 문구 | React Native `Text`를 감싼 `AppText`(`shared/ui/app-text`, variant는 `NativeText`와 같은 `TEXT_SIZES`). 기본이 시스템 글꼴 크기 추종(`allowFontScaling` 기본 true), 줄바꿈 기본 | RN 기본 |
 | `@expo/ui` 안의 문구 | `NativeText` (플랫폼 파일 분리) | 아래 |
 | 입력창/버튼 | `fontSize`를 **지정하지 않는다**. 네이티브 기본 글꼴이 크기를 따른다 | |
 
@@ -76,11 +88,16 @@
 - 그래서 `native-text.ios.tsx`는 text style 모디파이어(+ `isHeader` 접근성 trait), `native-text.android.tsx`는 Compose `Text`에 `fontSize`(sp)를 쓴다(기본 파일은 universal `Text` 폴백).
 - Android 한글 줄바꿈: Compose 기본 `LineBreak.Simple`은 `WordBreak.Default`라 한글을 음절마다 끊는다("결/제"). universal `Text`는 `lineBreak`를 넘기지 않으므로 `native-text.android.tsx`는 Compose `Text`를 직접 쓰고 `lineBreak: 'heading'`(`WORD_LINE_BREAK`, `shared/ui/native-text-style.ts`)을 준다. `heading`은 `WordBreak.Phrase`를 켜는 유일한 preset이고, Android 15+는 **한국어 로캘**에서 Phrase를 어절(띄어쓰기) 단위 줄바꿈으로 처리한다(CSS `word-break: keep-all`, Android `LineBreakConfig.LINE_BREAK_WORD_STYLE_AUTO` 문서). 앱이 직접 그리는 다른 Compose `Text`(`NativeButton` 라벨, `LinkText`, `EmphasisText`, 알림 다이얼로그)도 같은 값을 쓴다. Compose는 문단 로캘을 앱 로캘에서 가져오므로, 기기 로캘이 한국어가 아니고 앱 언어만 한국어면 Phrase가 꺼져 음절에서 끊긴다(2026-11-30·12-01 Fold 에뮬레이터 API 36 실측, 기기 en-US). 그래서 앱 언어를 Android 앱별 언어(per-app language)로 맞춘다: 로컬 모듈 `modules/app-locale`(`AppCompatDelegate.setApplicationLocales`)을 `shared/i18n/native-locale.ts`가 시작 시와 `setLanguage()`마다 부른다(Android 전용 모듈, iOS는 호출하지 않음). 부수 효과: OS 설정의 앱 언어와 Gboard 기본 입력 언어도 앱 언어를 따른다. 한 어절이 칸보다 넓으면(큰 글꼴의 좁은 칸) 그때는 음절에서 끊긴다.
 
+**RN `Text` 한글 줄바꿈 (2026-12-02 사용자 수용):** RN 화면(홈)은 줄바꿈 옵션(`lineBreakStrategyIOS`/`hangul-word`, `textBreakStrategy`, `dynamicTypeRamp`, `maxFontSizeMultiplier` 등)을 주지 않고 기본값을 쓴다. Android RN `Text`는 한글을 어절이 아니라 음절 중간에서 끊을 수 있다("결/제"). 토스와 같은 동작이라 사용자가 받아들였다. `@expo/ui` 화면의 `NativeText`(Android `WORD_LINE_BREAK`)는 그대로다.
+
 **금지:** `allowFontScaling={false}`, 본문에 `maxFontSizeMultiplier` 상한, RN 텍스트 `lineHeight` 고정값(큰 글꼴에서 글자가 잘림. 문구는 `NativeText` variant로만 크기를 정한다), `numberOfLines`로 의미 있는 문구 자르기.
 
 미확인: iOS 접근성 최대 크기(accessibility5)와 Android 200%에서 실제 줄바꿈/스크롤 동작.
 
-### 2-1. Android: 설정 변경으로 Activity를 다시 만들지 않는다 (2026-11-29)
+### 2-1. Android: 글꼴 크기 변경은 OS 기본 동작 (2026-12-02 갱신)
+
+**현재(2026-12-02 사용자 결정):** 글꼴 크기·굵은 텍스트 변경은 두 플랫폼 모두 OS 기본 동작으로 둔다. `plugins/withAndroidConfigChanges.js`(`fontScale|fontWeightAdjustment` 추가)를 삭제했다. Android는 글꼴을 바꾸면 토스처럼 MainActivity가 재생성된다: 같은 JS 런타임에 루트가 다시 마운트되어 탭이 홈으로 돌아가고 WebView 탭은 다시 로드된다. 토큰은 JS 런타임 메모리에 있어 로그인은 유지된다. 개발 빌드에서는 아래 "configured linking in multiple places" 경고가 다시 뜰 수 있다(개발 전용 검사). 이를 맞추는 계산·패치는 하지 않는다. 남은 `configChanges`: 템플릿 기본 `keyboard|keyboardHidden`(하드웨어 키보드 연결), `orientation|screenSize|smallestScreenSize|screenLayout`(회전·창 크기·폴더블 접기/펼치기, RN이 창 크기로 다시 그림), `uiMode`(다크 모드, `Appearance`), `assetsPaths`(템플릿 기본, 런타임 리소스 경로 변경), `expo-localization` 플러그인의 `locale|layoutDirection`(앱별 언어 변경). 아래는 2026-11-29 기록(이전 결정)이다.
+
 
 **문제:** 로그인 후 거래 탭에서 시스템 글꼴 크기나 굵은 텍스트를 바꾸면 MainActivity가 재생성되었다(`Config changes=40000000` = `fontScale`, `10000000` = `fontWeightAdjustment`, `wm_relaunch_resume_activity`). 같은 JS 런타임에 루트(`ExpoRoot`)가 새로 마운트되어 현재 탭이 홈으로 돌아가고 WebView 탭이 다시 로드되었다. 로그인은 유지되었다(메모리 토큰은 JS 런타임에 있음).
 
@@ -88,8 +105,8 @@
 
 **"사용 중 가끔"의 재현 조건 (Fold 에뮬레이터, 개발 빌드):** 오류는 Activity 재생성 때만 났다. 재생성을 일으키는 것은 `configChanges`에 없는 설정 변경이다: 글꼴 크기, 굵은 텍스트, 디스플레이 크기(`density`). 다크 모드, 창 크기 변경(`wm size`로 폴더블 대용), 백그라운드 복귀, 개발 메뉴 Reload(새 JS 런타임)에서는 나지 않았다. 에뮬레이터는 `adb emu fold`를 지원하지 않아(`Device is not foldable`) 실제 접기·펼치기는 미확인이다. 실제 Fold에서 커버·메인 화면의 밀도가 다르면 접기·펼치기에 `density` 변경이 섞여 재생성될 수 있다. iPhone Duo(iOS)에는 설정 변경 재생성이 없다. 다만 `ExpoAppSceneDelegate`는 scene이 끊겼다 다시 연결되면 같은 프로세스에서 `startReactNative`를 다시 부르므로 같은 경고가 날 수 있다(시뮬레이터에서 재현 방법 없음, 미확인).
 
-**결정:**
-- config plugin `plugins/withAndroidConfigChanges.js`가 MainActivity `android:configChanges`에 `fontScale|fontWeightAdjustment`를 더한다(`app.json`에 해당 필드가 없음, `ios/`·`android/`는 CNG). Expo SDK 58 템플릿 기본값은 `keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|smallestScreenSize` + `assetsPaths|locale|layoutDirection`이라 다크 모드·창 크기·회전은 원래 재생성되지 않는다.
+**결정(2026-11-29, 2026-12-02 폐기):**
+- config plugin `plugins/withAndroidConfigChanges.js`(삭제됨)가 MainActivity `android:configChanges`에 `fontScale|fontWeightAdjustment`를 더한다(`app.json`에 해당 필드가 없음, `ios/`·`android/`는 CNG). Expo SDK 58 템플릿 기본값은 `keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|smallestScreenSize` + `assetsPaths|locale|layoutDirection`이라 다크 모드·창 크기·회전은 원래 재생성되지 않는다.
 - 네이티브 텍스트는 재생성 없이 반영된다. `ReactHostImpl.onConfigurationChanged`가 `DisplayMetricsHolder`를 갱신하고 surface를 다시 레이아웃한다(`enableFontScaleChangesUpdatingLayout`, 기본 켜짐). 굵은 텍스트는 탭 라벨·RN 텍스트에 바로 적용되었다(Fold 실측).
 - JS `useWindowDimensions().fontScale`은 RN `DeviceInfoModule`이 캐시하고 `onHostResume`에서만 다시 읽는다. 그러면 폴더블 분할 화면처럼 앱이 resumed 상태로 남은 채 글꼴을 바꿀 때 `useWindowLayout()`·웹에 보내는 `prefs.fontScale`이 이전 값에 머문다. **알려진 제한:** 앱이 앞에 있는 채로 글꼴을 바꾸면 JS 값과 WebView 글자 크기는 다음 resume 때 반영된다(설정 앱에서 바꾸고 돌아오는 보통 경우는 바로 반영). 구성 변경 때 RN `DeviceInfo` 모듈의 `onHostResume`을 직접 부르는 로컬 모듈로 맞출 수 있었지만 채택하지 않았다: RN 내부 모듈 이름과 메서드에 기대어 RN을 올릴 때 조용히 깨질 수 있고, 맞추는 경우가 분할 화면처럼 드물다.
 - `density`(디스플레이 크기)는 넣지 않았다. RN 화면 배율(PixelRatio)이 surface 시작 때 정해져 재생성 쪽이 안전하고, 드문 변경이다. 이때는 탭이 홈으로 돌아가고 개발 빌드에서 위 경고가 뜬다(알려진 동작).

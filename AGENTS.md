@@ -35,7 +35,7 @@ npx expo install --fix       # 호환되지 않는 버전 수정
 - 서버 상태: TanStack Query. UI는 화면 동작(toast/이동)을 `UseMutationCallback`으로 넘기고, 서비스 훅은 캐시만 다룬다. 클라이언트 UI 상태(모달 등): zustand. 상세: `docs/architecture/data-fetching.md`, `.claude/rules/zustand.md`
 - 사용자 타입(0, 1, 2, 3, 4, 5, 9)별 UI 차이는 capability 맵으로 처리하고, 코드에서 타입 숫자를 직접 쓰지 않는다(`UserType` 상수). 상세: `docs/architecture/user-types.md`
 - 인증: JWT, refresh token 없음, 앱 실행마다 로그인. 토큰은 zustand 메모리 store에만 두고 SecureStore 등에 저장하지 않는다. 상세 `docs/architecture/auth-jwt.md`, `device-binding.md`, `api-conventions.md`
-- UI는 `@expo/ui`(네이티브 스크롤·키보드). 반응형/시스템 글꼴/키보드/로고 규칙: `docs/architecture/responsive-ui.md`, `.claude/rules/responsive-ui.md`. 로그인 화면과 mock 시나리오: `docs/architecture/login-ui.md`. 폼/오류 표시/토스트: `docs/architecture/feedback-ux.md`, `.claude/rules/feedback-ux.md`
+- UI는 `@expo/ui`(네이티브 스크롤·키보드). 예외: 직접 디자인한 카드 화면(홈)은 RN `View`/`Text`/`ScrollView`/`Pressable`(2026-12-02 사용자 결정, 폼·시트·설정은 계속 `@expo/ui`, `.claude/rules/expo-ui.md` "RN 화면"). 반응형/시스템 글꼴/키보드/로고 규칙: `docs/architecture/responsive-ui.md`, `.claude/rules/responsive-ui.md`. 로그인 화면과 mock 시나리오: `docs/architecture/login-ui.md`. 폼/오류 표시/토스트: `docs/architecture/feedback-ux.md`, `.claude/rules/feedback-ux.md`
 - 하단 탭: 홈(네이티브) · 거래 · 정산 · 전체메뉴. 거래·정산·전체메뉴는 탭마다 WebView 하나(`shared/ui/web-screen`, `features/web-tabs`, 브리지 계약 v1). 상세: `docs/architecture/webview.md`. 이전 대상 앱 분석: `docs/migration/mms-mobile.md`
 - 별칭 `@/*` → `./src/*`, `@/assets/*` → `./assets/*`
 - `ios/`, `android/`는 CNG로 생성됨. 직접 만들거나 수정하지 않는다. `app.json`과 config plugin으로 설정한다.

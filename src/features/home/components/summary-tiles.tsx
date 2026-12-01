@@ -1,30 +1,23 @@
-import { Column } from '@expo/ui';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 
 import { useTranslation } from '@/shared/i18n';
 import { useAmountsHidden } from '@/shared/model/hide-amounts-store';
-import { spacing, useWindowLayout } from '@/shared/theme';
-import { EqualHeightRow } from '@/shared/ui/equal-height-row';
-import { useEqualHeights } from '@/shared/ui/equal-heights';
-import { NativeText } from '@/shared/ui/native-text';
+import { spacing } from '@/shared/theme';
+import { AppText } from '@/shared/ui/app-text';
 
 import { HomeCard } from './home-card';
 import { formatAmount, formatMonthDay, todayIsoDate } from '../model/format';
 import { compareSales } from '../model/sales-math';
 import type { HomeSummary } from '../model/schemas';
-import { TILE_ROW_MIN_WIDTH } from '../model/tile-metrics';
 
-const FULL_WIDTH = { width: '100%' } as const;
 const TILE_GAP = spacing.sm + spacing.xs;
 
 type Tile = { key: string; testID: string; label: string; value: string; spoken: string; sub?: string; onPress: () => void };
 
 /**
- * 대표 카드 아래 작은 타일 두 개(시안의 숫자 2·3): 입금 예정, 이번 달 매출. 각 타일은 라벨·금액·한 줄 보조 문구로 같은 모양이다.
- * 칸이 넓으면 반반 나란히 두고, 반 폭에 금액이 한 줄로 들어가지 않는 칸·손쉬운 사용 글꼴(`isLargeText`)에서는 위아래로 쌓는다
- * (반 폭에서는 금액이 숫자 중간이나 "원" 앞에서 꺾였다). 칸 폭은 창 폭에서 좌우 safe area(접힌 Duo 오른쪽 카메라 84pt)를 빼고 칸 수로 나눈 값,
- * 필요한 폭(`TILE_ROW_MIN_WIDTH`)은 글꼴 배율만큼 늘린다. 배치 자체는 칸이 부모 폭을 나눈다. 영어 금액은 웹 탭과 같은 Intl 표기("₩28,430,000")라 한국어와 길이가 같다.
- * 나란할 때는 두 타일 높이를 같게 맞춘다(`useEqualHeights`): 한쪽 보조 문구만 두 줄이 되어도 짧은 쪽이 늘어난다.
+ * 대표 카드 아래 작은 타일 두 개: 입금 예정, 이번 달 매출. 각 타일은 라벨·금액·한 줄 보조 문구로 같은 모양이다.
+ * 타일은 남는 폭을 나눠 갖고, 두 타일이 한 줄에 다 들어가지 않으면 두 번째 타일이 아래 줄로 내려간다(`flexWrap`, 폭 계산 없음).
+ * 같은 줄의 두 타일 높이는 행의 기본 `alignItems: 'stretch'`가 맞춘다.
  */
 export function SummaryTiles({
   summary,
@@ -37,11 +30,6 @@ export function SummaryTiles({
 }) {
   const { t } = useTranslation();
   const hidden = useAmountsHidden();
-  const { isLargeText, width, fontScale, dashboardColumns } = useWindowLayout();
-  const insets = useSafeAreaInsets();
-  const columnWidth = (width - insets.left - insets.right) / dashboardColumns;
-  const paired = !isLargeText && columnWidth >= TILE_ROW_MIN_WIDTH * fontScale;
-  const equal = useEqualHeights();
   const money = (value: number) => (hidden ? t('home.hiddenAmount') : t('home.amount', { amount: formatAmount(value) }));
   /** 스크린 리더용 금액: 숨김이면 점(••••••) 대신 "금액 숨김". */
   const spokenMoney = (value: number) => (hidden ? t('home.hiddenAmountA11y') : t('home.amount', { amount: formatAmount(value) }));
@@ -72,35 +60,30 @@ export function SummaryTiles({
     },
   ];
 
-  const cells = tiles.map((tile, index) => (
-        <Column key={tile.key} modifiers={paired ? equal.cellModifiers : undefined} style={paired ? undefined : FULL_WIDTH}>
-          <HomeCard
-            shape="tile"
-            gap={spacing.xs}
-            equalHeight={paired ? equal.slot(index) : undefined}
-            onPress={tile.onPress}
-            label={[tile.label, tile.spoken, tile.sub].filter(Boolean).join(', ')}
-            testID={tile.testID}>
-            <NativeText variant="subhead" tone="secondary">
-              {tile.label}
-            </NativeText>
-            <NativeText variant="figure" tabular>
-              {tile.value}
-            </NativeText>
-            {tile.sub ? (
-              <NativeText variant="caption" tone="secondary">
-                {tile.sub}
-              </NativeText>
-            ) : null}
-          </HomeCard>
-        </Column>
-  ));
-
-  return paired ? (
-    <EqualHeightRow spacing={TILE_GAP}>{cells}</EqualHeightRow>
-  ) : (
-    <Column spacing={TILE_GAP} style={FULL_WIDTH}>
-      {cells}
-    </Column>
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: TILE_GAP }}>
+      {tiles.map((tile) => (
+        <HomeCard
+          key={tile.key}
+          shape="tile"
+          gap={spacing.xs}
+          onPress={tile.onPress}
+          label={[tile.label, tile.spoken, tile.sub].filter(Boolean).join(', ')}
+          testID={tile.testID}
+          style={{ flexGrow: 1 }}>
+          <AppText variant="subhead" tone="secondary">
+            {tile.label}
+          </AppText>
+          <AppText variant="figure" tabular>
+            {tile.value}
+          </AppText>
+          {tile.sub ? (
+            <AppText variant="caption" tone="secondary">
+              {tile.sub}
+            </AppText>
+          ) : null}
+        </HomeCard>
+      ))}
+    </View>
   );
 }
