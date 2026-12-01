@@ -20,6 +20,8 @@
 
 | # | 항목 | 세션 권장 | 근거 |
 |---|---|---|---|
+| 13 | (보안) Android 비밀번호 "보기" 중 Gboard가 입력값을 추천 줄에 보여 줌(학습 가능) | Android 비밀번호 칸만 Compose `BasicTextField`(`keyboardType: 'password'`, 보기 중 `visualTransformation: 'none'`)로 만든다. 또는 Android에서 보기 버튼을 없앤다. iOS는 ASCII 키보드로 고침(2026-12-01). | `@expo/ui` 58 universal `TextInput`이 보기 중 `text` 키보드만 쓴다. `docs/architecture/login-ui.md` |
+| 14 | Android 고정 버튼과 키보드 사이 빈 띠(약 48dp, 내비게이션 바 높이가 두 번 계산됨) | Expo에 nav-bar/window-insets padding modifier 요청(외부 전송이라 승인 필요). 키보드 이벤트로 여백을 빼는 우회는 버튼이 튀어 권하지 않음. | `@expo/ui` 58.0.30에 `imePadding`만 있음. `shared/ui/native-form-scroll.android.tsx` |
 
 ## 세션이 정한 것 (디자인, 사용자 위임 2026-11-29)
 
