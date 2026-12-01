@@ -46,6 +46,9 @@ export function LabeledField({ label, error, secureTextEntry, trailing, ...props
         accessibilityLabel={label}
         invalid={Boolean(error)}
         secureTextEntry={secureTextEntry && !revealed}
+        // 비밀번호를 보이게 해도 iOS는 ASCII 키보드를 유지한다(한글 자판으로 바뀌지 않게). SecureField는 원래 ASCII라 영향 없다.
+        // Android universal TextInput은 이 값을 'text'로 바꾼다: 보이는 동안 Gboard 추천을 끄는 옵션이 없다(58.0.29, docs/architecture/login-ui.md).
+        keyboardType={secureTextEntry ? 'ascii-capable' : undefined}
         trailing={
           secureTextEntry ? (
             <Row alignment="center">
