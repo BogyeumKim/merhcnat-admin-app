@@ -67,7 +67,7 @@ export function NativeButton({
   equalHeight,
 }: NativeButtonProps) {
   const colors = useNativeColors();
-  // 나란한 짝 버튼(`useEqualButtonHeights`): 가장 높은 짝에 맞춘 최소 높이. 56보다 작아지지는 않는다.
+  // 나란한 짝 버튼(`useEqualHeights`): 가장 높은 짝에 맞춘 최소 높이. 56보다 작아지지는 않는다.
   const minHeight = equalHeight?.minHeight;
   const onContentHeight = equalHeight?.onContentHeight;
   const modifiers = [

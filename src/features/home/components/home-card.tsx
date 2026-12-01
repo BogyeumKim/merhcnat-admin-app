@@ -2,6 +2,7 @@ import { Column, Icon, Row } from '@expo/ui';
 import type { ComponentProps, PropsWithChildren } from 'react';
 
 import { radius, spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
+import type { EqualHeightSlot } from '@/shared/ui/equal-heights.types';
 import { FILL_ROW } from '@/shared/ui/fill-row';
 import { icons } from '@/shared/ui/icons';
 import { NativeText } from '@/shared/ui/native-text';
@@ -24,6 +25,8 @@ const SHAPES = {
   row: { borderRadius: radius.card, paddingVertical: spacing.sm + spacing.xs, paddingHorizontal: CARD_INSET },
 } as const;
 
+const FULL_WIDTH = { width: '100%' } as const;
+
 export type HomeCardShape = keyof typeof SHAPES;
 
 type HomeCardProps = PropsWithChildren<{
@@ -35,20 +38,27 @@ type HomeCardProps = PropsWithChildren<{
   /** 누르는 카드의 스크린 리더 이름. iOS는 없으면 `testID`를 이름으로 읽었다(Duo 실측), 누르는 카드에는 반드시 준다. */
   label?: string;
   testID?: string;
+  /** 나란한 짝 카드(타일)의 높이 맞춤. `useEqualHeights().slot(i)` 값을 그대로 넘긴다. */
+  equalHeight?: EqualHeightSlot;
 }>;
 
-/** 홈 블록 하나 = canvas 위 흰 카드 하나. 폭은 부모를 채운다(타일은 부모 칸이 폭을 나눈다). */
-export function HomeCard({ shape = 'section', onPress, gap = spacing.sm, label, testID, children }: HomeCardProps) {
+/**
+ * 홈 블록 하나 = canvas 위 흰 카드 하나. 폭은 부모를 채운다(타일은 부모 칸이 폭을 나눈다).
+ * 면(패딩·배경)과 내용(간격)을 두 겹으로 둔다: 짝 카드 높이 맞춤(`equalHeight`)은 면이 늘어나고 내용은 위쪽에 남는다.
+ */
+export function HomeCard({ shape = 'section', onPress, gap = spacing.sm, label, testID, equalHeight, children }: HomeCardProps) {
   const colors = useNativeColors();
+  const press = onPress ? pressableA11y(label) : undefined;
 
   return (
     <Column
       testID={testID}
-      spacing={gap}
       onPress={onPress}
-      modifiers={onPress ? pressableA11y(label) : undefined}
-      style={{ width: '100%', ...SHAPES[shape], backgroundColor: colors.card }}>
-      {children}
+      modifiers={[...(press ?? []), ...(equalHeight?.surface ?? [])]}
+      style={{ width: '100%', ...equalHeight?.surfaceStyle, ...SHAPES[shape], backgroundColor: colors.card }}>
+      <Column spacing={gap} modifiers={equalHeight?.content} style={FULL_WIDTH}>
+        {children}
+      </Column>
     </Column>
   );
 }

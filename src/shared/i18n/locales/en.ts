@@ -13,7 +13,7 @@ export const en = {
   support: {
     title: 'Contact support',
     weekdayHours: 'Weekdays {{open}}–{{close}}',
-    kakao: 'KakaoTalk chat',
+    kakao: 'KakaoTalk',
     phone: 'Call',
     kakaoA11y: 'Chat with support on KakaoTalk',
     phoneA11y: 'Call support at {{phone}}',
@@ -246,7 +246,7 @@ export const en = {
   },
   home: {
     todaySales: "Today's sales",
-    amount: 'KRW {{amount}}',
+    amount: '₩{{amount}}',
     counts: 'Approved {{approvals}} · Cancelled {{cancellations}}',
     nextDeposit: 'Next payout',
     monthSales: 'This month',

@@ -25,7 +25,7 @@ const LABEL = font({ textStyle: 'headline' });
 const LABEL_PADDING = spacing.sm + spacing.xs;
 const TONAL_STYLE = buttonStyle('bordered');
 const LABEL_FRAME = [FILL_WIDTH];
-/** 나란한 짝 버튼(`useEqualButtonHeights`): 행이 정한 높이까지 라벨 프레임을 세로로도 늘린다(배경은 라벨 프레임을 따라 그려진다). */
+/** 나란한 짝 버튼(`useEqualHeights`): 행이 정한 높이까지 라벨 프레임을 세로로도 늘린다(배경은 라벨 프레임을 따라 그려진다). */
 const LABEL_FRAME_FILL = [frame({ maxWidth: Infinity, maxHeight: Infinity })];
 const LABEL_STYLE = { paddingVertical: LABEL_PADDING } as const;
 const FULL_WIDTH_STYLE = { width: '100%' } as const;

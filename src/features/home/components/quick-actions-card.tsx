@@ -1,9 +1,11 @@
-import { Column, Icon, Row } from '@expo/ui';
+import { Column, Icon } from '@expo/ui';
 import type { ComponentProps } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
 import { radius, spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
-import { FILL_ROW } from '@/shared/ui/fill-row';
+import { EqualHeightRow } from '@/shared/ui/equal-height-row';
+import { useEqualHeights } from '@/shared/ui/equal-heights';
+import type { EqualHeightSlot } from '@/shared/ui/equal-heights.types';
 import { NativeText } from '@/shared/ui/native-text';
 import { pressableA11y } from '@/shared/ui/pressable-a11y';
 
@@ -27,49 +29,59 @@ export type QuickAction = {
 /**
  * "자주 쓰는 기능" 카드: 하단 탭으로 바로 가지 않는 웹 화면 두 개(결제 요청·현금영수증)를 한 줄 두 칸으로 둔다.
  * 거래내역·정산내역은 하단 탭과 같은 곳이라 두지 않는다. 모든 계정에 같은 칸을 보이고, 쓸 수 없는 메뉴는 도착한 웹 화면이 배지·이유 시트로 알린다.
- * 칸은 `FILL_ROW`로 카드 폭을 반씩 나누고, 손쉬운 사용 글꼴(`isLargeText`)에서는 위아래로 쌓는다(`SupportContactButtons`와 같은 규칙).
+ * 칸은 카드 폭을 반씩 나누고 높이를 같게 맞춘다(`useEqualHeights`: 한쪽 이름만 두 줄이 되어도 짧은 칸이 늘어난다).
+ * 손쉬운 사용 글꼴(`isLargeText`)에서는 위아래로 쌓는다(`SupportContactButtons`와 같은 규칙).
  */
 export function QuickActionsCard({ items }: { items: readonly QuickAction[] }) {
   const { t } = useTranslation();
   const { isLargeText } = useWindowLayout();
-  const Line = isLargeText ? Column : Row;
+  const equal = useEqualHeights();
+  const cells = items.map((item, index) => (
+    <Column key={item.key} modifiers={isLargeText ? undefined : equal.cellModifiers} style={isLargeText ? FULL_WIDTH : undefined}>
+      <QuickActionCell item={item} equalHeight={isLargeText ? undefined : equal.slot(index)} />
+    </Column>
+  ));
 
   return (
     <HomeCard gap={spacing.md}>
       <CardTitle title={t('home.quickActionsTitle')} />
-      <Line spacing={spacing.sm} style={FULL_WIDTH}>
-        {items.map((item) => (
-          <Column key={item.key} modifiers={isLargeText ? undefined : FILL_ROW} style={isLargeText ? FULL_WIDTH : undefined}>
-            <QuickActionCell item={item} />
-          </Column>
-        ))}
-      </Line>
+      {isLargeText ? (
+        <Column spacing={spacing.sm} style={FULL_WIDTH}>
+          {cells}
+        </Column>
+      ) : (
+        <EqualHeightRow spacing={spacing.sm}>{cells}</EqualHeightRow>
+      )}
     </HomeCard>
   );
 }
 
-/** 칸 하나: 옅은 바탕의 둥근 칸 전체가 버튼이다(아이콘 + 이름, 가운데 정렬). 칸 폭은 바깥 래퍼가 정한다. */
-function QuickActionCell({ item }: { item: QuickAction }) {
+/**
+ * 칸 하나: 옅은 바탕의 둥근 칸 전체가 버튼이다(아이콘 + 이름, 가운데 정렬). 칸 폭은 바깥 래퍼가 정한다.
+ * 면(패딩·바탕)과 내용 두 겹: 짝 높이 맞춤(`equalHeight`)은 면이 늘어나고 아이콘·이름은 위쪽에 남아 두 칸의 아이콘 줄이 맞는다.
+ */
+function QuickActionCell({ item, equalHeight }: { item: QuickAction; equalHeight?: EqualHeightSlot }) {
   const colors = useNativeColors();
 
   return (
     <Column
       testID={`home-quick-${item.key}`}
-      alignment="center"
-      spacing={spacing.xs}
       onPress={item.onPress}
-      modifiers={pressableA11y(item.label)}
+      modifiers={[...(pressableA11y(item.label) ?? []), ...(equalHeight?.surface ?? [])]}
       style={{
         width: '100%',
+        ...equalHeight?.surfaceStyle,
         paddingVertical: spacing.sm + spacing.xs,
         paddingHorizontal: spacing.sm,
         borderRadius: radius.md,
         backgroundColor: colors.tonal,
       }}>
-      <Icon name={item.icon} size={ICON_SIZE} color={colors.actionText} style={ICON_FRAME} />
-      <NativeText variant="subhead" center>
-        {item.label}
-      </NativeText>
+      <Column alignment="center" spacing={spacing.xs} modifiers={equalHeight?.content} style={FULL_WIDTH}>
+        <Icon name={item.icon} size={ICON_SIZE} color={colors.actionText} style={ICON_FRAME} />
+        <NativeText variant="subhead" center>
+          {item.label}
+        </NativeText>
+      </Column>
     </Column>
   );
 }

@@ -48,9 +48,19 @@
 | Shopify App Design Guidelines | 대시보드 같은 페이지는 "두 칸 또는 세 칸 같은 폭 열", 상하 관계 없는 홈에 주/보조 두 칸을 쓰지 말라. 3칸은 데스크톱 관리자 폭 기준. https://shopify.dev/docs/apps/design/layout |
 | Stripe Dashboard 앱 | iPhone 전용, iPad 최적화 없음(공식 지원 문서). 참고할 태블릿 다칸 레이아웃이 없다. https://docs.stripe.com/dashboard/mobile |
 
-우리 폭에 대입: 펼친 Galaxy Fold 에뮬레이터 816dp(medium), 펼친 iPhone Duo 951pt에서 오른쪽 세로 탭 바 84pt를 빼면 약 867pt(창 폭으로는 expanded). 좌우 여백 16 + 칸 사이 12를 빼면 칸 폭은 Fold 약 386dp, Duo 약 411pt로 폰 한 컬럼(360–430)과 같다. 3칸이면 약 250–270dp로 홈 카드의 최소 폭(7일 막대 7칸, "36,480,000원" 20sp 굵게, 라벨 | 값 행)보다 좁고, Apple의 짝수 칸 권고와도 맞지 않는다. 600dp 창이면 칸 폭이 약 280dp라 입금 예정·이번 달 타일은 칸 안에서 위아래로 쌓는다(`SummaryTiles`: 반반 나란히는 compact 폭 ≥ 360에서만).
+우리 폭에 대입: 펼친 Galaxy Fold 에뮬레이터 816dp(medium), 펼친 iPhone Duo 951pt에서 오른쪽 세로 탭 바 84pt를 빼면 약 867pt(창 폭으로는 expanded). 좌우 여백 16 + 칸 사이 12를 빼면 칸 폭은 Fold 약 386dp, Duo 약 411pt로 폰 한 컬럼(360–430)과 같다. 3칸이면 약 250–270dp로 홈 카드의 최소 폭(7일 막대 7칸, "36,480,000원" 20sp 굵게, 라벨 | 값 행)보다 좁고, Apple의 짝수 칸 권고와도 맞지 않는다. 600dp 창이면 칸 폭이 약 280dp라 입금 예정·이번 달 타일은 칸 안에서 위아래로 쌓는다(`SummaryTiles`: 반반 나란히는 아래 1-3의 최소 폭 이상에서만).
 
 구현: `features/home/components/home-columns.tsx`의 `HomeColumns`가 `start`/`end` 두 묶음을 받아 1칸이면 이어 쌓고, 2칸이면 universal `Row` 안에 `FILL_ROW` `Column` 두 개(폭 계산 없음, 칸 높이 맞추지 않음)로 둔다. 폰 카드 순서 = 왼쪽 칸 + 오른쪽 칸이라 읽는 순서가 같다. `TabScreen`/`AppHeader`는 `contentWidth="dashboard"`일 때 같은 1056 최대 폭으로 가운데 둔다. 글자·숫자 크기는 창 폭에 따라 바꾸지 않는다. Fold 실측(2026-11-30): 펼침 2칸, 접힘 폭(344dp) 1칸, 펼침 + 글꼴 2.0은 528 가운데 1칸.
+
+### 1-3. 나란한 짝의 높이와 금액 줄바꿈 (2026-12-01)
+
+- **한 줄에 나란한 짝(버튼 [카카오톡][전화], 홈 요약 타일, 바로가기 칸)은 높이가 같다**: 짧은 쪽이 긴 쪽 높이까지 늘어난다. `EqualHeightRow`(`shared/ui/equal-height-row`) + `useEqualHeights()`(`shared/ui/equal-heights`)만 쓴다.
+  - iOS: SwiftUI 표준 `HStack.fixedSize(vertical: true)` + 칸 `frame(maxHeight: .infinity)`. universal `Row`(58.0.29 `ParentAwareHStackLayout`)는 받은 세로 제안(fixedSize 아래 nil)을 그대로 자식에게 넘겨 칸이 늘어나지 않았다(접힌 Duo 실측) → `EqualHeightRow.ios`가 universal `Row`를 SwiftUI `HStack` 한 겹으로 감싼다(칸 안 `'100%'`는 universal `Row`가 계속 푼다). 카드 면은 `height: '100%'`(배경 안쪽에서 풀림), 버튼은 라벨 `frame(maxHeight: .infinity)`.
+  - Android: Compose 표준 `Row(Modifier.height(IntrinsicSize.Min))` + `fillMaxHeight()`가 정답이지만 @expo/ui 58.0.29는 `IntrinsicSize`를 `width`에만 받는다(`height`는 dp만, `matchParentSize`는 `Box` 안 전용). 그래서 짝마다 *내용*의 높이를 `onSizeChanged`로 받아 가장 큰 값을 면의 `defaultMinSize(minHeight)`로 준다(측정은 안쪽, 최소 높이는 바깥이라 되먹임 없음, 줄바꿈이 풀리면 작아짐).
+  - 쌓을 때(손쉬운 사용 글꼴, 좁은 칸)는 맞추지 않는다. 홈 두 칸(`HomeColumns`)은 칸마다 카드를 쌓는 배치라 맞추지 않는다.
+- **금액은 숫자 중간이나 통화 기호 앞뒤에서 꺾이지 않는다**: 영어 금액은 웹 탭과 같은 Intl 표기 `₩28,430,000`(이전 `KRW 28,430,000`은 반 폭 타일에서 "KRW"만 한 줄로 꺾였다, Medium Phone 실측). 한국어 `28,430,000원`과 길이가 같다.
+- **요약 타일은 반 폭에 9자리 금액이 한 줄로 들어갈 때만 나란히** 둔다(`features/home/model/tile-metrics.*`, `figure` 20 굵게 실측: Android "128,430,000원" 129dp, iOS 149pt → 최소 칸 폭 Android 390dp, iOS 432pt, 글꼴 배율만큼 늘림). 칸 폭은 창 폭 − 좌우 safe area(접힌 Duo 오른쪽 84pt)를 칸 수로 나눈 값. 결과: Medium Phone(411dp)·펼친 Fold·펼친 Duo는 나란히, 360dp 폰·iPhone SE·일반 iPhone(≤430pt)·접힌 Duo는 위아래. 10자리(10억 원) 이상은 보장하지 않는다(`docs/pending-decisions.md`).
+- 영어 고객센터 버튼은 "KakaoTalk"(접근성 이름은 "Chat with support on KakaoTalk"): "KakaoTalk chat"은 접힌 Duo 반 폭에서 두 줄로 꺾였다.
 
 ## 2. 시스템 글꼴 크기
 
