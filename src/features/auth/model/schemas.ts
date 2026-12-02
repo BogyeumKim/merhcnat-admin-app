@@ -30,7 +30,15 @@ export const authenticatedSchema = z.object({
   userType: userTypeSchema,
   /** 서버가 확인한 로그인 아이디(`data.userId`). 비밀번호 규칙 힌트에만 쓰며 메모리에만 둔다. 없으면 입력한 값으로 대신한다. */
   userId: z.string().optional(),
+  /**
+   * 생체 로그인 상태(로그인 완료 시점의 서버 값). `eligible`: 메시지 코드 계정(`loginType` 1)이라 생체 로그인 대상,
+   * `enrolled`: 서버에 이 기기의 생체 키가 등록돼 있음. 앱은 로컬 키를 이 값에 맞춘다(`biometric-login.ts`).
+   */
+  biometric: z.object({ eligible: z.boolean(), enrolled: z.boolean() }),
 });
+
+/** 서버 `loginType`: 1 = 메시지 코드(카카오·문자·이메일 OTP, 생체 로그인 대상), 0 = TOTP(매 로그인 코드, 생체 제외). */
+export const MESSAGE_LOGIN_TYPE = 1;
 
 /** 로그인 완료(`step: SUCCESS`)와 비밀번호 변경 성공에 오는 새 액세스 토큰. 없거나 빈 값이면 `INVALID_RESPONSE`. 메모리에만 두고 로그로 남기지 않는다. */
 const issuedAccessTokenSchema = z.string().min(1);
@@ -71,6 +79,10 @@ export const serverLoginSuccessSchema = z.looseObject({
   deviceSecret: z.string().min(1).optional(),
   /** 계약상 함께 온다. 로그·화면 출력 없이 세션 메모리에만 둔다. */
   userId: z.string().min(1).optional(),
+  /** 1 = 메시지 코드, 0 = TOTP(`MESSAGE_LOGIN_TYPE`). 생체 로그인 대상 판단에만 쓴다. */
+  loginType: z.number().int().nullish(),
+  /** 이 기기에 서버 생체 키가 등록돼 있는지. 없으면(이전 서버) 미등록으로 본다. */
+  biometricEnrolled: z.boolean().optional(),
 });
 
 /** `MFA_REQUIRED` = 비밀번호는 통과했으나 코드가 아직 필요하다. 로그인이 아니며 토큰이 없다. */

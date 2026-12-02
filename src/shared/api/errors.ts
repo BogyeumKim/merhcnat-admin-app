@@ -32,6 +32,12 @@ const ERROR_CODES = [
   'DEVICE_NOT_FOUND',
   /** 푸시 갱신: 기기 비밀키가 맞지 않음(재설치 등). 다음 OTP 로그인 후 새 비밀키로 해결된다. */
   'DEVICE_NOT_VERIFIED',
+  /** 생체 로그인 실패(401, 사유 구분 없음, 잠금 횟수 미합산). 앱은 로컬 키를 지우고 비밀번호 로그인 뒤 자동 재등록한다. */
+  'BIOMETRIC_INVALID',
+  /** 생체 키 등록 거부(공개키 형식·소유 증명 서명 불일치). */
+  'BIOMETRIC_KEY_INVALID',
+  /** 생체 등록 챌린지 없음·만료·재사용(로그인은 유지되므로 400). */
+  'BIOMETRIC_CHALLENGE_INVALID',
   /** 비밀번호 변경: 현재 비밀번호가 틀림(5회 잠금에 포함), 새 비밀번호가 규칙을 어김, 또는 최근에 쓴 비밀번호. */
   'CURRENT_PASSWORD_INVALID',
   'PASSWORD_POLICY_VIOLATION',

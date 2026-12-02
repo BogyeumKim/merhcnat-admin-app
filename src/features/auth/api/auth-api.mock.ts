@@ -2,8 +2,9 @@ import { ApiError } from '@/shared/api/errors';
 import { getSessionGeneration, notifyUnauthorized, setAccessToken } from '@/shared/api/session-token';
 
 import type { AuthApi } from './auth-api.types';
+import { isMockBiometricEnrolled } from './biometric-api.mock';
 import { maskUserId } from '../model/mask-user-id';
-import type { ChallengeOption, DeviceState, LoginApiResult } from '../model/schemas';
+import type { Authenticated, ChallengeOption, DeviceState, LoginApiResult } from '../model/schemas';
 import { UserType } from '../model/user-type';
 
 /**
@@ -59,6 +60,13 @@ const ACCOUNTS: Record<string, MockAccount> = {
   tempotp: { userType: UserType.Mid, loginType: 1, deviceState: 'NONE' },
 };
 
+/** 로그인 완료 본문의 대역. 메시지 코드 계정(`loginType` 1)만 생체 로그인 대상이다. 등록 여부는 생체 mock이 기억한다. */
+const authenticated = (userType: UserType, loginType: 0 | 1 = 1): Authenticated => ({
+  status: 'AUTHENTICATED',
+  userType,
+  biometric: { eligible: loginType === 1, enrolled: loginType === 1 && isMockBiometricEnrolled() },
+});
+
 type MockChallenge = { userId: string; account: MockAccount; attempts: number };
 const challenges = new Map<string, MockChallenge>();
 const wrongInARow = new Map<string, number>();
@@ -97,7 +105,7 @@ export const mockAuthApi: AuthApi = {
     if (id === '1234') {
       if (password !== '1234') throw invalidCredentials();
       setAccessToken(MOCK_TOKEN);
-      return { status: 'AUTHENTICATED', userType: UserType.Mid };
+      return authenticated(UserType.Mid);
     }
 
     switch (id) {
@@ -121,7 +129,7 @@ export const mockAuthApi: AuthApi = {
         setTimeout(() => {
           if (getSessionGeneration() === generation) notifyUnauthorized('SESSION_EXPIRED');
         }, 6000);
-        return { status: 'AUTHENTICATED', userType: UserType.Mid };
+        return authenticated(UserType.Mid);
       }
       case 'blocked':
         throw new ApiError({ status: 400, code: 'UNSUPPORTED_LOGIN_TYPE' });
@@ -140,7 +148,7 @@ export const mockAuthApi: AuthApi = {
       }
       case 'merchant':
         setAccessToken(MOCK_TOKEN);
-        return { status: 'AUTHENTICATED', userType: UserType.Mid };
+        return authenticated(UserType.Mid);
     }
 
     const account = ACCOUNTS[id];
@@ -150,7 +158,7 @@ export const mockAuthApi: AuthApi = {
     // 등록된 기기의 메시지 코드 계정은 코드가 필요 없다(서버가 결정하며 mock은 이를 따른다).
     if (account.loginType === 1 && account.deviceState === 'MATCH' && id !== 'lockotp') {
       setAccessToken(MOCK_TOKEN);
-      return { status: 'AUTHENTICATED', userType: account.userType };
+      return authenticated(account.userType, account.loginType);
     }
 
     const challengeToken = `mock-challenge-${Date.now()}-${challenges.size}`;
@@ -224,7 +232,7 @@ export const mockAuthApi: AuthApi = {
     }
     challenges.delete(challengeToken);
     setAccessToken(MOCK_TOKEN);
-    return { status: 'AUTHENTICATED', userType: challenge.account.userType };
+    return authenticated(challenge.account.userType, challenge.account.loginType);
   },
 
   /** 서버처럼 항상 성공한다(멱등). 지연은 로그아웃 확인 후 화면이 서버 응답을 기다리는 동안의 모습 확인용. */

@@ -31,3 +31,16 @@ export async function saveDeviceSecret(secret: string): Promise<void> {
     // 저장 실패: 다음 로그인에서 OTP를 한 번 더 거칠 뿐이다.
   }
 }
+
+/**
+ * 저장된 비밀키를 지운다: OS 생체 잠금(5회 불일치) 뒤 다음 로그인이 OTP를 다시 거치게 한다(서버가 등록 기기로 보지 않음).
+ * OTP를 통과하면 서버가 새 비밀키를 준다. 생체 키는 그대로 두므로 다시 등록하지 않아도 된다.
+ */
+export async function clearDeviceSecret(): Promise<void> {
+  await ensureFreshInstallHandled();
+  try {
+    await SecureStore.deleteItemAsync(DEVICE_SECURE_KEYS.secret);
+  } catch {
+    // 지우지 못해도 다음 생체 로그인 시도가 다시 잠김을 만나 같은 경로로 온다.
+  }
+}

@@ -37,6 +37,9 @@ const presentation: Record<ErrorCode, ErrorPresentation> = {
   PUSH_TOKEN_INVALID: 'toast',
   DEVICE_NOT_FOUND: 'toast',
   DEVICE_NOT_VERIFIED: 'toast',
+  BIOMETRIC_INVALID: 'inline', // 로그인 화면이 안내 문구로 보여주고 비밀번호 로그인으로 이어진다
+  BIOMETRIC_KEY_INVALID: 'toast',
+  BIOMETRIC_CHALLENGE_INVALID: 'toast',
   CURRENT_PASSWORD_INVALID: 'inline',
   PASSWORD_POLICY_VIOLATION: 'inline',
   PASSWORD_REUSED: 'inline',

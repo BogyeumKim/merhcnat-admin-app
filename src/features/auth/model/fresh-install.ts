@@ -2,10 +2,21 @@ import * as SecureStore from 'expo-secure-store';
 
 import { STORAGE_KEYS, storage } from '@/shared/lib/storage';
 
+import { biometricKey } from './biometric-key';
+
 /** SecureStore 키. 설치 확인 전에 다른 모듈이 직접 읽지 않도록 이 파일에서만 정의한다. */
 export const DEVICE_SECURE_KEYS = {
   id: 'device.id',
   secret: 'device.secret',
+} as const;
+
+/**
+ * 생체 로그인 표식(비밀 아님, `biometric-login.ts`). `enrolled`: 이 기기의 키가 서버에 등록됨(실행 시 생체 로그인 제안),
+ * `reenrollPending`: 키가 무효가 돼 다음 비밀번호 로그인 뒤 대화상자 없이 다시 등록한다.
+ */
+export const BIOMETRIC_SECURE_KEYS = {
+  enrolled: 'biometric.enrolled',
+  reenrollPending: 'biometric.reenrollPending',
 } as const;
 
 /** 삭제된 "아이디 저장" 기능이 남겼을 수 있는 값. 재설치 때 함께 지운다. */
@@ -16,8 +27,15 @@ let freshInstallPromise: Promise<void> | null = null;
 async function wipeIfFreshInstall(): Promise<void> {
   if (storage.getString(STORAGE_KEYS.installMarker)) return;
 
-  const keys = [DEVICE_SECURE_KEYS.id, DEVICE_SECURE_KEYS.secret, ...LEGACY_SECURE_KEYS];
-  const results = await Promise.allSettled(keys.map((key) => SecureStore.deleteItemAsync(key)));
+  const keys = [
+    DEVICE_SECURE_KEYS.id,
+    DEVICE_SECURE_KEYS.secret,
+    BIOMETRIC_SECURE_KEYS.enrolled,
+    BIOMETRIC_SECURE_KEYS.reenrollPending,
+    ...LEGACY_SECURE_KEYS,
+  ];
+  // 생체 로그인 키(Secure Enclave)도 Keychain 항목이라 앱 삭제 뒤에 남는다: 새 기기로 보고 함께 지운다.
+  const results = await Promise.allSettled([...keys.map((key) => SecureStore.deleteItemAsync(key)), biometricKey.deleteKey()]);
   // 하나라도 지우지 못했으면 표식을 남기지 않아 다음 접근에서 다시 지운다.
   if (results.some((result) => result.status === 'rejected')) throw new Error('fresh install wipe failed');
 
@@ -25,7 +43,7 @@ async function wipeIfFreshInstall(): Promise<void> {
 }
 
 /**
- * 설치 후 첫 실행이면 이전 설치의 기기 값을 지운다.
+ * 설치 후 첫 실행이면 이전 설치의 기기 값(기기 ID·비밀키·생체 키와 표식)을 지운다.
  * iOS Keychain 항목은 앱을 삭제해도 남아, 재설치한 앱이 등록 기기로 인정돼 OTP를 건너뛴다.
  * 결제 앱이므로 재설치는 새 기기로 본다(Android는 삭제 때 이미 지워지므로 무해하다).
  * 표식은 앱 삭제 때 함께 지워지는 kv-store에 둔다. 동시 호출자는 하나의 promise를 공유하고,

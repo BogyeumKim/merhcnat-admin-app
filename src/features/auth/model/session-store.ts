@@ -8,7 +8,9 @@ import { getAccessToken, setAccessToken, setUnauthorizedHandler } from '@/shared
 import { dismissKeyboard } from '@/shared/lib/focused-field';
 
 import { authFlowActions } from './auth-flow-store';
+import { resetBiometricFollowUp, startBiometricFollowUp } from './biometric-follow-up';
 import { resetBiometricGate } from './biometric-gate';
+import type { Authenticated } from './schemas';
 import { clearTempPasswordToken } from './temp-password-vault';
 import type { UserType } from './user-type';
 
@@ -81,7 +83,7 @@ export function assertTokenIssued() {
   if (getAccessToken() === null) throw new ApiError({ status: 200, code: 'INVALID_RESPONSE' });
 }
 
-type SignInResult = { userType: UserType; userId?: string };
+type SignInResult = Pick<Authenticated, 'userType' | 'userId' | 'biometric'>;
 
 /**
  * 인증이 완전히 성공했을 때 한 번 호출된다(토큰은 이미 메모리에 있음). 아이디는 서버가 준 값을 우선하고,
@@ -92,10 +94,12 @@ export function completeSignIn(result: SignInResult, enteredUserId: string | nul
   // 유휴 판단(`app-foreground.ts`)의 기준점: 로그인 요청이 서버 세션을 막 시작했다.
   resetSessionActivity();
   useSessionStore.getState().actions.signIn(result.userType, result.userId ?? enteredUserId);
+  // 생체 로그인 후속 작업(로컬 키 정리, 등록 제안, 재등록 대기면 조용히 재등록). 토큰이 메모리에 있어야 한다.
+  startBiometricFollowUp(result.biometric);
 }
 
 /**
- * 로컬 로그아웃: 토큰, 세션, 대기 중인 challenge, 생체 확인 기록을 버린 뒤 핸들러가 정리하게 한다.
+ * 로컬 로그아웃: 토큰, 세션, 대기 중인 challenge, 생체 확인 기록·생체 로그인 후속 작업을 버린 뒤 핸들러가 정리하게 한다.
  * `reason`을 주면 로그인 화면이 그 이유로 안내를 먼저 보여준다(사용자가 직접 로그아웃하면 없음).
  * 키보드도 내린다: 입력 중 세션이 끝나면(401·유휴 만료) 입력란이 사라져도 iOS 키보드가 안내·로그인 화면 위에 남았다(iPhone Duo 실측).
  */
@@ -105,6 +109,7 @@ export function signOutLocally(reason: SessionEndReason | null = null) {
   authFlowActions().clear();
   clearTempPasswordToken();
   resetBiometricGate();
+  resetBiometricFollowUp();
   useSessionStore.getState().actions.clear(reason);
   signOutHandlers.forEach((handler) => handler());
 }

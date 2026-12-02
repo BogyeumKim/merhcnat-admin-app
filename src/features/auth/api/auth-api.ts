@@ -4,34 +4,16 @@ import { apiJson, apiTokenJson } from '@/shared/api/client';
 import { env } from '@/shared/config/env';
 
 import type { AuthApi } from './auth-api.types';
-import { saveDeviceSecret } from '../model/device-secret';
+import { completeLogin, toTempPasswordRequired } from './login-completion';
 import {
   serverLoginStepSchema,
   serverSendCodeSchema,
   serverVerifyStepSchema,
-  type Authenticated,
   type LoginApiResult,
-  type ServerLoginSuccess,
-  type ServerPasswordChangeRequired,
-  type TempPasswordApiResult,
   type VerifyApiResult,
 } from '../model/schemas';
 
-/** 로그인 완료: 기기 비밀키를 먼저 저장하고(다음 로그인부터 OTP 생략에 필요) 그다음 토큰을 적용한다. */
-async function completeLogin(data: ServerLoginSuccess, adoptIssuedToken: (token: string) => void): Promise<Authenticated> {
-  if (data.deviceSecret) await saveDeviceSecret(data.deviceSecret);
-  adoptIssuedToken(data.accessToken);
-  return { status: 'AUTHENTICATED', userType: data.userType, userId: data.userId };
-}
-
 const loggedOutSchema = z.looseObject({ loggedOut: z.literal(true) });
-
-const toTempPasswordRequired = ({ challengeToken, reason, userId }: ServerPasswordChangeRequired): TempPasswordApiResult => ({
-  status: 'TEMP_PASSWORD_REQUIRED',
-  challengeToken,
-  reason,
-  userId,
-});
 
 /**
  * 계약: docs/backend-contract/app-migration-server-login.md. 성공은 200 + DTO 본문이고 **1차 HTTP status, 2차 본문 `step`으로

@@ -3,7 +3,7 @@ import { ApiError } from '@/shared/api/errors';
 import { setAccessToken } from '@/shared/api/session-token';
 import { env } from '@/shared/config/env';
 
-import { saveDeviceSecret } from '../model/device-secret';
+import { completeLogin } from './login-completion';
 import { serverLoginSuccessSchema, serverPasswordChangedSchema, type Authenticated } from '../model/schemas';
 import { UserType } from '../model/user-type';
 
@@ -76,13 +76,11 @@ export async function changeTempPassword(input: ChangeTempPasswordInput): Promis
     if (input.newPassword === input.currentPassword) throw new ApiError({ status: 400, code: 'PASSWORD_REUSED' });
     // 서버의 `accessToken` 적용에 해당한다.
     setAccessToken('mock-access-token');
-    return { status: 'AUTHENTICATED', userType: UserType.Mid };
+    return { status: 'AUTHENTICATED', userType: UserType.Mid, biometric: { eligible: true, enrolled: false } };
   }
   const { data, adoptIssuedToken } = await apiTokenJson('/api/auth/password/temp', serverLoginSuccessSchema, {
     method: 'POST',
     body: input,
   });
-  if (data.deviceSecret) await saveDeviceSecret(data.deviceSecret);
-  adoptIssuedToken(data.accessToken);
-  return { status: 'AUTHENTICATED', userType: data.userType, userId: data.userId };
+  return completeLogin(data, adoptIssuedToken);
 }
