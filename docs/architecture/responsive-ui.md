@@ -129,7 +129,7 @@
 **미확인(기기 테스트 필요)**
 - iOS: SwiftUI `ScrollView`가 포커스된 `TextField`를 자동으로 보이게 스크롤하는지(`Form`/`List`와 달리 일반 `ScrollView`는 보장이 약하다는 보고가 있다).
 - Android: Compose가 `imePadding()` + 스크롤 안에서 커서를 보이게 하는지, edge-to-edge에서 RN 루트가 인셋을 소비하는지.
-- **실패 시 대안(순서):** ① Host `useViewportSizeMeasurement` 시도 ② `react-native-keyboard-controller`의 `KeyboardAvoidingView`(포커스 감지가 필요 없는 컴포넌트)로 Host를 감싸기 (`npx expo install react-native-keyboard-controller`, `KeyboardProvider` 필요) ③ 입력창에 `onFocus`로 직접 스크롤.
+- **실패 시 대안(순서):** ① Host `useViewportSizeMeasurement` 시도 ② 입력창에 `onFocus`로 직접 스크롤.
 
 ## 4. 로고(SVG)
 
