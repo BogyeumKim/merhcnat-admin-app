@@ -51,7 +51,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "민감한 정보를 보이거나 숨기기 전에 본인인지 확인하기 위해 Face ID를 사용합니다."
+          "faceIDPermission": "생체 인증 로그인과 민감한 정보를 보이기 전에 본인인지 확인하기 위해 Face ID를 사용합니다."
         }
       ],
       [
