@@ -2,7 +2,7 @@ import { ApiError } from '@/shared/api/errors';
 import { getSessionGeneration, notifyUnauthorized, setAccessToken } from '@/shared/api/session-token';
 
 import type { AuthApi } from './auth-api.types';
-import { isMockBiometricEnrolled } from './biometric-api.mock';
+import { isMockBiometricEnrolled, mockBiometricChallenge } from './biometric-api.mock';
 import { maskUserId } from '../model/mask-user-id';
 import type { Authenticated, ChallengeOption, DeviceState, LoginApiResult } from '../model/schemas';
 import { UserType } from '../model/user-type';
@@ -22,6 +22,7 @@ import { UserType } from '../model/user-type';
  *   changed    타입 1, 다른 기기 -> 기기 변경 안내, 방법 선택 후 코드
  *   totp       타입 0(인증 앱), 등록된 기기 -> 코드 입력(타입 0은 항상 코드 필요)
  *   totpnew    타입 0, 새 기기 -> 기기 안내 후 코드
+ *   bio        타입 1, 등록된 기기, 매 로그인 2단계 -> 생체 등록 전에는 인증번호, 등록 뒤에는 생체 확인(실패·취소 시 인증번호)
  *   lockotp    타입 1 -> 코드 5회 오류: 400 ACCOUNT_LOCKED(관리자가 해제할 때까지, 재시도 불가). 인증 시트가 닫히고
  *              로그인 화면 위에 잠김 안내. 이후 로그인·발송·검증 모두 ACCOUNT_LOCKED(앱을 다시 시작하면 풀림)
  *   locked     -> 로그인 시 400 ACCOUNT_LOCKED
@@ -56,6 +57,7 @@ const ACCOUNTS: Record<string, MockAccount> = {
   emailonly: { userType: UserType.Mid, loginType: 1, deviceState: 'NONE' },
   nocontact: { userType: UserType.Mid, loginType: 1, deviceState: 'NONE' },
   lockotp: { userType: UserType.Mid, loginType: 1, deviceState: 'MATCH' },
+  bio: { userType: UserType.Mid, loginType: 1, deviceState: 'MATCH' },
   suspotp: { userType: UserType.Mid, loginType: 1, deviceState: 'NONE' },
   tempotp: { userType: UserType.Mid, loginType: 1, deviceState: 'NONE' },
 };
@@ -156,7 +158,7 @@ export const mockAuthApi: AuthApi = {
     assertNotLocked(id);
 
     // 등록된 기기의 메시지 코드 계정은 코드가 필요 없다(서버가 결정하며 mock은 이를 따른다).
-    if (account.loginType === 1 && account.deviceState === 'MATCH' && id !== 'lockotp') {
+    if (account.loginType === 1 && account.deviceState === 'MATCH' && id !== 'lockotp' && id !== 'bio') {
       setAccessToken(MOCK_TOKEN);
       return authenticated(account.userType, account.loginType);
     }
@@ -186,6 +188,7 @@ export const mockAuthApi: AuthApi = {
       ...(account.deviceState === 'CHANGED' ? { registeredUserIdMasked: 'mer*****01' } : {}),
       methods,
       ...(id === 'kakao' ? { recentMethod: 'KAKAO' as const } : {}),
+      ...(id === 'bio' && isMockBiometricEnrolled() ? { biometric: mockBiometricChallenge('LOGIN') } : {}),
       challengeToken,
     };
     return result;

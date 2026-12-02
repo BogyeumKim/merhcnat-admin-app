@@ -29,12 +29,10 @@ type LoginFormProps = {
   onSubmit: (input: LoginValues) => void;
   /** 사용자가 입력을 고치기 시작함(폼 오류를 지운다). */
   onEdit: () => void;
-  /** 이 기기에 생체 로그인이 등록돼 있으면 [생체 인증으로 로그인] 버튼(비밀번호 로그인 아래). */
-  biometric: { available: boolean; pending: boolean; onPress: () => void };
 };
 
 /** Korpay 디자인의 로그인 화면 본문. 상태와 동작은 `useLoginForm`에 있고 여기서는 그리기만 한다. */
-export function LoginForm({ pending, formError, passwordResetKey, onSubmit, onEdit, biometric }: LoginFormProps) {
+export function LoginForm({ pending, formError, passwordResetKey, onSubmit, onEdit }: LoginFormProps) {
   const { t } = useTranslation();
   const messageOf = useValidationMessage();
   const {
@@ -49,37 +47,22 @@ export function LoginForm({ pending, formError, passwordResetKey, onSubmit, onEd
     clearPassword,
     changeUserId,
     changePassword,
-  } = useLoginForm({ pending: pending || biometric.pending, passwordResetKey, onSubmit, onEdit });
-  // 한쪽 로그인이 진행 중이면 다른 쪽 입력·버튼을 잠근다.
-  const busy = pending || biometric.pending;
+  } = useLoginForm({ pending, passwordResetKey, onSubmit, onEdit });
 
   // 버튼은 `footer`(키보드 위 고정 또는 스크롤 끝, 넓은 창에서는 폼 칸), 도움말은 비밀번호 칸 바로 아래 오른쪽. 칸 수는 셸이 정한다.
-  // 생체 로그인은 비밀번호 로그인 아래 보조 버튼이다(비밀번호 로그인은 항상 쓸 수 있다).
-  const footer = (
-    <>
-      <NativeButton
-        testID="login-submit"
-        label={t('auth.signIn')}
-        // 요청 중에는 버튼 안 스피너(`loading`)가 탭을 막는다. 비활성(회색)은 칸이 비었을 때만.
-        loading={pending}
-        disabled={!canSubmit || biometric.pending}
-        onPress={() => void submit()}
-      />
-      {biometric.available ? (
-        <NativeButton
-          testID="login-biometric"
-          variant="outlined"
-          label={t('auth.biometricLogin.signIn')}
-          loading={biometric.pending}
-          disabled={pending}
-          onPress={biometric.onPress}
-        />
-      ) : null}
-    </>
+  const submitButton = (
+    <NativeButton
+      testID="login-submit"
+      label={t('auth.signIn')}
+      // 요청 중에는 버튼 안 스피너(`loading`)가 탭을 막는다. 비활성(회색)은 칸이 비었을 때만.
+      loading={pending}
+      disabled={!canSubmit}
+      onPress={() => void submit()}
+    />
   );
 
   return (
-    <BrandedFormScreen tagline footer={footer}>
+    <BrandedFormScreen tagline footer={submitButton}>
       <Controller
         control={control}
         name="userId"
@@ -94,7 +77,7 @@ export function LoginForm({ pending, formError, passwordResetKey, onSubmit, onEd
             maxLength={USER_ID_MAX_LENGTH}
             label={t('auth.userId')}
             placeholder={t('auth.userIdPlaceholder')}
-            editable={!busy}
+            editable={!pending}
             keyboardType={USER_ID_KEYBOARD}
             autoComplete="username"
             autoCapitalize="none"
@@ -130,7 +113,7 @@ export function LoginForm({ pending, formError, passwordResetKey, onSubmit, onEd
             maxLength={PASSWORD_MAX_LENGTH}
             label={t('auth.password')}
             placeholder={t('auth.passwordPlaceholder')}
-            editable={!busy}
+            editable={!pending}
             secureTextEntry
             autoComplete="current-password"
             autoCapitalize="none"

@@ -24,6 +24,23 @@ const deviceStateSchema = z.enum(['NONE', 'MATCH', 'CHANGED']);
 
 const userTypeSchema = z.custom<UserType>(isUserType, { message: 'Unsupported user type' });
 
+/**
+ * 서버가 준 생체 서명 요청(등록·로그인 공통, JWS 계약: 서버 커밋 2729139). `claims`(DPoP RFC 9449 방식)는 해석하지 않고
+ * 그대로 JWS claims에 복사하고 서명할 때 `iat`만 더한다(`biometric-login.ts`). 필수 claims만 검증하고 나머지도 그대로 둔다.
+ * 값은 로그에 남기지 않는다.
+ */
+export const biometricChallengeSchema = z.looseObject({
+  challengeId: z.string().min(1),
+  expiresInSeconds: z.number().positive(),
+  claims: z.looseObject({
+    nonce: z.string().min(1),
+    aud: z.string().min(1),
+    azp: z.string().min(1),
+    purpose: z.string().min(1),
+    dih: z.string().min(1),
+  }),
+});
+
 /** 로그인 완료: 액세스 토큰이 메모리에 있고 계정 유형을 알고 있다. */
 export const authenticatedSchema = z.object({
   status: z.literal('AUTHENTICATED'),
@@ -62,6 +79,11 @@ export const challengeRequiredSchema = z.object({
   deviceRegisteredToOtherAccount: z.boolean().optional(),
   /** 서버가 아닌 앱이 설정: 사용자가 방금 입력한 ID(메모리 전용, 기기 변경 안내에 표시). */
   enteredUserId: z.string().optional(),
+  /**
+   * 이 기기에 생체 키가 등록된 메시지 코드 계정(`BIOMETRIC_REQUIRED`): 인증번호 대신 생체 서명으로 확인한다.
+   * 생체가 실패·취소되면 같은 challenge로 인증번호 시트를 연다(`methods`가 그 수단이다). 인증 흐름 store에는 넣지 않는다.
+   */
+  biometric: biometricChallengeSchema.optional(),
 });
 
 /**
@@ -107,10 +129,24 @@ const serverPasswordChangeRequiredSchema = z.looseObject({
   reason: z.enum(['TEMP_PASSWORD', 'PASSWORD_EXPIRED']).optional(),
 });
 
-/** `POST /api/auth/login`: 세 단계 모두 올 수 있다. */
+/**
+ * `BIOMETRIC_REQUIRED` = 비밀번호는 통과, 이 기기에 생체 키가 등록된 메시지 코드 계정이라 인증번호 대신 생체 서명을 요구한다.
+ * **잠정 스키마**(서버 계약 확정 대기): `challengeToken`(생체 검증과 인증번호 대체 수단에 같이 씀), 생체 challenge, 인증번호 수단(`channels`).
+ */
+const serverBiometricRequiredSchema = z.looseObject({
+  step: z.literal('BIOMETRIC_REQUIRED'),
+  challengeToken: z.string().min(1),
+  biometric: biometricChallengeSchema,
+  deviceState: deviceStateSchema.optional(),
+  channels: serverChannelsSchema.optional(),
+  lastUsedChannel: challengeMethodSchema.optional(),
+});
+
+/** `POST /api/auth/login`: 네 단계 모두 올 수 있다. */
 export const serverLoginStepSchema = z.discriminatedUnion('step', [
   serverLoginSuccessSchema,
   serverMfaRequiredSchema,
+  serverBiometricRequiredSchema,
   serverPasswordChangeRequiredSchema,
 ]);
 
@@ -131,6 +167,7 @@ export const serverSendCodeSchema = z.looseObject({
 });
 
 export type ServerLoginSuccess = z.infer<typeof serverLoginSuccessSchema>;
+export type BiometricChallenge = z.infer<typeof biometricChallengeSchema>;
 export type ServerPasswordChangeRequired = z.infer<typeof serverPasswordChangeRequiredSchema>;
 
 export type ChallengeMethod = z.infer<typeof challengeMethodSchema>;

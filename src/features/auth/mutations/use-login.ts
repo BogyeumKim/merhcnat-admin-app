@@ -44,7 +44,11 @@ export function useLogin(callbacks?: UseMutationCallback<LoginResult>) {
       if (result.status === 'AUTHENTICATED') {
         completeSignIn(result, enteredUserId);
         void registerDevicePush();
-      } else if (result.status === 'CHALLENGE_REQUIRED') authFlowActions().start({ ...result, enteredUserId });
+      } else if (result.status === 'CHALLENGE_REQUIRED') {
+        // 인증번호 시트가 쓰는 흐름 상태. 생체 challenge는 넣지 않는다(로그인 화면이 바로 쓰고 버린다).
+        const { biometric: _biometric, ...challenge } = result;
+        authFlowActions().start({ ...challenge, enteredUserId });
+      }
       callbacks?.onSuccess?.(result);
     },
     onError: (error) => callbacks?.onError?.(asApiError(error)),

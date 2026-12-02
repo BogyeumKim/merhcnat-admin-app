@@ -5,12 +5,13 @@ import type { ErrorCode } from '@/shared/api/errors';
 import { useTranslation } from '@/shared/i18n';
 import { openSheet } from '@/shared/lib/open-sheet';
 import { useRunOnce } from '@/shared/lib/use-run-once';
+import { showInfoToast } from '@/shared/ui/toast';
 import { useAnnounce } from '@/shared/ui/use-announce';
 
 import { useAuthErrorPresenter } from './use-auth-error-presenter';
-import { useBiometricSignIn } from './use-biometric-sign-in';
-import type { LoginResult } from '../model/schemas';
+import type { BiometricChallenge, LoginResult } from '../model/schemas';
 import { acknowledgeSessionEnded, useSessionEnded } from '../model/session-store';
+import { useBiometricVerify } from '../mutations/use-biometric-verify';
 import { useLogin } from '../mutations/use-login';
 
 /**
@@ -27,30 +28,39 @@ export function useSignIn() {
   const runOnce = useRunOnce();
   const sessionEnded = useSessionEnded();
 
+  const formError = formErrorCode ? t(`errors.${formErrorCode}`) : null;
+  useAnnounce(formError);
+
   const presentInline = useAuthErrorPresenter({
     onInline: (error) => {
       setFormErrorCode(error.code);
       if (error.code === 'INVALID_CREDENTIALS') setRejectedCount((count) => count + 1);
     },
   });
-  const biometric = useBiometricSignIn({ suspended: sessionEnded, onError: presentInline });
-
-  // 생체 로그인이 비밀번호로 보낸 이유도 같은 자리(비밀번호 칸 아래)에 보인다. 서버 오류가 더 최근이면 그것이 우선이다.
-  const formError = formErrorCode
-    ? t(`errors.${formErrorCode}`)
-    : biometric.notice
-      ? t(`auth.biometricLogin.notice.${biometric.notice}`)
-      : null;
-  useAnnounce(formError);
 
   const login = useLogin({
-    onMutate: () => {
-      setFormErrorCode(null);
-      biometric.dismissNotice();
-    },
+    onMutate: () => setFormErrorCode(null),
     // 네트워크 오류·타임아웃은 공용 표시기가 오류 토스트로 보낸다(입력값 유지).
     onError: presentInline,
   });
+
+  // 생체 단계 실패(차단·네트워크 등)도 로그인과 같은 표시기로 보여준다. 사용자는 [로그인]을 다시 누른다.
+  const biometricVerify = useBiometricVerify({ onError: presentInline });
+
+  /**
+   * 생체 키가 등록된 메시지 코드 계정: 인증번호 대신 생체로 확인한다(프롬프트의 취소 버튼이 [인증번호로 받기]).
+   * 생체가 취소·실패·잠기면 같은 challenge로 인증번호 시트를 연다. 사용자가 고른 취소가 아니면 이유를 짧게 알린다.
+   */
+  const verifyBiometricOrCode = async (challenge: BiometricChallenge) => {
+    const outcome = await biometricVerify.mutateAsync(challenge).then(({ result }) => result, () => null);
+    if (!outcome) return;
+    if (outcome.status === 'TEMP_PASSWORD_REQUIRED') router.push('/temp-password');
+    if (outcome.status !== 'USE_CODE') return;
+    if (outcome.reason !== 'cancelled') {
+      showInfoToast({ id: 'biometric-fallback', title: t(`auth.biometricLogin.fallback.${outcome.reason}`) });
+    }
+    await openSheet('/verify');
+  };
 
   /**
    * 로그인 결과에 따른 이동. 비밀번호는 일부러 입력란에 남긴다: 로그인 성공 후 이 화면을 떠날 때 OS 비밀번호 관리자(Google / Samsung Pass / iCloud Keychain)가
@@ -58,7 +68,10 @@ export function useSignIn() {
    * `openSheet`가 띄우기 전에 입력란을 블러하므로 시트가 닫혀도 비밀번호 칸에 포커스·키보드가 돌아오지 않는다.
    */
   const routeAfterLogin = async (result: LoginResult) => {
-    if (result.status === 'CHALLENGE_REQUIRED') await openSheet('/verify');
+    if (result.status === 'CHALLENGE_REQUIRED') {
+      if (result.biometric) await verifyBiometricOrCode(result.biometric);
+      else await openSheet('/verify');
+    }
     // 임시비밀번호: 새 비밀번호를 등록하기 전에는 홈으로 갈 수 없다.
     else if (result.status === 'TEMP_PASSWORD_REQUIRED') router.push('/temp-password');
     // 로그인 완료(`AUTHENTICATED`)는 라우트 그룹이 바뀌어 `Stack.Protected`가 홈으로 보낸다.
@@ -72,30 +85,22 @@ export function useSignIn() {
       login.mutate(input, {
         onSuccess: (result) => void routeAfterLogin(result).finally(done),
         onError: done,
-        onSettled: () => login.reset(),
+        onSettled: () => {
+          login.reset();
+          biometricVerify.reset();
+        },
       });
     });
   }
 
   return {
-    pending: login.isPending,
+    pending: login.isPending || biometricVerify.isPending,
     formError,
     passwordResetKey: rejectedCount,
     sessionEnded,
     submit,
     /** 사용자가 입력을 고치기 시작함: 폼 오류를 닫는다. */
-    dismissFormError: () => {
-      setFormErrorCode(null);
-      biometric.dismissNotice();
-    },
-    biometric: {
-      available: biometric.available,
-      pending: biometric.pending,
-      onPress: () => {
-        setFormErrorCode(null);
-        biometric.start();
-      },
-    },
+    dismissFormError: () => setFormErrorCode(null),
     acknowledgeSessionEnded,
   };
 }

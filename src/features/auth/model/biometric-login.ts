@@ -5,24 +5,26 @@ import { translate } from '@/shared/i18n';
 import { STORAGE_KEYS, storage } from '@/shared/lib/storage';
 
 import { biometricKey, type SignResult } from './biometric-key';
-import { getDeviceInfo } from './device-info';
-import { clearDeviceSecret, loadDeviceSecret } from './device-secret';
-import { BIOMETRIC_SECURE_KEYS, ensureFreshInstallHandled } from './fresh-install';
+import { loadDeviceSecret } from './device-secret';
+import { BIOMETRIC_SECURE_KEYS } from './fresh-install';
 import { assembleJws, jwsSigningInput } from './jws';
-import type { Authenticated, VerifyApiResult } from './schemas';
-import { biometricApi, type BiometricChallenge } from '../api/biometric-api';
+import type { Authenticated, BiometricChallenge, VerifyApiResult } from './schemas';
+import { biometricApi } from '../api/biometric-api';
 
 /**
- * crypto-bound 생체 로그인(설계 `docs/architecture/biometric-login.md`). 서버가 준 일회용 챌린지 값으로 JWS(ES256 compact)를 만들어
- * 생체로만 풀리는 하드웨어 키로 서명하고 서버가 공개키로 검증한다. 토큰 정책은 그대로다: 생체 로그인도 매번 서버가 새 토큰을 주고 토큰은 메모리에만 둔다.
+ * crypto-bound 생체 인증(설계 `docs/architecture/biometric-login.md`). 로그인은 항상 아이디·비밀번호이고, 이 기기에 생체 키가 등록된
+ * 메시지 코드 계정은 비밀번호 다음 단계(`BIOMETRIC_REQUIRED`)에서 **인증번호 대신** 생체 서명으로 확인한다(2026-12-02 사용자 결정).
+ * 서버가 준 일회용 challenge 값으로 JWS(ES256 compact)를 만들어 생체로만 풀리는 하드웨어 키로 서명하고 서버가 공개키로 검증한다.
+ * 생체가 실패·취소·잠기면 같은 흐름에서 인증번호로 확인한다. 토큰 정책은 그대로다(매번 서버가 새 토큰, 메모리 전용).
  *
  * 기기에 남는 것: 하드웨어 개인키(밖으로 나오지 않음), SecureStore 표식 둘(비밀 아님, `BIOMETRIC_SECURE_KEYS`),
- * kv-store "다시 보지 않기". JWS·챌린지·deviceSecret은 로그로 남기지 않는다.
+ * kv-store "다시 보지 않기". JWS·challenge·deviceSecret은 로그로 남기지 않는다.
  *
- * 실패 처리(2026-12-02 사용자 결정). 서버는 기기 비밀키가 맞은 뒤의 서명 실패를 비밀번호 실패 횟수에 합산한다(서버 1단계 계약,
- * 5번째는 400 `ACCOUNT_LOCKED` → 기존 잠김 화면). 앱은 실패한 챌린지를 재시도하지 않는다:
- * - OS 생체 잠금: 키는 두고 저장된 deviceSecret만 지운다 → 비밀번호 + OTP → 새 deviceSecret, 서버 등록은 유지 → 다음 실행 생체 로그인(재등록 없음).
- * - 키 무효(생체 정보 변경)·서버 `BIOMETRIC_INVALID`: 키와 "등록됨" 표식을 지우고 "재등록 대기"를 남긴다 → 비밀번호 로그인 뒤 대화상자 없이 다시 등록.
+ * 실패 처리. 서버는 기기 비밀키가 맞은 뒤의 서명 실패를 비밀번호 실패 횟수에 합산한다(5번째는 400 `ACCOUNT_LOCKED` → 기존 잠김 화면).
+ * 앱은 실패한 challenge를 재시도하지 않는다:
+ * - 취소·OS 생체 잠금·일시적 실패: 키는 그대로 두고 인증번호로 확인한다(다음 로그인에 다시 생체).
+ * - 키 무효(생체 정보 변경)·서버 `BIOMETRIC_INVALID`: 키와 "등록됨" 표식을 지우고 "재등록 대기"를 남긴 뒤 인증번호로 확인한다
+ *   → 로그인 뒤 대화상자 없이 프롬프트 한 번으로 다시 등록(`biometric-follow-up.ts`).
  */
 
 async function hasMarker(key: string): Promise<boolean> {
@@ -38,7 +40,7 @@ async function setMarker(key: string, on: boolean): Promise<void> {
     if (on) await SecureStore.setItemAsync(key, '1', { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
     else await SecureStore.deleteItemAsync(key);
   } catch {
-    // 표식 실패의 최악은 생체 로그인 버튼이 한 번 더 보이거나 안 보이는 것이다(서버가 최종 판단).
+    // 표식 실패의 최악은 설정 토글 표시가 한 번 어긋나거나 재등록을 한 번 놓치는 것이다(서버 상태가 최종).
   }
 }
 
@@ -81,59 +83,46 @@ async function signChallenge(challenge: BiometricChallenge, title: string, cance
   }
 }
 
-/** 로그인 화면에 생체 로그인을 보일지: 등록 표식 + 하드웨어 키 + 등록 기기 비밀키(잠금 뒤 OTP 전이면 없음)가 모두 있어야 한다. */
-export async function isBiometricLoginReady(): Promise<boolean> {
-  await ensureFreshInstallHandled();
-  const [enrolled, hasKey, deviceSecret] = await Promise.all([
-    hasMarker(BIOMETRIC_SECURE_KEYS.enrolled),
-    biometricKey.hasKey().catch(() => false),
-    loadDeviceSecret(),
-  ]);
-  return enrolled && hasKey && deviceSecret !== undefined;
-}
-
 /** 이 기기에 생체 로그인이 켜져 있는가(설정 토글 표시용). */
 export const isBiometricLoginEnrolled = () => hasMarker(BIOMETRIC_SECURE_KEYS.enrolled);
 
-/** 비밀번호로 로그인해야 하는 이유(로그인 화면 안내 문구 `auth.biometricLogin.notice.<reason>`). */
-export type BiometricFallbackReason = 'lockedOut' | 'changed' | 'invalid' | 'unavailable' | 'failed';
+/** 인증번호로 확인해야 하는 이유. `cancelled`는 사용자가 [인증번호로 받기]를 고른 것이라 따로 안내하지 않는다(`auth.biometricLogin.fallback.<reason>`). */
+export type BiometricFallbackReason = 'cancelled' | 'lockedOut' | 'changed' | 'invalid' | 'unavailable' | 'failed';
 
-export type BiometricSignInOutcome =
-  | { kind: 'signedIn'; result: VerifyApiResult }
-  | { kind: 'cancelled' }
-  | { kind: 'usePassword'; reason: BiometricFallbackReason };
+export type BiometricVerifyOutcome = { kind: 'verified'; result: VerifyApiResult } | { kind: 'useCode'; reason: BiometricFallbackReason };
 
 /**
- * 생체 로그인: 챌린지 → 생체 프롬프트 안에서 서명 → 로그인. 서버 차단 오류(점검·잠김·정지 등)는 그대로 던진다.
- * 무결성 nonce는 일회용이라 시도마다 기기 정보를 새로 모은다. 챌린지도 일회용(120초)이라 실패하면 다음 시도에서 새로 받는다.
+ * 로그인 생체 단계(`BIOMETRIC_REQUIRED`): 생체 프롬프트 안에서 challenge를 서명해 서버에 보낸다. 프롬프트의 취소 버튼이 [인증번호로 받기]다.
+ * 서버 차단 오류(점검·잠김·정지 등)는 그대로 던진다. `challengeToken`과 `signal`은 인증번호 단계와 같은 challenge(`challenge-vault`)의 것이다.
  */
-export async function signInWithBiometric(): Promise<BiometricSignInOutcome> {
-  const device = await getDeviceInfo();
-  const challenge = await biometricApi.requestLoginChallenge(device);
-  const signed = await signChallenge(challenge, translate('auth.biometricLogin.prompt'), translate('auth.biometricLogin.usePassword'));
+export async function verifyWithBiometric(
+  challenge: BiometricChallenge,
+  challengeToken: string,
+  signal: AbortSignal,
+): Promise<BiometricVerifyOutcome> {
+  // 서버는 등록됐다고 보지만 이 기기에 키가 없다(앱 데이터 삭제 등): 프롬프트 없이 인증번호로 간다. 로그인 뒤 상태 맞추기가 정리한다.
+  if (!(await biometricKey.hasKey())) return { kind: 'useCode', reason: 'unavailable' };
 
+  const signed = await signChallenge(challenge, translate('auth.biometricLogin.prompt'), translate('auth.biometricLogin.useCode'));
   switch (signed.status) {
     case 'signed':
       break;
-    case 'cancelled':
-      return { kind: 'cancelled' };
-    case 'lockedOut':
-      await clearDeviceSecret();
-      return { kind: 'usePassword', reason: 'lockedOut' };
     case 'invalidated':
       await invalidateLocalKey();
-      return { kind: 'usePassword', reason: 'changed' };
+      return { kind: 'useCode', reason: 'changed' };
+    case 'cancelled':
+    case 'lockedOut':
     case 'unavailable':
     case 'failed':
-      return { kind: 'usePassword', reason: signed.status };
+      return { kind: 'useCode', reason: signed.status };
   }
 
   try {
-    return { kind: 'signedIn', result: await biometricApi.login({ challengeId: challenge.challengeId, jws: signed.jws, device }) };
+    return { kind: 'verified', result: await biometricApi.verify({ challengeToken, challengeId: challenge.challengeId, jws: signed.jws, signal }) };
   } catch (error) {
     if (!isApiError(error) || error.code !== 'BIOMETRIC_INVALID') throw error;
     await invalidateLocalKey();
-    return { kind: 'usePassword', reason: 'invalid' };
+    return { kind: 'useCode', reason: 'invalid' };
   }
 }
 
