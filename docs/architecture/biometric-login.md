@@ -1,0 +1,277 @@
+# 생체 인증 로그인 설계 (crypto-bound)
+
+상태: **설계 확정 중, 구현 전 (서버 신규 필드·엔드포인트는 사용자 최종 승인 후)**
+작성: 2026-12-02. 서버 세션 검토 의견, 같은 날 사용자 결정, 서버 세션 경유 사용자 결정을 반영했다. 남은 결정(저장 위치 A/B, 키 증명 시점)은 `docs/pending-decisions.md` 17번.
+
+## 결정 기록
+
+| 날짜 | 결정 | 출처 |
+| --- | --- | --- |
+| 2026-12-02 | 등록 제안 대화상자 + "다시 보지 않기"(기기 저장), 등록에 JWT + 세션 jti·기기 바인딩 ENROLL 챌린지 필요 | 사용자 |
+| 2026-12-02 | 등록 때 비밀번호 재입력 없음 | 사용자 |
+| 2026-12-02 | 등록 중 기기 변경·deviceSecret 재발급이면 조건부 UPDATE 한 문장으로 실패 | 사용자 |
+| 2026-12-02 | 챌린지 용도 바인딩, payload에 앱 식별자, 서버가 payload 재구성 | 사용자 |
+| 2026-12-02 | 서명 실패는 비밀번호와 같은 계정 5회 잠금에 합산. 단, deviceId + deviceSecret이 맞은 뒤의 서명 실패만(OS 생체 불일치는 서버에 오지 않음) | 사용자, 서버 세션 경유 사용자 결정(앱 제안에 서버 동의) |
+| 2026-12-02 | 생체 로그인 성공 시 비밀번호 실패 횟수 0으로 초기화 | 서버 세션 경유 사용자 결정 |
+| 2026-12-02 | 서명 실패 응답이면 앱이 로컬 키를 즉시 지우고 비밀번호 로그인으로 보냄 | 서버 세션 경유 사용자 결정 |
+| 2026-12-02 | 비밀번호 자가 변경은 생체 키 유지 | 서버 세션 경유 사용자 결정 |
+| 2026-12-02 | rate limit은 WAF에서만 | 서버 세션 경유 사용자 결정 |
+| 2026-12-02 | Play Integrity·App Attest는 당분간 AUDIT, ENFORCE 전환 TODO(서버 커밋 f2d86c9) | 사용자, 서버 |
+| 미정 | 저장 위치 A(`user_info` 컬럼, 권장) / B(별도 테이블), 키 증명 강제 시점 | `docs/pending-decisions.md` 17번 |
+
+## 왜 바꾸는가
+
+지금의 `requireBiometric()`(`features/auth/model/biometric-gate.ts`)는 **event-bound**다. OS 프롬프트 결과를 JS boolean으로 받고 서버는 관여하지 않으므로, 리버스 엔지니어링·후킹(Frida 등)·루팅 기기에서 결과를 `true`로 바꾸면 통과한다. 사용자 요구는 "서버와 통신해서 비밀 값 등 표준 실무 보안을 갖춘 생체 인증"이다.
+
+업계 표준은 **crypto-bound** 생체 인증이다(OWASP MASTG Local Authentication, MASVS-AUTH, FIDO/WebAuthn과 같은 challenge-response 구조).
+
+- 생체로만 풀리는 **하드웨어 개인키**(iOS Secure Enclave, Android Keystore)를 기기 안에서 만든다. 개인키는 밖으로 나오지 않는다.
+- 공개키만 서버에 등록한다.
+- 로그인마다 서버가 **일회용 챌린지**를 주고, 앱은 생체 인증으로 키를 풀어 서명하며, 서버가 공개키로 검증한다.
+- 후킹으로 서명 하나를 가로채도 그 챌린지에만 한 번 쓸 수 있다. 서버 DB가 유출돼도 공개키뿐이라 위조할 수 없다.
+
+### 다른 방식을 쓰지 않는 이유
+
+| 방식 | 판단 |
+| --- | --- |
+| 지금 게이트(`expo-local-authentication` 결과만) | 서버가 결과를 검증할 수 없다. UI 보호 용도로만 남긴다(아래 "기존 게이트") |
+| `expo-secure-store` `requireAuthentication`으로 비밀 값 보관 | 생체 뒤에 **재사용 가능한 bearer 비밀**을 두는 방식이다(SDK 58 문서: iOS `biometryCurrentSet`, Android `setUserAuthenticationRequired`). 꺼낸 값이 JS 메모리로 오므로 한 번 빼면 무기한 재전송된다. 서명 방식은 매번 일회용 서명만 나온다 |
+| `react-native-biometrics` | 마지막 배포 3.0.1(2022-09, npm). iOS 키가 Secure Enclave가 아닌 RSA 2048 + `kSecAccessControlBiometryAny`라 생체 정보 변경 시 무효화가 없다(`ios/ReactNativeBiometrics.m`). New Architecture 이전에 멈춤 |
+| **로컬 Expo 모듈(채택)** | Swift·Kotlin 직접 구현, 서드파티 없음. 선례 `modules/device-security`(2026-11-29) |
+
+## 대상과 전제
+
+- **대상:** 로그인 유형이 문자·카카오톡·이메일 OTP(`login_type = 1`)이고, 그 인증을 한 번 이상 통과해 서버에 **등록 기기**(`user_info.device_id` + `device_secret_hash`)로 등록된 기기.
+- **제외:** TOTP(`login_type = 0`). TOTP는 매 로그인 코드 검증이 정책이라 생체로 대체하지 않는다.
+- 서버에 별도 `device` 테이블은 없다. 기기는 `user_info` 컬럼으로 사용자와 1:1이다.
+- 토큰 정책은 그대로다: 생체 로그인도 **매번 서버가 새 토큰을 발급**하고 토큰은 메모리에만 둔다. 저장된 토큰을 생체로 꺼내는 자동 로그인이 아니다.
+- 2026-12-02 "생체 인증은 로그인에 쓰지 않는다" 결정은 이 설계가 승인되면 대체된다(`docs/decisions.md`에 대체 행 추가 예정).
+
+## 키
+
+| | iOS | Android |
+| --- | --- | --- |
+| 위치 | Secure Enclave (`kSecAttrTokenIDSecureEnclave`) | Android Keystore (TEE, 가능하면 StrongBox) |
+| 알고리즘 | EC P-256, 서명 `ecdsaSignatureMessageX962SHA256` | EC secp256r1, `SHA256withECDSA` |
+| 접근 제어 | `.privateKeyUsage` + `.biometryCurrentSet` | `setUserAuthenticationRequired(true)`, API 30+ `setUserAuthenticationParameters(0, AUTH_BIOMETRIC_STRONG)`(그 아래는 validity −1), `setInvalidatedByBiometricEnrollment(true)` |
+| 프롬프트 | `LAContext`(재사용 시간 0) | `BiometricPrompt` + `CryptoObject(Signature)`, `BIOMETRIC_STRONG`(Class 3)만 |
+| 기기 암호 폴백 | 없음 | 없음 |
+| 증명 | 키 자체 증명 없음. App Attest로 "정품 앱이 이 공개키 해시에 서명"을 묶는다 | Key Attestation(`setAttestationChallenge`) 인증서 체인 |
+
+- 공개키는 두 플랫폼 모두 **X.509 SPKI(DER, base64url)** 로 보낸다(iOS의 X9.63 원시 점은 모듈이 SPKI로 감싼다).
+- 기기 암호 폴백은 두지 않는다. 폴백은 비밀번호 로그인이다. Class 3 생체가 없는 기기(일부 얼굴 인식 전용 등)는 등록을 제안하지 않는다.
+
+### 로컬 모듈 API (`modules/biometric-key`, 예정)
+
+| 함수 | 반환 |
+| --- | --- |
+| `isAvailable()` | Class 3 생체·Secure Enclave 사용 가능 여부 |
+| `createKey(alias, attestationChallenge)` | `{ publicKeySpki, androidCertChain? }` |
+| `sign(alias, payload, promptText)` | DER 서명, 또는 `cancelled` / `invalidated` / `lockedOut` / `unavailable` / `failed` (예외 없음) |
+| `hasKey(alias)`, `deleteKey(alias)` | |
+
+`expo-local-authentication`은 기존 UI 게이트 전용으로 남고, 생체 로그인 경로에서는 쓰지 않는다.
+
+## 등록
+
+### UX (2026-12-02 사용자 결정)
+
+- 로그인 성공 직후 다음을 모두 만족하면 **"생체인증을 등록하시겠습니까?"** 대화상자를 띄운다.
+  - 로그인 유형이 문자·카카오톡·이메일 OTP(TOTP 아님)
+  - 서버 응답 `SessionResult.biometricEnrolled = false`
+  - 기기가 Class 3 생체·Secure Enclave를 지원하고 생체가 등록돼 있음
+  - 이 기기에서 "다시 보지 않기"를 고르지 않았음
+- 버튼: [등록] → 등록 흐름 / [나중에] / **[다시 보지 않기]**. "다시 보지 않기"는 생체를 원하지 않는 사용자를 위한 것으로 **기기에만** 저장한다(kv-store, 민감하지 않은 값). 고른 사용자는 이후 실행에서도 평소대로 로그인하고 대화상자를 다시 보지 않는다. 설정에서 직접 켜는 경로는 남긴다.
+- 기기 값과 마찬가지로 재설치하면 이 표식도 지워진다(kv-store는 앱 삭제와 함께 삭제).
+
+### 흐름
+
+```
+[로그인 완료: 메모리 accessToken, login_type=1, 등록 기기(deviceSecret 보유)]
+앱 ─POST /api/users/me/biometric/challenge {purpose: ENROLL}─────────────▶ 서버
+     Redis auth:bio:chal:{challengeId} = {purpose, userId, sessionJti, deviceIdHash, challenge, issuedAt}  TTL 120초
+앱 ◀─{challengeId, payload, expiresIn}─
+앱: createKey(alias, challenge) → 생체 프롬프트 → payload 서명(소유 증명)
+앱 ─POST /api/users/me/biometric {challengeId, publicKey, signature, deviceSecret, attestation?}─▶ 서버
+     1) 챌린지 GETDEL, purpose=ENROLL, userId·세션 jti·deviceIdHash가 요청 토큰과 일치
+     2) 공개키가 P-256 SPKI인지(아니면 BIOMETRIC_KEY_INVALID), keyId = SHA-256(SPKI)
+     3) 서버가 Redis 값으로 payload를 다시 만들어 서명 검증
+     4) 증명 검증(모드에 따름, 아래 "기기 무결성·증명")
+     5) 조건부 UPDATE 한 문장으로 저장 (아래)
+앱 ◀─{enrolled: true}─
+```
+
+**등록 엔드포인트는 공격자가 직접 부를 수 없다.** 요청에는 로그인 JWT(현재 세션)가 필요하고, 서버가 발급한 ENROLL 챌린지는 **사용자 + 세션 jti + 기기(deviceIdHash)** 에 묶여 있으며 한 번 쓰면 사라진다. 저장은 `deviceSecret` 해시가 맞아야 반영된다.
+
+저장 문장(서버 제안):
+
+```sql
+UPDATE user_info SET bio_key_id = ?, bio_public_key = ?, bio_attestation = ?, bio_registered_at = NOW()
+ WHERE user_id = ? AND device_id = ? AND device_secret_hash = ?
+   AND EXISTS (SELECT 1 FROM user WHERE user_id = ? AND login_type = 1)
+-- 0행 → 400 (기기가 바뀌었거나, 등록 중 deviceSecret이 재발급됐거나, TOTP)
+```
+
+등록 도중 기기가 바뀌거나 deviceSecret이 다시 발급되면 0행이라 실패한다(사용자 승인). 재등록은 같은 행을 덮어쓴다.
+
+### 비밀번호 재입력 없음 (사용자 결정)
+
+등록 때 비밀번호를 다시 묻지 않는다. 사용자는 방금 비밀번호 + OTP 또는 등록 기기로 로그인했다(서버 권고와 다름, 사용자 결정 우선).
+
+- **남는 위험:** 액세스 토큰을 훔친 공격자가 그 세션 안에서 챌린지를 받아 자기 키를 등록할 수 있다.
+- **이미 있는 완화:** 챌린지가 세션 jti에 묶임(다른 세션·로그아웃 뒤 불가), 조건부 UPDATE가 `deviceSecret` 해시를 요구(공격자는 Keychain/Keystore의 기기 비밀키도 있어야 함), 감사 로그(`BIO_ENROLL`).
+
+## 생체 로그인
+
+```
+[앱 실행, 로컬 키 있음 → 로그인 화면에 "생체 인증으로 로그인"]
+앱 ─POST /api/auth/biometric/challenge {device, integrity?}──────────────▶ 서버
+     등록 여부와 관계없이 항상 챌린지 발급(등록 여부를 드러내지 않음). rate limit은 WAF에서만
+     Redis = {purpose: LOGIN, deviceIdHash, challenge, issuedAt}  TTL 120초
+앱 ◀─{challengeId, payload, expiresIn}─
+앱: sign(alias, payload) → BiometricPrompt / Face ID → 하드웨어 안에서 서명
+앱 ─POST /api/auth/biometric/login {challengeId, signature, device, deviceSecret, integrity?}─▶ 서버
+     1) integrity.check (지금 AUDIT)
+     2) 챌린지 GETDEL, purpose=LOGIN, deviceIdHash 일치
+     3) device_id로 사용자 조회
+     4) isTrustedDevice(deviceId, deviceSecret)                        ← 여기까지 실패: 401 BIOMETRIC_INVALID, 횟수 증가 없음
+     5) checkUsable, login_type=1
+     6) 잠금 카운터 예약(reserve) — 이미 잠김이면 400 ACCOUNT_LOCKED
+     7) 서명 검증(공개키 없음도 실패) → 실패: 횟수 유지, 5회째 잠금 / 성공: 환불(refund)
+     8) passwordChangePolicy → PASSWORD_CHANGE_REQUIRED 가능
+     9) (선택) bio_key_id 조건 재확인 — 등록 해제와의 경합 대비
+    10) LoginCompletion.complete(…, MATCH): 실패 횟수 초기화, 세션 교체(이전 토큰은 SESSION_REPLACED)
+앱 ◀─기존 로그인 응답(LoginStep): SUCCESS + accessToken | PASSWORD_CHANGE_REQUIRED─
+```
+
+- 응답은 기존 로그인과 같은 `step` 본문이라 앱의 로그인 완료 처리(`apiTokenJson`, `adoptIssuedToken`, 푸시 동기화)를 그대로 쓴다.
+- 로그인 실패는 모두 **401 `BIOMETRIC_INVALID`** 하나로 응답한다(등록 여부·기기 일치 여부를 구분하지 않음). 잠김·정지·점검·필수 업데이트·`DEVICE_INSECURE`는 기존 코드와 화면 그대로다. 앱은 등록 상태를 로그인 응답의 `SessionResult.biometricEnrolled`로만 안다.
+- `PASSWORD_CHANGE_REQUIRED`가 나와도 안전하다: 임시비밀번호 변경은 현재 비밀번호를 요구한다(서버 확인).
+- 한 사용자 한 세션 정책은 그대로다. 생체 로그인도 새 세션을 시작하므로 다른 곳의 토큰은 `SESSION_REPLACED`가 된다.
+
+### 서명 대상(payload)
+
+서버가 Redis 값으로 만들어 내려주고, 검증할 때 **Redis 값으로 다시 만든다**(앱이 보낸 payload를 믿지 않음). 사용자 승인.
+
+```
+korpay-bio-v1|<앱 식별자(번들 ID/패키지명)>|<purpose: LOGIN|ENROLL|STEP_UP>|<challenge base64url>|<deviceIdHash>|<issuedAt>
+```
+
+용도(purpose)와 앱 식별자가 들어가 있어 등록용 서명을 로그인에 쓰거나 다른 용도로 돌려쓸 수 없다.
+
+## 잠금과 rate limit (2026-12-02 사용자 결정)
+
+**생체 서명 실패는 비밀번호 실패와 같은 계정 잠금 횟수로 센다.** 5회면 계정이 잠기고(400 `ACCOUNT_LOCKED`, 기존 세션 종료), 해제는 비밀번호 잠금과 같다(관리자).
+
+DoS 대응: 아이디만 알면 남의 계정을 잠글 수 있는 비밀번호와 달리, **기기 소유를 증명한 요청만 센다.**
+
+- `deviceId` + `deviceSecret`(256비트, 기기 Keychain/Keystore에만 있음)이 등록 기기와 맞은 뒤에야 카운터를 예약한다.
+- deviceSecret이 없거나 틀린 요청, 챌린지가 없거나 재사용된 요청은 401 `BIOMETRIC_INVALID`로 끝나고 **횟수가 늘지 않는다.**
+- 생체 인식 자체의 실패(손가락·얼굴 불일치)는 OS가 세고 잠근다(5회 후 lockout). 서버까지 오는 서명 실패는 앱 변조·키 불일치 같은 비정상 상황이다.
+
+구현은 기존 `AccountLockService.verifySecret(userId, matches, onFailure)`를 쓴다. 이미 **예약 → 비교 → 성공 시 환불** 순서라 동시 요청이 몰려도 한도를 넘는 비교가 없고, 같은 `password_fail_count`를 공유한다. 별도 `bio_fail_count` 컬럼은 만들지 않는다.
+
+- `onFailure`는 401 `BIOMETRIC_INVALID`(data 없음), 한도에 닿으면 `lockNow`가 400 `ACCOUNT_LOCKED` + 세션 종료.
+- 성공하면 `LoginCompletion`의 `recordLogin`이 실패 횟수를 0으로 초기화한다(서버 세션 경유 사용자 결정).
+- **앱 동작:** 서명 실패 응답(401 `BIOMETRIC_INVALID`)을 받으면 로컬 키를 즉시 지우고 비밀번호 로그인으로 보낸다. 키가 무효화된 정상 사용자가 재시도하다 스스로 계정을 잠그는 일을 막는다(서버 세션 경유 사용자 결정).
+- rate limit은 WAF에서만 한다. 서버 애플리케이션에 챌린지 발급 rate limit을 따로 두지 않는다(서버 세션 경유 사용자 결정).
+
+## 무효화
+
+| 사건 | 서버 | 앱 |
+| --- | --- | --- |
+| 생체 정보 변경(지문·얼굴 추가·삭제) | 변화 없음(서명이 안 오므로 로그인 불가) | iOS `.biometryCurrentSet` 키 사용 불가, Android `KeyPermanentlyInvalidatedException` → 로컬 키 삭제, `DELETE /api/users/me/biometric`(로그인 후), "생체 정보가 바뀌어 다시 등록해야 해요" 안내, 비밀번호 로그인 |
+| 다른 기기로 교체·다른 계정이 이 기기를 넘겨받음 | `registerDevice` ①②에서 **기기가 같지 않을 때만** 생체 컬럼을 `device_secret_hash`와 함께 비움. 같은 기기가 OTP를 다시 통과해 deviceSecret만 재발급되면 생체 키는 유지(서버 제안) | 다음 로그인 응답 `biometricEnrolled=false` → 로컬 키 삭제 |
+| 앱 재설치 | 새 `deviceId`라 위와 같이 정리 | **iOS Secure Enclave 키도 Keychain 항목이라 앱 삭제 뒤에도 남는다.** `fresh-install.ts`의 삭제 목록에 키 별칭을 추가한다. Android는 삭제 때 함께 지워짐 |
+| 사용자가 끔(설정) | `DELETE /api/users/me/biometric` | 로컬 키 삭제 |
+| 비밀번호 자가 변경(`PUT /api/users/me/password`) | 유지(기기 비밀키와 같은 정책, 서버 세션 경유 사용자 결정) | 없음 |
+| 임시비밀번호 발급·관리자 초기화 | 관리자 시스템에서 생체 컬럼을 비운다. 서버 CLAUDE.md 운영 체크리스트(`forceLogout` 항목)에 "생체 컬럼 비우기" 추가(서버 쪽 작업) | 다음 로그인 응답으로 로컬 키 정리 |
+| 계정 잠김·정지 | 키 유지, 로그인 때 `ACCOUNT_LOCKED`·`ACCOUNT_SUSPENDED`로 차단 | 기존 안내 화면 |
+| TOTP로 전환 | 로그인·등록 모두 실패, 생체 컬럼 비움 | 로컬 키 정리 |
+
+앱과 서버 상태 불일치는 로그인 응답 `SessionResult.biometricEnrolled`로 맞춘다: 서버가 `false`인데 로컬 키가 있으면 지운다.
+
+## 기존 게이트(`requireBiometric`)의 역할
+
+- **남긴다. UI 전용이며 보안 경계가 아니다.** 서버와 무관한 화면 보호(예정: 홈 금액 보이기)에만 쓴다. 문서와 주석에 이렇게 적는다.
+- 로그인과, 서버가 막아야 하는 민감한 쓰기 동작은 crypto-bound를 쓴다. 서버 step-up(`purpose: STEP_UP` → `stepUpToken`, challenge 키, `aud/typ=stepup`, 5분, 세션 jti 바인딩)은 사용처가 정해질 때 만든다(pending 15번).
+
+## 서버 API 초안 (사용자 승인 대상)
+
+### 저장 (안 A, 서버·세션 권장)
+
+`user_info` 컬럼 추가. 기기가 1:1이고 정리 로직이 `registerDevice` 한 곳에 있어서다. 안 B(별도 `biometric_credential` 테이블)는 여러 기기를 허용할 때 유리하다. 확정은 pending 17번.
+
+| 컬럼 | 형식 | 설명 |
+| --- | --- | --- |
+| `bio_key_id` | char(64) null | SHA-256(SPKI) hex, 서버가 계산 |
+| `bio_public_key` | varchar(200) null | P-256 SPKI base64url |
+| `bio_attestation` | varchar(16) null | `HARDWARE` / `STRONGBOX` / `APP_ATTEST` / `NONE` |
+| `bio_registered_at` | datetime null | |
+| `bio_last_used_at` | datetime null | |
+
+Redis: `auth:bio:chal:{challengeId}`, TTL 120초, `GETDEL`로 소진(`RedisIntegrityNonceStore`와 같은 패턴).
+
+### 엔드포인트
+
+| 메서드·경로 | 인증 | 요청 | 응답 |
+| --- | --- | --- | --- |
+| `POST /api/users/me/biometric/challenge` | JWT | `{ purpose: "ENROLL" }` | `{ challengeId, payload, expiresIn }` |
+| `POST /api/users/me/biometric` | JWT | `{ challengeId, publicKey, signature, deviceSecret, attestation? }` | `{ enrolled: true }` |
+| `DELETE /api/users/me/biometric` | JWT | — | `{ enrolled: false }` (멱등) |
+| `POST /api/auth/biometric/challenge` | 없음 | `{ device, integrity? }` | `{ challengeId, payload, expiresIn }` (항상 발급) |
+| `POST /api/auth/biometric/login` | 없음 | `{ challengeId, signature, device, deviceSecret, integrity? }` | 기존 `LoginStep` |
+| (향후) `POST /api/auth/biometric/step-up` | JWT | `{ challengeId, signature }` | `{ stepUpToken }` |
+
+`attestation`: Android `{ androidCertChain: string[] }`, iOS `{ appAttestKeyId, assertion }`(clientDataHash = SHA-256(payload ‖ publicKey)).
+로그인 완료 응답(`SessionResult`)에 `biometricEnrolled: boolean`을 추가한다.
+
+### 오류 코드
+
+| status | code | 언제 |
+| --- | --- | --- |
+| 401 | `BIOMETRIC_INVALID` (신규) | 생체 로그인 실패 전부(챌린지 없음·재사용, 기기·deviceSecret 불일치, 미등록, 서명 불일치). 횟수 증가는 기기 소유 증명 뒤 서명 실패만 |
+| 400 | `BIOMETRIC_KEY_INVALID` (신규) | 등록: P-256 SPKI 아님, 소유 증명 서명 불일치, 증명 실패(ENFORCE) |
+| 400 | `BIOMETRIC_ENROLL_REJECTED` (신규, 이름은 서버가 정함) | 등록 조건부 UPDATE 0행(기기 변경·deviceSecret 재발급·TOTP) |
+| 401 | `CHALLENGE_EXPIRED` (재사용) | 등록 챌린지 없음·만료·세션 불일치 |
+| 400 | `ACCOUNT_LOCKED`, `ACCOUNT_SUSPENDED`, `UNSUPPORTED_LOGIN_TYPE`, `DEVICE_INSECURE` (재사용) | 기존 의미 그대로 |
+
+### 서버 구현 메모 (서버 세션 검토 의견)
+
+- `/api/auth/**`는 이미 permitAll이다.
+- 새 서비스는 `auth/application`에 둔다(`LoginCompletion.complete`가 package-private). 단계 순서는 위 "생체 인증 로그인"을 따른다.
+- 감사: `AuthAuditFilter.EVENTS`에 `BIO_CHALLENGE`, `BIO_LOGIN`, `BIO_ENROLL`, `BIO_DELETE` 추가(10개를 넘으면 `Map.of` → `Map.ofEntries`).
+- Logbook에서 `signature`, `publicKey`, `attestation`, `deviceSecret`을 가린다.
+- 증명 검증은 별도 포트 `BiometricKeyAttestationVerifier`(모드 OFF / AUDIT / ENFORCE).
+  - Android 체인: Google 루트, 폐기 목록, challenge, purpose SIGN, userAuthRequired, `BIOMETRIC_STRONG`, origin GENERATED, TEE/StrongBox, 패키지명·서명 digest. Google 증명 루트 교체에 대비해 신뢰 루트를 설정으로 갱신할 수 있게 한다.
+  - iOS: App Attest는 앱 인스턴스만 증명한다. `APP_ATTEST`는 "정품 앱이 생체 공개키 해시에 서명했다"는 뜻이다.
+
+## 기기 무결성·증명 (2026-12-02 사용자 결정)
+
+Play Integrity·App Attest와 키 증명은 **당분간 AUDIT**(기록만, 차단 안 함)이다. 생체 로그인·등록 요청은 기존 로그인과 같은 `device.integrity`를 실을 수 있다.
+
+- TODO: 무결성(Play Integrity standard request, App Attest)과 `BiometricKeyAttestationVerifier`를 ENFORCE로 올린다. 서버는 AUDIT→ENFORCE TODO 주석을 `DeviceIntegrityService`와 `application.yaml`에 추가했다(서버 커밋 f2d86c9). 앱 쪽 주석은 main 세션이 단다.
+- 키 증명(Key Attestation·App Attest 바인딩)을 언제 강제할지는 미정이다(pending 17번).
+
+## 설계 후에도 남는 위협
+
+| 위협 | 설계로 막히는가 | 추가 대책 |
+| --- | --- | --- |
+| 후킹으로 생체 결과 위조 | 막힘. 서명 없이는 서버 통과 불가 | — |
+| 서명·deviceSecret 가로채기 후 재전송 | 막힘. 챌린지 일회용·120초·용도·기기 바인딩 | — |
+| 서버 DB 유출 | 공개키뿐이라 위조 불가 | — |
+| 루팅·후킹된 기기에서 사용자가 생체 인증할 때 공격자 챌린지에 서명시킴(실시간 악용) | 키는 못 빼지만 그 순간의 서명은 악용 가능 | Play Integrity·App Attest ENFORCE로 변조 앱·루팅 기기 차단 |
+| 소프트웨어 Keystore 기기, 변조된 앱이 만든 키 등록 | AUDIT 동안은 기록만 | Key Attestation(TEE/StrongBox, 패키지 서명) ENFORCE |
+| iOS 키가 Secure Enclave에서 생성됐는지 서버가 직접 증명할 방법 없음 | 플랫폼 한계 | App Attest로 정품 앱 바인딩 |
+| 탈취한 액세스 토큰으로 세션 안에서 키 등록 | deviceSecret 필요 + jti 바인딩 + 감사 로그 | (비밀번호 재입력은 사용자 결정으로 안 함) |
+| 강요, 잠든 사용자, 약한 얼굴 인식 | Class 3 강제로 일부 완화 | 정책 영역 |
+| 로그인 뒤 메모리 토큰 탈취 | 이 설계와 무관(기존과 같음) | 무결성 ENFORCE |
+
+## 출처
+
+- OWASP MASTG Local Authentication(event-bound vs crypto-bound), MASVS-AUTH
+- Android Developers "Show a biometric authentication dialog"(CryptoObject, `BIOMETRIC_STRONG`), Key Attestation
+- Apple "Protecting keys with the Secure Enclave", App Attest(DeviceCheck)
+- Expo SDK 58 SecureStore `requireAuthentication`: https://docs.expo.dev/versions/v58.0.0/sdk/securestore/
+- npm `react-native-biometrics` 3.0.1(2022-09), GitHub SelfLender/react-native-biometrics `ios/ReactNativeBiometrics.m`
+- 서버 코드: `SessionService`, `AccountLockService`, `ChallengeService`, `LoginService`, `LoginCompletion`, `DeviceIntegrityService`, `UserInfoRepositoryImpl.registerDevice`, `ddl_user_info.sql`
