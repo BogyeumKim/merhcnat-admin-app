@@ -68,6 +68,7 @@ export function SupportContactButtons({ header = false }: SupportContactButtonsP
         </Column>
       ) : null}
       <FitRow
+        equalWidths
         spacing={spacing.sm}
         stackedSpacing={spacing.sm}>
         <Column modifiers={equal.cellModifiers}>

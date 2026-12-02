@@ -21,6 +21,11 @@ data class FitRowProps(
   val spacing: Double = 0.0,
   /** 위아래로 쌓을 때 자식 사이 간격(dp). */
   val stackedSpacing: Double = 0.0,
+  /**
+   * 나란할 때 모든 자식이 같은 폭(짝 버튼). Compose에서는 칸의 `weight(1)`이 같은 폭과
+   * 판단 기준(넓은 쪽 × 개수, `Row`의 최대 고유 폭)을 이미 만들어, iOS와 같은 prop만 받는다.
+   */
+  val equalWidths: Boolean = false,
   val modifiers: ModifierList = emptyList()
 ) : ComposeProps
 

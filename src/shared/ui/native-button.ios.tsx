@@ -77,7 +77,9 @@ export function NativeButton({
       onPress={loading ? noop : onPress}
       testID={testID}
       modifiers={buttonModifiers}
-      style={FULL_WIDTH_STYLE}>
+      // 짝 버튼(`equalHeight`)은 칸(`FitRow` 안 SwiftUI 스택)이 폭을 정하고 라벨 프레임이 그 폭을 채운다.
+      // `FitRow` 아래에서는 퍼센트가 풀리지 않아 `'100%'`를 주면 버튼이 내용 폭으로 줄어들었다(펼친 Duo 실측).
+      style={equalHeight?.fill ? undefined : FULL_WIDTH_STYLE}>
       <Column
         alignment="center"
         modifiers={equalHeight?.fill ? LABEL_FRAME_FILL : LABEL_FRAME}
