@@ -8,7 +8,7 @@
 - 아이콘: 거래 `creditcard`/`credit_card`, 정산 `wonsign.circle`/`account_balance_wallet`, 전체메뉴 `line.3.horizontal`/`menu`. 웹 탭은 네이티브 맨 위로·루트로 효과를 끄고 같은 탭 다시 누름을 웹(`tab.reselect`)이 처리한다.
 - **홈**: 매출 요약 카드 등(아래 "현재 구현"). 상단 바: 알림만. 설정 진입점은 웹 전체메뉴 "설정"(`nav.openNative`) 하나다(임시 홈 톱니는 2026-11-29 제거).
 - **전체메뉴**: 웹이 그린다(메뉴 정의는 웹 `entities/menu/model/catalog.ts`, 로그아웃은 브리지 `auth.signOutRequest` → 앱 확인 대화상자). 네이티브 전체메뉴 화면(`menu-screen`, 카테고리 행)은 삭제했다.
-- 네이티브 `features/menu`에는 홈이 쓰는 카탈로그(`visibleItemIds`)·`openMenuItem`·`/feature/[id]` 임시 화면만 남았다. 혜택·선지급·알림(공지 placeholder)은 화면이 생기기 전까지 임시 화면으로 연다.
+- 네이티브 `features/menu`에는 카탈로그(`MENU_CATALOG`, `/feature/[id]`의 id 검사)·`openMenuItem`·`/feature/[id]` 임시 화면만 남았다. 혜택·선지급·알림(공지 placeholder)은 화면이 생기기 전까지 임시 화면으로 연다.
 - 홈 카드 → 웹 탭 경로(`openWebTab(WEB_PATHS.x)`, 브리지 `nav.open`, 전달 방식은 `webview.md` "홈 카드 → 웹 경로"): 오늘 매출 → 거래 `/transactions/history?period=today`, 확인할 일: 결제 실패 → `/transactions/failed?period=today`, 처리 중인 취소 요청 → `/transactions/cancel-requests`(웹 nav 경로는 `period` 쿼리만 받아 상태 필터 없이 목록 전체가 열린다), 자주 쓰는 기능: 결제 요청 → 거래 탭 첫 화면 `/transactions`(웹에 문자·카카오톡을 합친 경로가 없음), 현금영수증 → `/transactions/cash-receipts`, 내 가맹점 > → `/menu/merchant-info`, 최신 공지 → `/menu/notices/<id>`, FAQ → `/menu/faq`. 이번 달 매출·입금 예정은 탭 루트만 연다. 웹 라우트 값은 `features/web-tabs/model/web-paths.ts` 한 곳(웹 카탈로그 `entities/menu/model/catalog.ts`의 page id와 맞춘다).
 
 ## 단일 출처

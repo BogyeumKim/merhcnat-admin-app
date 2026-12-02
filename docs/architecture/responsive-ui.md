@@ -11,7 +11,7 @@
 
 ## 1. 레이아웃은 "기기"가 아니라 "창 크기"를 본다
 
-- `useWindowLayout()`(`shared/theme/layout.ts`): 너비 breakpoint **600dp, 840dp** (Material window size class 구분. 일반 지식, 이번 세션에서 문서 재확인 안 함), 가로 여부, `isShort`(높이 < 520), `fontScale`.
+- `useWindowLayout()`(`shared/theme/layout.ts`): 넓은 창 기준 **600dp**(`isWide`, Material window size class compact/medium 경계. 일반 지식, 이번 세션에서 문서 재확인 안 함), `isShort`(높이 < 520), `fontScale`. (840dp `expanded` 구분·가로 여부 값은 읽는 곳이 없어 2026-12-02 삭제)
 - **칸 수 규칙(2026-12-01 갱신): 시트·목록·일반 폼 화면은 모든 창에서 한 컬럼, 로그인·인증·차단 화면은 넓은 창에서 2칸(아래 1-2), 대시보드형 카드 화면(홈)은 넓은 창에서 2칸(아래 1-1).**
 - **로그인·인증·차단 화면은 넓은 창에서 2칸, 폰은 한 단**(2026-12-01 사용자 결정. 이전 "모든 창에서 한 단, 좌우 분할 폐기"(2026-11)를 대체). 상세 1-2. 위쪽 여백은 `useHeroTopSpacing()`(넓은 창은 창 높이의 10%, 최소 `spacing.xl`). 화면 컴포넌트는 공용 셸만 조합하고 창 크기로 분기하지 않는다. 로고는 모든 셸이 `BrandLogoHost`(`shared/ui/brand-logo`) 하나로 그린다.
 - 콘텐츠 최대 폭은 `FormColumn`/`FormFooter`가 iOS `frame(maxWidth)`, Android 계산 `width()`로 강제한다(범용 style에 maxWidth 없음). 폼 시트도 같은 컬럼이라 넓은 시트에서 왼쪽으로 쏠리지 않는다.
@@ -61,7 +61,7 @@
   - Android: Compose 표준 `Row(Modifier.height(IntrinsicSize.Min))` + `fillMaxHeight()`가 정답이지만 @expo/ui 58.0.29는 `IntrinsicSize`를 `width`에만 받는다(`height`는 dp만, `matchParentSize`는 `Box` 안 전용). 그래서 짝마다 *내용*의 높이를 `onSizeChanged`로 받아 가장 큰 값을 면의 `defaultMinSize(minHeight)`로 준다(측정은 안쪽, 최소 높이는 바깥이라 되먹임 없음, 줄바꿈이 풀리면 작아짐).
   - 쌓을 때(손쉬운 사용 글꼴, 좁은 칸)는 맞추지 않는다. 홈 두 칸(`HomeColumns`)은 칸마다 카드를 쌓는 배치라 맞추지 않는다.
 - **금액은 숫자 중간이나 통화 기호 앞뒤에서 꺾이지 않는다**: 영어 금액은 웹 탭과 같은 Intl 표기 `₩28,430,000`(이전 `KRW 28,430,000`은 반 폭 타일에서 "KRW"만 한 줄로 꺾였다, Medium Phone 실측). 한국어 `28,430,000원`과 길이가 같다.
-- **요약 타일은 반 폭에 9자리 금액이 한 줄로 들어갈 때만 나란히** 둔다(`features/home/model/tile-metrics.*`, `figure` 20 굵게 실측: Android "128,430,000원" 129dp, iOS 149pt → 최소 칸 폭 Android 390dp, iOS 432pt, 글꼴 배율만큼 늘림). 칸 폭은 창 폭 − 좌우 safe area(접힌 Duo 오른쪽 84pt)를 칸 수로 나눈 값. 결과: Medium Phone(411dp)·펼친 Fold·펼친 Duo는 나란히, 360dp 폰·iPhone SE·일반 iPhone(≤430pt)·접힌 Duo는 위아래. 10자리(10억 원) 이상은 보장하지 않는다(`docs/pending-decisions.md`).
+- **요약 타일은 반 폭에 9자리 금액이 한 줄로 들어갈 때만 나란히** 둔다(백업 `features/home/legacy-expo-ui/legacy-tile-metrics.*`에만 남음, RN 홈은 위 `flexWrap`. `figure` 20 굵게 실측: Android "128,430,000원" 129dp, iOS 149pt → 최소 칸 폭 Android 390dp, iOS 432pt, 글꼴 배율만큼 늘림). 칸 폭은 창 폭 − 좌우 safe area(접힌 Duo 오른쪽 84pt)를 칸 수로 나눈 값. 결과: Medium Phone(411dp)·펼친 Fold·펼친 Duo는 나란히, 360dp 폰·iPhone SE·일반 iPhone(≤430pt)·접힌 Duo는 위아래. 10자리(10억 원) 이상은 보장하지 않는다(`docs/pending-decisions.md`).
 - 영어 고객센터 버튼은 "KakaoTalk"(접근성 이름은 "Chat with support on KakaoTalk"): "KakaoTalk chat"은 접힌 Duo 반 폭에서 두 줄로 꺾였다.
 
 ### 1-4. RN 홈과 탭 통합·접기/펼치기 (2026-12-02)

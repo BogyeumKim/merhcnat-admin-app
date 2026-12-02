@@ -2,11 +2,11 @@ import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
- * dp 단위 너비 브레이크포인트로, Material window size class(compact < 600, medium < 840,
- * expanded)를 따른다. 레이아웃은 기기 이름이 아니라 *윈도우*에 반응하므로 폴더블(iPhone Duo, Galaxy Fold),
+ * 넓은 창으로 보는 최소 너비(dp). Material window size class의 compact/medium 경계(600)를 따른다.
+ * 레이아웃은 기기 이름이 아니라 *윈도우*에 반응하므로 폴더블(iPhone Duo, Galaxy Fold),
  * 태블릿, 분할 화면, iOS 27 크기 조절 윈도우가 모두 같은 방식으로 동작한다.
  */
-const BREAKPOINTS = { medium: 600, expanded: 840 } as const;
+const WIDE_MIN_WIDTH = 600;
 
 /**
  * 폼·시트·카드 같은 콘텐츠 컬럼의 최대 폭(좌우 여백 포함, dp). 넓은 창에서는 이 폭으로 가운데 정렬한다.
@@ -68,17 +68,12 @@ const LARGE_TEXT_FONT_SCALE = 1.6;
 /** iOS large detent 시트의 위 끝 = 창 위 safe area + 이 값(pt, 대략). 위 인셋이 0인 펼친·접힌 iPhone Duo 실측 약 8pt. */
 const IOS_LARGE_DETENT_TOP = 10;
 
-type WidthClass = 'compact' | 'medium' | 'expanded';
-
 export function useWindowLayout() {
   const { width, height, fontScale } = useWindowDimensions();
   const { top } = useSafeAreaInsets();
 
-  const widthClass: WidthClass =
-    width >= BREAKPOINTS.expanded ? 'expanded' : width >= BREAKPOINTS.medium ? 'medium' : 'compact';
-  const isLandscape = width > height;
-  /** 펼친 폴더블, 태블릿, 넓은 창: 콘텐츠를 `CONTENT_MAX_WIDTH`로 가운데 둔다. */
-  const isWide = widthClass !== 'compact';
+  /** 펼친 폴더블, 태블릿, 넓은 창(Material medium 이상): 콘텐츠를 `CONTENT_MAX_WIDTH`로 가운데 둔다. */
+  const isWide = width >= WIDE_MIN_WIDTH;
   /** 세로 공간이 매우 적을 때(휴대폰 가로, 분할 화면): 장식 요소를 줄인다. */
   const isShort = height < 520;
 
@@ -124,8 +119,6 @@ export function useWindowLayout() {
     width,
     height,
     fontScale,
-    widthClass,
-    isLandscape,
     isWide,
     isShort,
     isLargeText,

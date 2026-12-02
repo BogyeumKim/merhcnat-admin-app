@@ -21,7 +21,7 @@ if grep -qE 'Dimensions\.get\(' "$FILE_PATH"; then
   add "Dimensions.get() 금지: 창 크기가 바뀌어도(접기/펼치기, iOS 27 리사이즈) 갱신되지 않는다. useWindowLayout()/useWindowDimensions()를 쓴다."$'\n'"$(hits 'Dimensions\.get\(')"
 fi
 if grep -qE '(deviceType|DeviceType\.|modelName|isTablet|isFold|isDuo|isIPad)' "$FILE_PATH"; then
-  add "기기 종류/모델로 레이아웃을 나누지 않는다. 창 크기(useWindowLayout의 widthClass/isWide/isShort)로만 분기한다."$'\n'"$(hits '(deviceType|DeviceType\.|modelName|isTablet|isFold|isDuo|isIPad)')"
+  add "기기 종류/모델로 레이아웃을 나누지 않는다. 창 크기(useWindowLayout의 isWide/isShort)로만 분기한다."$'\n'"$(hits '(deviceType|DeviceType\.|modelName|isTablet|isFold|isDuo|isIPad)')"
 fi
 if grep -qE '(^|[^a-zA-Z])width:\s*[3-9][0-9]{2}([^0-9]|$)|(^|[^a-zA-Z])width:\s*[0-9]{4}' "$FILE_PATH"; then
   add "300dp 이상 고정 width 금지: 좁은 창(320dp)과 접힌 화면에서 잘린다. width: '100%' + 최대 폭(CONTENT_MAX_WIDTH, FormColumn/useContentWidthModifiers)을 쓴다."$'\n'"$(hits '(^|[^a-zA-Z])width:\s*([3-9][0-9]{2}|[0-9]{4})')"
