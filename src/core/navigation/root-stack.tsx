@@ -48,7 +48,7 @@ const verifySheetOptions = (background: string, full: boolean, fullDetent: numbe
 const helpSheetOptions = (background: string, full: boolean, fullDetent: number, floating: boolean) =>
   sheetOptions(background, full ? [fullDetent] : process.env.EXPO_OS === 'android' ? [1] : [0.92], floating);
 
-/** 로그인 공지: 탭 화면 위에 내용 높이만큼만 뜨는 바텀 시트 (iOS/Android 모두 부분 높이). */
+/** 로그인 공지·생체 인증 등록 제안: 탭 화면 위에 내용 높이만큼만 뜨는 바텀 시트 (iOS/Android 모두 부분 높이). */
 const noticeSheetOptions = (background: string, floating: boolean) => sheetOptions(background, 'fitToContents', floating);
 
 /** 전체 화면 차단 화면(점검, 필수 업데이트, 보안 위험 기기): 닫을 수 없고 페이드로 덮는다. */
@@ -105,6 +105,7 @@ export function RootNavigator() {
         <Stack.Screen name="feature/[id]" />
         <Stack.Screen name="notice-popup" options={noticeSheetOptions(background, floatingSheet)} />
         <Stack.Screen name="notice-required" options={REQUIRED_NOTICE} />
+        <Stack.Screen name="biometric-offer" options={noticeSheetOptions(background, floatingSheet)} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="sign-in" />

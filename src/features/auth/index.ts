@@ -12,3 +12,7 @@ export { useCapabilities, type Capabilities } from './model/capabilities';
 export { ensureFreshInstallHandled } from './model/fresh-install';
 export { handleAppForeground } from './model/app-foreground';
 export { requireBiometric, type BiometricGateResult } from './model/biometric-gate';
+export { default as BiometricOfferScreen } from './screens/biometric-offer-screen';
+export { useBiometricOfferLauncher } from './hooks/use-biometric-offer-launcher';
+export { useBiometricFollowUpPending } from './model/biometric-follow-up';
+export { useBiometricLoginSetting } from './hooks/use-biometric-login-setting';

@@ -1,6 +1,7 @@
 import { router, usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
+import { useBiometricFollowUpPending } from '@/features/auth';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
 import { openSheet } from '@/shared/lib/open-sheet';
 
@@ -24,6 +25,8 @@ type Step = 'required' | 'sheet' | 'done';
  */
 export function useNoticePopupLauncher(): void {
   const { data } = usePopupNoticesData();
+  // 로그인 직후 생체 인증 등록 제안·재등록 프롬프트가 먼저다: 시트·프롬프트가 겹치지 않게 끝날 때까지 기다린다.
+  const biometricPending = useBiometricFollowUpPending();
   const pathname = usePathname();
   const path = useRef(pathname);
   const visited = useRef(new Set<string>());
@@ -34,7 +37,7 @@ export function useNoticePopupLauncher(): void {
   }, [pathname]);
 
   useEffect(() => {
-    if (!data) return;
+    if (!data || biometricPending) return;
     const hasRequired = requiredNoticesOf(data).length > 0;
     const hasSheet = sheetNoticesOf(data, getHiddenTodayIds()).length > 0;
     let step: Step = hasRequired ? 'required' : hasSheet ? 'sheet' : 'done';
@@ -59,5 +62,5 @@ export function useNoticePopupLauncher(): void {
       clearInterval(timer);
     }, RETRY_MS);
     return () => clearInterval(timer);
-  }, [data]);
+  }, [data, biometricPending]);
 }

@@ -8,6 +8,7 @@ import { useRunOnce } from '@/shared/lib/use-run-once';
 import { useAnnounce } from '@/shared/ui/use-announce';
 
 import { useAuthErrorPresenter } from './use-auth-error-presenter';
+import { useBiometricSignIn } from './use-biometric-sign-in';
 import type { LoginResult } from '../model/schemas';
 import { acknowledgeSessionEnded, useSessionEnded } from '../model/session-store';
 import { useLogin } from '../mutations/use-login';
@@ -26,18 +27,27 @@ export function useSignIn() {
   const runOnce = useRunOnce();
   const sessionEnded = useSessionEnded();
 
-  const formError = formErrorCode ? t(`errors.${formErrorCode}`) : null;
-  useAnnounce(formError);
-
   const presentInline = useAuthErrorPresenter({
     onInline: (error) => {
       setFormErrorCode(error.code);
       if (error.code === 'INVALID_CREDENTIALS') setRejectedCount((count) => count + 1);
     },
   });
+  const biometric = useBiometricSignIn({ suspended: sessionEnded, onError: presentInline });
+
+  // 생체 로그인이 비밀번호로 보낸 이유도 같은 자리(비밀번호 칸 아래)에 보인다. 서버 오류가 더 최근이면 그것이 우선이다.
+  const formError = formErrorCode
+    ? t(`errors.${formErrorCode}`)
+    : biometric.notice
+      ? t(`auth.biometricLogin.notice.${biometric.notice}`)
+      : null;
+  useAnnounce(formError);
 
   const login = useLogin({
-    onMutate: () => setFormErrorCode(null),
+    onMutate: () => {
+      setFormErrorCode(null);
+      biometric.dismissNotice();
+    },
     // 네트워크 오류·타임아웃은 공용 표시기가 오류 토스트로 보낸다(입력값 유지).
     onError: presentInline,
   });
@@ -74,7 +84,18 @@ export function useSignIn() {
     sessionEnded,
     submit,
     /** 사용자가 입력을 고치기 시작함: 폼 오류를 닫는다. */
-    dismissFormError: () => setFormErrorCode(null),
+    dismissFormError: () => {
+      setFormErrorCode(null);
+      biometric.dismissNotice();
+    },
+    biometric: {
+      available: biometric.available,
+      pending: biometric.pending,
+      onPress: () => {
+        setFormErrorCode(null);
+        biometric.start();
+      },
+    },
     acknowledgeSessionEnded,
   };
 }

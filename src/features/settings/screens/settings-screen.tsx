@@ -1,7 +1,8 @@
-import { Column, Picker } from '@expo/ui';
+import { Column, Picker, Switch } from '@expo/ui';
 import * as Application from 'expo-application';
 import { Stack } from 'expo-router';
 
+import { useBiometricLoginSetting } from '@/features/auth';
 import { SUPPORTED_LANGUAGES, useTranslation, type Language } from '@/shared/i18n';
 import { spacing } from '@/shared/theme';
 import { InfoRows } from '@/shared/ui/info-rows';
@@ -15,12 +16,13 @@ import { useSettingsScreen } from '../hooks/use-settings-screen';
 const LANGUAGE_NAMES: Record<Language, string> = { ko: '한국어', en: 'English' };
 
 /**
- * 알림 권한(OS 설정에서 관리), 계정(비밀번호 변경), UI 언어(네이티브 메뉴 피커), 앱 정보.
+ * 알림 권한(OS 설정에서 관리), 계정(비밀번호 변경), 보안(생체 인증 로그인, 대상 계정만), UI 언어(네이티브 메뉴 피커), 앱 정보.
  * 제목은 네이티브 헤더(`Stack.Screen`)가 그린다. 동작은 `useSettingsScreen`에 있다.
  */
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const settings = useSettingsScreen();
+  const biometric = useBiometricLoginSetting();
 
   return (
     <>
@@ -47,6 +49,23 @@ export default function SettingsScreen() {
             onPress={settings.openChangePassword}
           />
         </Column>
+        {biometric.visible ? (
+          <Column spacing={spacing.sm} style={{ width: '100%' }}>
+            <NativeText variant="label" tone="secondary">
+              {t('settings.security')}
+            </NativeText>
+            <Switch
+              testID="settings-biometric-login"
+              label={t('settings.biometricLogin')}
+              value={biometric.enabled}
+              disabled={biometric.pending}
+              onValueChange={biometric.toggle}
+            />
+            <NativeText variant="subhead" tone="secondary">
+              {t('settings.biometricHint')}
+            </NativeText>
+          </Column>
+        ) : null}
         <Column spacing={spacing.sm} style={{ width: '100%' }}>
           <NativeText variant="label" tone="secondary">
             {t('settings.language')}
