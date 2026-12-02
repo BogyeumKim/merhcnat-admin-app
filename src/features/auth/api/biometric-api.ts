@@ -52,8 +52,8 @@ const realBiometricApi: BiometricApi = {
     await apiJson('/api/users/me/biometric', removedSchema, { method: 'DELETE' });
   },
 
-  // 챌린지는 기기 식별만 필요하다: 무결성 nonce는 일회용이라 로그인 요청에만 싣는다.
-  requestLoginChallenge: ({ integrity: _integrity, ...device }) =>
+  // 챌린지는 기기 식별만 필요하다: 비밀키는 로그인 요청에만 싣고(노출 줄이기), 무결성 nonce는 일회용이라 로그인 요청에서 쓴다.
+  requestLoginChallenge: ({ integrity: _integrity, deviceSecret: _deviceSecret, ...device }) =>
     apiJson('/api/auth/biometric/challenge', challengeSchema, { method: 'POST', body: { device } }),
 
   login: async ({ challengeId, signature, device }) => {
