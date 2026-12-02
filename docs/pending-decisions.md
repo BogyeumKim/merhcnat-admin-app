@@ -29,6 +29,8 @@
 | # | 항목 | 세션 권장 | 근거 |
 |---|---|---|---|
 | 13 | (보안) Android 비밀번호 "보기" 중 Gboard가 입력값을 추천 줄에 보여 줌(학습 가능) | Android 비밀번호 칸만 Compose `BasicTextField`(`keyboardType: 'password'`, 보기 중 `visualTransformation: 'none'`)로 만든다. 또는 Android에서 보기 버튼을 없앤다. iOS는 ASCII 키보드로 고침(2026-12-01). | `@expo/ui` 58 universal `TextInput`이 보기 중 `text` 키보드만 쓴다. `docs/architecture/login-ui.md` |
+| 15 | **보류(2026-12-02 사용자 지시)** (보안) 민감한 쓰기 동작의 서버 검증 재인증(step-up) | 생체 게이트(`requireBiometric`)는 화면 개인정보 게이트라 쓰기 동작을 맡길 수 없다. 서버 세션 권장 1순위: 비밀번호 또는 OTP 재인증을 서버가 검증하고(기존 잠금 서비스·challenge 토큰 재사용), 동작·사용자·세션(jti)에 묶인 몇 분짜리 1회용 step-up 토큰 발급. 2순위(나중, 기기 무결성 2단계 뒤): 생체로만 풀리는 키(Android Keystore `BIOMETRIC_STRONG` + `setUserAuthenticationRequired`, iOS Secure Enclave + `biometryCurrentSet`)로 서버 challenge 서명(crypto-bound). Android weak·기기 암호 폴백은 step-up 근거로 치지 않는다. **정할 것**: 보호할 동작 목록(정산 계좌 변경, 결제 취소 등, 결제 취소 계약 미정)과 방식. 새 서버 필드·엔드포인트는 사용자 설계 승인 후. | OWASP MASVS-AUTH-3, MASTG crypto-bound 생체 인증, `docs/architecture/auth-jwt.md` "보안 모델" |
+| 16 | **보류(2026-12-02 사용자 지시)** (보안) 홈 금액 숨기기 범위 | 숨기기는 표시 설정이고 서버는 강제하지 않는다(서버 세션 동의). 그러나 거래·정산 WebView 탭은 같은 금액을 그대로 보여 주므로 홈만 숨기면 어깨 너머 보호에 그친다. **정할 것**: (a) 홈만 숨김(현재 계획), (b) 브리지 prefs로 웹 탭 금액도 숨김(웹 계약 변경), (c) 숨김 설정을 앱 재실행 뒤에도 유지할지(kv-store, 비민감 값). 게이트는 "보이기" 쪽에만 건다(세션 권장). | `docs/architecture/webview.md`, `docs/architecture/auth-jwt.md` "보안 모델" |
 | 14 | Android 고정 버튼과 키보드 사이 빈 띠(약 48dp, 내비게이션 바 높이가 두 번 계산됨) | Expo에 nav-bar/window-insets padding modifier 요청(외부 전송이라 승인 필요). 키보드 이벤트로 여백을 빼는 우회는 버튼이 튀어 권하지 않음. | `@expo/ui` 58.0.30에 `imePadding`만 있음. `shared/ui/native-form-scroll.android.tsx` |
 
 ## 세션이 정한 것 (디자인, 사용자 위임 2026-11-29)

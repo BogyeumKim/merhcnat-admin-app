@@ -3,6 +3,8 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { getAccessToken, getSessionGeneration } from '@/shared/api/session-token';
 import { translate } from '@/shared/i18n';
 
+import { cancelBiometricPrompt } from './cancel-biometric-prompt';
+
 /**
  * 민감한 앱 내 동작(예정: 설정 > 홈 금액 숨기기 토글) 앞에 두는 기기 본인 확인 게이트.
  * 로그인과 무관하다: 로그인은 매 실행 비밀번호(+인증)로 하고, 이 게이트는 로그인한 뒤 "지금 폰을 든 사람이 기기 주인인지"만 확인한다.
@@ -15,12 +17,21 @@ import { translate } from '@/shared/i18n';
  * - `unavailable`: 기기에 잠금(생체·암호)이 전혀 없음. 확인할 수단이 없으므로 호출자가 안내한다.
  * - `lockedOut`: 실패가 반복돼 OS가 잠시 잠금. 호출자가 안내한다.
  * - `failed`: 그 밖의 실패(인식 실패, 시간 초과, 알 수 없는 오류).
+ *
+ * 보안 모델(OWASP MASTG "event-bound" 로컬 인증): **화면 개인정보 게이트이지 권한 경계가 아니다.**
+ * - 보장: 잠금이 풀린 폰을 잠깐 집어 든 사람·어깨 너머로 보는 사람이 기기 잠금(생체·암호) 없이 이 동작을 하지 못한다.
+ * - 보장하지 않음: 결과가 JS 메모리의 값이라 루팅·탈옥·후킹(Frida 등) 환경에서는 우회된다. 서버는 이 결과를 모르고 믿지도 않는다.
+ * - 그러므로 서버 데이터 접근·쓰기 동작(정산 계좌 변경, 결제 취소 등)을 이 게이트에 맡기지 않는다. 그런 동작은 서버가 검증하는
+ *   재인증(step-up)이 필요하다(`docs/pending-decisions.md`). 결과를 헤더·본문으로 서버에 보내지 않는다.
  */
 export type BiometricGateResult = 'verified' | 'cancelled' | 'unavailable' | 'lockedOut' | 'failed';
 
 /** 확인에 성공한 세션 세대. 세대는 로그아웃마다 바뀌므로 다른 세션의 성공이 섞이지 않는다. */
 let verifiedGeneration: number | null = null;
-/** 진행 중인 확인. 버튼을 연달아 눌러도 프롬프트를 하나만 띄운다(Android는 두 번째 호출을 `app_cancel`로 돌려준다). */
+/**
+ * 진행 중인 확인. 버튼을 연달아 눌러도 프롬프트를 하나만 띄운다(Android는 두 번째 호출을 `app_cancel`로 돌려준다).
+ * 세션이 끝나면 비운다: 끝난 세션의 프롬프트를 다음 세션 호출이 기다리지 않게.
+ */
 let pending: Promise<BiometricGateResult> | null = null;
 
 function toGateResult(result: LocalAuthentication.LocalAuthenticationResult): BiometricGateResult {
@@ -44,6 +55,8 @@ function toGateResult(result: LocalAuthentication.LocalAuthenticationResult): Bi
 }
 
 async function authenticate(): Promise<BiometricGateResult> {
+  // 로그인 세션이 없으면 확인할 대상(세션)도 없다: 프롬프트를 띄우지 않는다.
+  if (getAccessToken() === null) return 'cancelled';
   const generation = getSessionGeneration();
   const result = await LocalAuthentication.authenticateAsync({
     promptMessage: translate('auth.biometric.prompt'),
@@ -70,15 +83,22 @@ async function authenticate(): Promise<BiometricGateResult> {
  */
 export async function requireBiometric(): Promise<BiometricGateResult> {
   if (verifiedGeneration !== null && verifiedGeneration === getSessionGeneration()) return 'verified';
-  pending ??= authenticate()
-    .catch((): BiometricGateResult => 'failed')
-    .finally(() => {
-      pending = null;
-    });
-  return pending;
+  if (pending) return pending;
+  const attempt = authenticate().catch((): BiometricGateResult => 'failed');
+  pending = attempt;
+  // 이 시도가 아직 현재 시도일 때만 비운다(그사이 세션이 끝나 비워졌거나 다음 시도로 바뀌었으면 건드리지 않음).
+  void attempt.then(() => {
+    if (pending === attempt) pending = null;
+  });
+  return attempt;
 }
 
-/** 로그아웃·세션 종료에서 호출(`signOutLocally`): 다음 세션은 다시 확인한다. */
+/**
+ * 로그아웃·세션 종료에서 호출(`signOutLocally`: 사용자 로그아웃, 401 `SESSION_REPLACED`·`SESSION_EXPIRED`, 유휴 만료, 차단):
+ * 다음 세션은 다시 확인한다. 떠 있는 프롬프트도 닫는다(Android, 로그인 화면 위에 끝난 세션의 프롬프트가 남지 않게).
+ */
 export function resetBiometricGate() {
   verifiedGeneration = null;
+  if (pending) cancelBiometricPrompt();
+  pending = null;
 }
