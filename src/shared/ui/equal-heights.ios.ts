@@ -3,9 +3,9 @@ import { frame } from '@expo/ui/swift-ui/modifiers';
 import type { EqualHeights, EqualHeightSlot } from './equal-heights.types';
 
 /**
- * SwiftUI 표준 패턴: `EqualHeightRow`(`fixedSize(vertical: true)` `HStack`)가 행 높이를 가장 높은 칸으로 정하고,
+ * SwiftUI 표준 패턴: `FitRow`/`EqualHeightRow`(`fixedSize(vertical: true)` `HStack`)가 행 높이를 가장 높은 칸으로 정하고,
  * 칸·내용의 `frame(maxHeight: .infinity)`가 그 높이까지 늘어난다. 측정·상태 없이 레이아웃만으로 맞춘다.
- * `EqualHeightRow` 밖에서 쓰면 `maxHeight: .infinity`가 스크롤/시트 높이 전체로 퍼진다.
+ * 이 둘 밖에서 쓰면 `maxHeight: .infinity`가 스크롤/시트 높이 전체로 퍼진다.
  * 칸: `FILL_ROW`(폭 균등 분배) + 세로 채움.
  */
 const CELL = [frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'top' })];
