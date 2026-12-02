@@ -12,16 +12,39 @@
   - TOTP 계정: 항상 인증번호, 생체 없음.
 - 생체 프롬프트의 취소 버튼은 **[인증번호로 받기]**. 취소·인식 실패·OS 잠금·생체 사용 불가·401 `BIOMETRIC_INVALID`면 같은 `challengeToken`으로 기존 인증번호 시트를 연다(otp/send → otp/verify, 먼저 성공한 쪽이 토큰을 소진). 사용자가 고른 취소가 아니면 이유 토스트.
 - `BIOMETRIC_INVALID`: 서버는 등록을 유지하고 서명·claims 실패를 5회 잠금에 합산한다. 앱은 키를 지우지 않는다. challengeToken 만료·교체는 otp/verify와 같은 코드(401 `CHALLENGE_EXPIRED` 등), 400 `ACCOUNT_LOCKED`·`ACCOUNT_SUSPENDED`는 기존 화면.
-- 키 무효(생체 정보 변경, 프롬프트 단계에서 감지): 로컬 키·"등록됨" 표식 삭제, "재등록 대기" → 인증번호로 로그인 → 대화상자 없이 프롬프트 한 번으로 재등록. OS 잠금은 키·deviceSecret을 지우지 않는다.
+- 키 무효(생체 정보 변경, 프롬프트 단계에서 감지): 로컬 키·"등록됨" 표식 삭제, "재등록 대기", 이유 토스트("기기의 생체 정보가 바뀌어 생체 인증 로그인이 해제됐어요. 인증번호로 로그인해 주세요.") → 인증번호로 로그인 → **재등록 안내 시트**(등록 제안 시트의 변형, 아래 "재등록 안내"). 조용히 재등록하지 않는다(2026-12-03). OS 잠금은 키·deviceSecret을 지우지 않는다.
+- 서버는 키가 무효화된 뒤에도 등록을 유지하므로 `MFA_REQUIRED`에 `biometric` 블록이 계속 온다(서버 확인). 이 기기에 키나 기기 비밀키가 없으면 앱은 블록을 **무시하고 안내 없이** 같은 `challengeToken`으로 인증번호를 진행한다(이유 `skipped`). 남은 생체 challenge는 120초 뒤 서버에서 사라진다.
 - 비인증 생체 API(`/api/auth/biometric/challenge`·`/login`)는 서버에서 삭제됐고 앱에서도 뺐다. 등록 API는 그대로다.
-- 로그인 뒤 등록 제안 시트([등록하기]/[나중에]/[다시 보지 않기], 기기 저장)와 설정 > 보안 토글은 그대로다. 로그인 완료 응답 `biometricEnrolled`로 로컬 키를 맞춘다.
+- 로그인 뒤 등록 제안 시트([등록하기]/[나중에]/[다시 보지 않기], 기기 저장)는 그대로다. 로그인 완료 응답 `biometricEnrolled`로 로컬 키를 맞추되, 로컬 키가 없거나 재등록 대기면 서버 값이 `true`여도 앱 판단(재등록 안내)을 우선한다.
+- 설정 > 보안은 토글 대신 **탐색 행**("생체 인증 로그인", 오른쪽 값 '사용 중'/'사용 안 함')이고, 누르면 `/settings/biometric` 화면이다(iOS 설정의 Face ID 하위 화면 패턴, 아래 "설정 화면").
+
+### 재등록 안내 (2026-12-03 사용자 요청, 실무 조사 결론)
+
+- 키 무효화 뒤 인증번호 로그인이 성공하면 등록 제안 시트의 재등록 변형을 띄운다: 제목 "생체 정보가 바뀌었어요", 본문은 다른 사람의 지문·얼굴이 추가됐을 수 있으니 본인이 등록한 것인지 확인하라는 안내, 버튼 [다시 등록하기]/[나중에]([다시 보지 않기] 없음).
+- [다시 등록하기]: 등록 제안의 [등록하기]와 같은 `enrollBiometric()`. 서버(`POST /api/users/me/biometric`)가 기존 공개키를 덮어쓰므로 DELETE를 먼저 부르지 않는다. 인증번호 로그인이 새로 발급한 deviceSecret을 `completeLogin`이 이미 저장했으므로 새 값이 간다(이전 값이면 400 `DEVICE_NOT_FOUND`, 서버 확인).
+- [나중에]·스와이프로 닫음·등록 실패: **서버 등록 해제(`DELETE /api/users/me/biometric`) 후 로컬 표식을 지워 '사용 안 함'으로 맞춘다**(`finishBiometricOffer(true)` → `disableBiometric`). 표식만 지우고 서버 등록을 두면 로그인마다 `biometric` 블록이 오고 다음 상태 맞추기가 일반 등록 제안을 다시 띄워 어긋난다. 서버를 먼저 지우고 성공했을 때만 로컬을 지우므로, 해제가 실패하면 재등록 대기가 남아 다음 로그인에 같은 안내가 다시 뜬다(서버·로컬이 어긋난 채 굳지 않는다).
+- 재등록 대기인데 지금 생체를 쓸 수 없으면(지문·얼굴을 모두 지움, OS 잠금) 안내할 수 없으므로 같은 방법으로 끈다(`reconcileBiometric`).
+- 설정 화면의 "기기의 생체 정보가 바뀌어 해제됐어요" 문구: 따로 기록을 두지 않는다(단순한 쪽). 끈 뒤에는 일반 '사용 안 함'이고, 재등록 대기 표식이 남은 동안(안내 전·해제 실패)만 상태 줄이 그 문구다.
+- 근거: OWASP MASTG-BEST-0037("guide the user to re-authenticate to create a new key"), MASWE-0022(생체 등록 변경 뒤 키를 계속 쓰지 않음), 국내 은행 앱 관행(생체 정보가 바뀌면 생체 로그인을 자동으로 끄고 사용자가 다시 켠다). 이전 설계(대화상자 없이 조용히 재등록)는 새로 추가된 다른 사람의 생체로 키를 다시 만들 수 있어 바꿨다.
+
+### 설정 화면 (`/settings/biometric`, 2026-12-03)
+
+- 모든 계정에서 같은 모양(UI 통일): 토글("생체 인증 로그인"), 상태 줄, 짧은 설명. 켤 수 없으면 토글을 비활성화하고 이유를 보여 준다: TOTP 계정 "Google OTP로 로그인하는 계정은 생체 인증 로그인을 쓸 수 없어요", 생체 미등록 "이 기기에 등록된 지문·얼굴이 없어요…", OS 잠금 "생체 인증이 잠겨 있어요…". 켜져 있으면 이유와 상관없이 끌 수 있다.
+- 켜기: 등록 제안의 [등록하기]와 같다(재인증 없음, "다시 보지 않기"·재등록 대기 사용자도 여기서 켠다). 끄기: **확인 대화상자**(서버 DELETE가 따르므로) → `disableBiometric`. 재인증은 요구하지 않는다.
+- 라우트 파일 `src/app/settings/biometric.tsx`(re-export), 화면 `features/auth/screens/biometric-settings-screen.tsx`, 동작 `hooks/use-biometric-settings.ts`(설정 행 `useBiometricSettingsRow` 포함). 웹 전체메뉴는 브리지 `nav.openNative { screen: 'biometric' }`로 이 화면을 연다.
+
+### 상태 하나 (`model/biometric-status.ts`, 2026-12-03)
+
+- 설정 행·설정 화면·웹 브리지 `prefs.biometric`이 같은 메모리 store 하나를 읽는다(화면마다 계산하지 않는다). 값: `on`(표식 + 키) · `off`(대상, 생체 사용 가능, 미등록) · `reenroll`(재등록 대기 표식) · `unavailable`(TOTP 또는 기기에서 생체를 쓸 수 없음). 켤 수 없는 이유(`blocker`: `notEligible`/`noBiometrics`/`lockedOut`)를 함께 둔다.
+- 갱신: 로그인 완료(상태 맞추기 뒤), 등록·해제(`enrollBiometric`·`disableBiometric`가 끝날 때), 설정 화면 진입, 앱 포그라운드 복귀(기기 설정에서 지문·얼굴을 바꾸고 돌아온 경우). 로그아웃하면 초기화한다. 값은 로그에 남기지 않는다.
+- **한계: 키가 유효한지는 프롬프트 없이 알 수 없다**(0.17.1 소스 확인). `validateKeyIntegrity`는 사용자 인증이 필요한 키에 서명 시험용 생체 프롬프트를 띄운다(Android `BiometricPrompt`, iOS는 domain state가 바뀐 경우만 프롬프트 없이 실패하고 그 외에는 서명 시험). 그래서 `on`은 "표식과 키가 있다"이고, 생체 정보가 바뀐 뒤 다음 로그인 생체 단계 전까지는 `on`으로 남는다. 무효화는 로그인 생체 단계의 서명 결과(`invalidated`)로 처음 안다.
 
 ## 앱 구현 위치
 
 - 키 인터페이스 `features/auth/model/biometric-key.ts`(`isAvailable`, `createKey` → `{ publicKeySpki }`(SPKI DER base64url), `sign` → `signed`(DER)/`cancelled`/`invalidated`/`lockedOut`/`unavailable`/`failed`, `hasKey`, `deleteKey`). 백엔드는 라이브러리(직접 만든 모듈은 `parked/biometric-key-native` 브랜치). 라이브러리 소스로 확인한 키 속성과 오류 코드 대응은 파일 주석에 있다.
 - **라이브러리 iOS 기기 암호 폴백 확인(0.17.1 소스)**: `.deviceOwnerAuthentication`(암호 허용)은 `#if targetEnvironment(simulator)` 블록 안에서만 쓰인다. 시뮬레이터에는 Secure Enclave가 없어 서명 전에 `LAContext.evaluatePolicy`를 직접 띄우는데, 정책을 키 접근 제어에서 `deriveLAPolicy`로 고르며 `CFEqual` 비교가 맞지 않으면 `.deviceOwnerAuthentication`으로 떨어진다(시뮬레이터에서 "암호 입력" 버튼이 보이고 불일치 뒤에도 서명된 원인). 실기기 경로는 `SecKeyCreateSignature` 하나이고, Secure Enclave 키의 접근 제어가 `[.biometryCurrentSet, .privateKeyUsage]`(`allowDeviceCredentials: false` → `.userPresence` 아님)라 OS가 생체만 받는다. 그러므로 **실기기에서는 암호 폴백이 생기지 않는다**(실기기 실측은 아직). 시뮬레이터로는 생체 잠금·생체 전용 강제를 검증할 수 없다.
 - 서명: JWS compact ES256. challenge `claims`를 해석 없이 복사하고 `iat`(초)만 더한다(서버 허용 ±300초, 만료는 서버 120초, `exp`·`kid` 넣지 않음). DER 서명 → r‖s 64바이트 base64url. 조립 `model/jws.ts`(`npm run check:jws`).
-- 흐름 `model/biometric-login.ts`(`verifyWithBiometric`, `enrollBiometric`, `reconcileBiometric`), 로그인 단계 `mutations/use-biometric-verify.ts` + `hooks/use-sign-in.ts`, 로그인 후 제안·재등록 `model/biometric-follow-up.ts`, 서버 호출 `api/biometric-api.ts` + `model/schemas.ts`(`biometricChallengeSchema`, `MFA_REQUIRED`의 `biometric`), 제안 시트 `screens/biometric-offer-screen.tsx`, 설정 토글 `hooks/use-biometric-login-setting.ts`. 개발 mock 계정 `bio`.
+- 흐름 `model/biometric-login.ts`(`verifyWithBiometric`, `enrollBiometric`, `disableBiometric`, `reconcileBiometric`), 표식 `model/biometric-markers.ts`, 상태 `model/biometric-status.ts`, 로그인 단계 `mutations/use-biometric-verify.ts` + `hooks/use-sign-in.ts`, 로그인 후 제안·재등록 안내 `model/biometric-follow-up.ts`, 서버 호출 `api/biometric-api.ts` + `model/schemas.ts`(`biometricChallengeSchema`, `MFA_REQUIRED`의 `biometric`), 제안 시트(재등록 변형 포함) `screens/biometric-offer-screen.tsx` + `hooks/use-biometric-offer.ts`, 설정 화면 `screens/biometric-settings-screen.tsx` + `hooks/use-biometric-settings.ts`. 개발 mock 계정 `bio`.
 
 ## 결정 기록
 
@@ -39,6 +62,10 @@
 | 2026-12-02 | OS 생체 잠금은 deviceSecret만 지우고 생체 키는 유지 → OTP 재로그인 → 다음 실행에 재등록 없이 생체 로그인. 재등록(대화상자 없이 프롬프트 한 번)은 키가 실제로 무효화됐을 때(생체 정보 변경·키 없음·`BIOMETRIC_INVALID`)만. 근거: Android Keystore 문서(키 무효화는 생체 등록 변경·잠금 화면 해제 때만), iOS `.biometryCurrentSet` | **main 세션 제안, 사용자 검토 요청** |
 | 2026-12-02 | 저장 위치는 `user_info` 컬럼(안 A) | 사용자(서버 세션 동의) |
 | 2026-12-02 | Play Integrity·App Attest는 당분간 AUDIT, ENFORCE 전환 TODO(서버 커밋 f2d86c9) | 사용자, 서버 |
+| 2026-12-03 | 키 무효화(생체 정보 변경) 뒤 조용히 재등록하지 않는다. 인증번호 로그인 뒤 재등록 안내 시트([다시 등록하기]/[나중에]), [나중에]는 서버 등록 해제 + 표식 삭제('사용 안 함'). 근거: OWASP MASTG-BEST-0037("guide the user to re-authenticate to create a new key"), MASWE-0022, 은행 관행(생체 변경 시 자동으로 끄고 사용자가 다시 켬). 위 2026-12-02 "재등록(대화상자 없이 프롬프트 한 번)"을 대체 | 사용자 요청, 실무 조사 |
+| 2026-12-03 | 설정 > 생체 인증 로그인은 별도 화면(`/settings/biometric`), 설정 목록에는 '사용 중'/'사용 안 함' 탐색 행. 모든 계정에서 보이고 켤 수 없으면 이유 표시. 끌 때 확인 대화상자, 재인증 없음 | 사용자 요청 |
+| 2026-12-03 | 웹 전체메뉴 행에 생체 상태 표시: 토큰 클레임이 아니라 앱 → 웹 `prefs.biometric`(`on`/`off`/`reenroll`/`unavailable`) | main·server·web 세션 합의 |
+| 2026-12-03 | 키가 없으면 `MFA_REQUIRED`의 `biometric` 블록을 안내 없이 무시하고 같은 challengeToken으로 인증번호. 재등록은 DELETE 없이 덮어쓰기, 새 deviceSecret 저장 뒤 호출 | 서버 세션 확인 |
 | 보류 | 키 증명 강제 시점: 기기 무결성과 함께 사용자가 따로 논의 | — |
 
 ## 왜 바꾸는가
@@ -192,7 +219,7 @@ korpay-bio-v1|<앱 식별자(번들 ID/패키지명)>|<purpose: LOGIN|ENROLL|STE
 | 계정 잠금 | 없음 | 기기 소유 증명 뒤 실패만 계정 실패 횟수에 합산, 5회면 잠금 |
 | 생체 키 | **유지** | 삭제 |
 | deviceSecret | 삭제 → OTP 재로그인 | 유지 |
-| 다음 실행 | 재등록 없이 생체 로그인 | 비밀번호 로그인 뒤 조용히 재등록 |
+| 다음 실행 | 재등록 없이 생체 로그인 | (초기 설계. 현재는 `BIOMETRIC_INVALID`도 키를 유지하고 인증번호로 확인, 위 "현재 흐름") |
 
 ### OS 생체 잠금 = OTP 재로그인, 키는 유지
 
@@ -228,7 +255,7 @@ korpay-bio-v1|<앱 식별자(번들 ID/패키지명)>|<purpose: LOGIN|ENROLL|STE
 | "재등록 대기" 표식 | SecureStore | 비밀 아님. 키가 실제로 무효화된 경우에만 |
 
 - **재등록이 필요한 경우는 키가 실제로 무효화됐을 때뿐이다:** 생체 정보 변경(`KeyPermanentlyInvalidatedException`, iOS `.biometryCurrentSet` 키 사용 불가), 키 없음, 서버의 `BIOMETRIC_INVALID`. 이때 앱은 키를 지우고 "재등록 대기" 표식을 남긴 뒤 비밀번호 로그인으로 보낸다.
-- 비밀번호(필요하면 OTP) 로그인이 성공하면, 이전에 등록했던 사용자에게는 "생체인증을 등록하시겠습니까?" 대화상자 없이 **생체 프롬프트 한 번으로 조용히 재등록**한다(서버 공개키 덮어쓰기). 성공하면 표식을 지운다. 프롬프트가 취소·잠금으로 실패하면 표식을 유지하고 다음 로그인 성공 뒤 다시 시도한다.
+- 인증번호 로그인이 성공하면 **재등록 안내 시트**를 띄운다(위 "재등록 안내", 2026-12-03. 이전의 "대화상자 없이 조용히 재등록"을 대체). [다시 등록하기]가 성공하면 서버 공개키를 덮어쓰고 표식을 지운다. [나중에]·닫음·실패는 서버 등록 해제 + 표식 삭제.
 - OS 생체 잠금은 이 경우가 아니다. 키를 지우지 않으므로 재등록도 없다.
 - 이 SecureStore 항목들과 키 별칭은 `fresh-install.ts`의 재설치 삭제 목록에 넣는다(재설치 = 새 기기).
 
@@ -236,11 +263,11 @@ korpay-bio-v1|<앱 식별자(번들 ID/패키지명)>|<purpose: LOGIN|ENROLL|STE
 
 | 사건 | 서버 | 앱 |
 | --- | --- | --- |
-| 생체 정보 변경(지문·얼굴 추가·삭제) | 변화 없음(서명이 전송되지 않음) | iOS `.biometryCurrentSet` 키 사용 불가, Android `KeyPermanentlyInvalidatedException`(전송 전 로컬에서 감지) → 로컬 키 삭제, "재등록 대기" 표식, 비밀번호 로그인 → 조용히 재등록(서버 공개키 덮어쓰기) |
+| 생체 정보 변경(지문·얼굴 추가·삭제) | 변화 없음(서명이 전송되지 않음, `biometric` 블록은 계속 옴) | iOS `.biometryCurrentSet` 키 사용 불가, Android `KeyPermanentlyInvalidatedException`(전송 전 로컬에서 감지) → 로컬 키 삭제, "재등록 대기" 표식, 인증번호 로그인 → 재등록 안내 시트([다시 등록하기] = 서버 공개키 덮어쓰기, [나중에] = 서버 해제) |
 | OS 생체 잠금(5회 불일치) | 변화 없음 | 키 유지, deviceSecret만 삭제 → OTP 재로그인 → 재등록 없음 |
 | 다른 기기로 교체·다른 계정이 이 기기를 넘겨받음 | `registerDevice` ①②에서 **기기가 같지 않을 때만** 생체 컬럼을 `device_secret_hash`와 함께 비움. 같은 기기가 OTP를 다시 통과해 deviceSecret만 재발급되면 생체 키는 유지(서버 제안) | 다음 로그인 응답 `biometricEnrolled=false` → 로컬 키 삭제 |
 | 앱 재설치 | 새 `deviceId`라 위와 같이 정리 | **iOS Secure Enclave 키도 Keychain 항목이라 앱 삭제 뒤에도 남는다.** `fresh-install.ts`의 삭제 목록에 키 별칭을 추가한다. Android는 삭제 때 함께 지워짐 |
-| 사용자가 끔(설정) | `DELETE /api/users/me/biometric` | 로컬 키 삭제 |
+| 사용자가 끔(설정 화면, 확인 대화상자) | `DELETE /api/users/me/biometric` | 로컬 키·표식 삭제 |
 | 비밀번호 자가 변경(`PUT /api/users/me/password`) | 유지(기기 비밀키와 같은 정책, 서버 세션 경유 사용자 결정) | 없음 |
 | 임시비밀번호 발급·관리자 초기화 | 관리자 시스템에서 생체 컬럼을 비운다. 서버 CLAUDE.md 운영 체크리스트(`forceLogout` 항목)에 "생체 컬럼 비우기" 추가(서버 쪽 작업) | 다음 로그인 응답으로 로컬 키 정리 |
 | 계정 잠김·정지 | 키 유지, 로그인 때 `ACCOUNT_LOCKED`·`ACCOUNT_SUSPENDED`로 차단 | 기존 안내 화면 |
@@ -326,7 +353,7 @@ Play Integrity·App Attest와 키 증명은 **당분간 AUDIT**(기록만, 차�
 
 ## 출처
 
-- OWASP MASTG Local Authentication(event-bound vs crypto-bound), MASVS-AUTH
+- OWASP MASTG Local Authentication(event-bound vs crypto-bound), MASVS-AUTH, MASTG-BEST-0037(생체 등록 변경 뒤 재인증으로 새 키 생성), MASWE-0022
 - Android Developers "Show a biometric authentication dialog"(CryptoObject, `BIOMETRIC_STRONG`), Key Attestation
 - Apple "Protecting keys with the Secure Enclave", App Attest(DeviceCheck)
 - Expo SDK 58 SecureStore `requireAuthentication`: https://docs.expo.dev/versions/v58.0.0/sdk/securestore/
