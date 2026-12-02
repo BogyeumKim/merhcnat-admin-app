@@ -8,7 +8,7 @@ import { useRunOnce } from '@/shared/lib/use-run-once';
 import { useOpenAlertModal } from '@/shared/model/alert-modal-store';
 import { showErrorToast, showSuccessToast } from '@/shared/ui/toast';
 
-import { refreshBiometricStatus, useBiometricBlocker, useBiometricStatus } from '../model/biometric-status';
+import { refreshBiometricStatus, useBiometricBlocker, useBiometricBusy, useBiometricStatus } from '../model/biometric-status';
 import { useDisableBiometric, useEnrollBiometric } from '../mutations/use-biometric-enrollment';
 
 /**
@@ -27,15 +27,19 @@ export function useBiometricSettingsRow() {
 
 /**
  * `/settings/biometric` 화면의 동작. 상태는 `biometric-status` 한 곳에서 읽는다(설정 행·웹 `prefs.biometric`과 같은 값).
- * - 켜기: 등록 제안의 [등록하기]와 같다("다시 보지 않기"를 고른 사용자, 재등록 대기 사용자도 여기서 켠다). 재인증은 요구하지 않는다.
+ * - 켜기: 등록 제안의 [등록하기]와 같다("다시 보지 않기"를 고른 사용자도 여기서 켠다). 재인증(step-up)은 요구하지 않는다(사용자 결정 전).
+ *   재등록 대기(`reenroll`, 생체 정보 변경)면 바로 등록하지 않고 재등록 안내 시트와 같은 경고(다른 사람의 지문·얼굴이 추가됐을 수 있음)를
+ *   대화상자로 먼저 보이고, 확인했을 때만 등록한다.
  * - 끄기: 확인 대화상자 → 서버 등록 해제(`DELETE /api/users/me/biometric`) → 로컬 키 삭제. 서버 동작이 따르므로 확인을 거친다.
  * - 켤 수 없으면(대상 아님, 생체 미등록, OS 잠금) 토글을 끄고 이유를 보여 준다. 켜져 있으면 끌 수는 있다.
+ * - 등록·해제가 진행 중이면(이 화면 밖의 백그라운드 해제 포함, `busy`) 토글을 막는다.
  * 화면이 열릴 때 상태를 다시 읽는다(기기 설정에서 지문·얼굴을 바꾸고 돌아온 경우).
  */
 export function useBiometricSettings() {
   const { t } = useTranslation();
   const status = useBiometricStatus();
   const blocker = useBiometricBlocker();
+  const busy = useBiometricBusy();
   const openAlert = useOpenAlertModal();
   const runOnce = useRunOnce();
   const showFailed = () => showErrorToast({ id: 'biometric-enroll', title: t('auth.biometricLogin.enrollFailed') });
@@ -58,7 +62,7 @@ export function useBiometricSettings() {
   });
 
   const enabled = status === 'on';
-  const pending = enroll.isPending || disable.isPending;
+  const pending = busy || enroll.isPending || disable.isPending;
   /** 켤 수 없는 이유. 켜져 있으면 끌 수 있으므로 이유로 막지 않는다. */
   const blockedBy = enabled ? null : blocker;
 
@@ -68,6 +72,17 @@ export function useBiometricSettings() {
     if (status === null || status === 'unavailable') return null;
     return t(`settings.biometric.status.${status}`);
   };
+
+  const startEnroll = () => runOnce((done) => enroll.mutate(undefined, { onSettled: done }));
+
+  /** 생체 정보가 바뀐 뒤 다시 켬: 재등록 안내 시트와 같은 경고를 먼저 보인다(OWASP MASTG-BEST-0037). */
+  const confirmReenroll = () =>
+    openAlert({
+      title: t('auth.biometricLogin.reenroll.title'),
+      description: t('auth.biometricLogin.reenroll.body'),
+      confirmLabel: t('auth.biometricLogin.reenroll.register'),
+      onConfirm: startEnroll,
+    });
 
   const confirmOff = () =>
     openAlert({
@@ -84,8 +99,9 @@ export function useBiometricSettings() {
     disabled: pending || status === null || blockedBy !== null,
     message: statusMessage(),
     toggle: (next: boolean) => {
-      if (next) runOnce((done) => enroll.mutate(undefined, { onSettled: done }));
-      else confirmOff();
+      if (!next) confirmOff();
+      else if (status === 'reenroll') confirmReenroll();
+      else startEnroll();
     },
   };
 }

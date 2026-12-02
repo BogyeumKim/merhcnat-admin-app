@@ -228,7 +228,7 @@ export const en = {
       },
       reenroll: {
         title: 'Your biometrics changed',
-        body: 'The fingerprints or face registered on this device changed, so biometric sign-in was turned off. Someone else’s fingerprint or face may have been added. Check that they’re all yours, then register again.',
+        body: 'The fingerprints or face registered on this device changed, so you need to register again to use biometric sign-in. Someone else’s fingerprint or face may have been added. Check that only yours are registered on this device, then register again.',
         register: 'Register again',
       },
     },
@@ -400,7 +400,7 @@ export const en = {
       status: {
         on: 'You’re using biometric sign-in on this device.',
         off: 'You confirm sign-in with a code.',
-        reenroll: 'Turned off because your device’s biometrics changed. Turning it on registers the fingerprints or face on this device now.',
+        reenroll: 'Unavailable because your device’s biometrics changed. Someone else’s fingerprint or face may have been added. Check that only yours are registered, then turn it back on.',
       },
       blocker: {
         notEligible: 'Accounts that sign in with Google OTP can’t use biometric sign-in.',
