@@ -11,12 +11,11 @@
 | 2026-12-02 | 등록 때 비밀번호 재입력 없음 | 사용자 |
 | 2026-12-02 | 등록 중 기기 변경·deviceSecret 재발급이면 조건부 UPDATE 한 문장으로 실패 | 사용자 |
 | 2026-12-02 | 챌린지 용도 바인딩, payload에 앱 식별자, 서버가 payload 재구성 | 사용자 |
-| 2026-12-02 | (변조 방지 장치) 서버 서명 실패는 비밀번호와 같은 계정 5회 잠금에 합산. 단, deviceId + deviceSecret이 맞은 뒤의 서명 실패만 | 서버 세션 경유 사용자 결정(앱 제안에 서버 동의), **사용자 확인 중** |
+| 2026-12-02 | 생체 실패는 계정을 잠그지 않는다. 서버 서명 실패는 카운터 없이 401 `BIOMETRIC_INVALID`, 앱은 OS 잠금과 같이 키·deviceSecret 삭제 → OTP 재로그인 → 자동 재등록 | 사용자 최종 결정 |
 | 2026-12-02 | 생체 로그인 성공 시 비밀번호 실패 횟수 0으로 초기화 | 서버 세션 경유 사용자 결정 |
-| 2026-12-02 | 서명 실패 응답이면 앱이 로컬 키를 즉시 지우고 비밀번호 로그인으로 보냄 | 서버 세션 경유 사용자 결정 |
 | 2026-12-02 | 비밀번호 자가 변경은 생체 키 유지 | 서버 세션 경유 사용자 결정 |
 | 2026-12-02 | rate limit은 WAF에서만 | 서버 세션 경유 사용자 결정 |
-| 2026-12-02 | "5회 생체인식이 틀리면 OTP 인증을 통해 로그인": OS lockout이면 앱이 로컬 생체 키와 저장된 deviceSecret을 지우고 비밀번호 로그인으로 보냄(서버 변경 없음) | 사용자 |
+| 2026-12-02 | "5회 생체인식이 틀리면 OTP 인증을 통해 로그인": OS lockout이면 앱이 로컬 생체 키와 저장된 deviceSecret을 지우고 비밀번호 로그인으로 보냄(서버 변경 없음) | 사용자 최종 결정 |
 | 2026-12-02 | OTP 재로그인 뒤 자동 재등록(대화상자 없이 생체 프롬프트 한 번), 다음 실행부터 생체 로그인. "등록됨"·"재등록 대기" 표식은 SecureStore | 사용자 |
 | 2026-12-02 | 저장 위치는 `user_info` 컬럼(안 A) | 사용자(서버 세션 동의) |
 | 2026-12-02 | Play Integrity·App Attest는 당분간 AUDIT, ENFORCE 전환 TODO(서버 커밋 f2d86c9) | 사용자, 서버 |
@@ -137,13 +136,12 @@ UPDATE user_info SET bio_key_id = ?, bio_public_key = ?, bio_attestation = ?, bi
      1) integrity.check (지금 AUDIT)
      2) 챌린지 GETDEL, purpose=LOGIN, deviceIdHash 일치
      3) device_id로 사용자 조회
-     4) isTrustedDevice(deviceId, deviceSecret)                        ← 여기까지 실패: 401 BIOMETRIC_INVALID, 횟수 증가 없음
-     5) checkUsable, login_type=1
-     6) 잠금 카운터 예약(reserve) — 이미 잠김이면 400 ACCOUNT_LOCKED
-     7) 서명 검증(공개키 없음도 실패) → 실패: 횟수 유지, 5회째 잠금 / 성공: 환불(refund)
-     8) passwordChangePolicy → PASSWORD_CHANGE_REQUIRED 가능
-     9) (선택) bio_key_id 조건 재확인 — 등록 해제와의 경합 대비
-    10) LoginCompletion.complete(…, MATCH): 실패 횟수 초기화, 세션 교체(이전 토큰은 SESSION_REPLACED)
+     4) isTrustedDevice(deviceId, deviceSecret)
+     5) checkLocked·checkUsable(비밀번호 잠금·정지 계정 차단), login_type=1
+     6) 서명 검증(공개키 없음도 실패)                                  ← 2·3·4·6 실패: 401 BIOMETRIC_INVALID, 카운터 없음
+     7) passwordChangePolicy → PASSWORD_CHANGE_REQUIRED 가능
+     8) (선택) bio_key_id 조건 재확인 — 등록 해제와의 경합 대비
+     9) LoginCompletion.complete(…, MATCH): 비밀번호 실패 횟수 초기화, 세션 교체(이전 토큰은 SESSION_REPLACED)
 앱 ◀─기존 로그인 응답(LoginStep): SUCCESS + accessToken | PASSWORD_CHANGE_REQUIRED─
 ```
 
@@ -162,27 +160,32 @@ korpay-bio-v1|<앱 식별자(번들 ID/패키지명)>|<purpose: LOGIN|ENROLL|STE
 
 용도(purpose)와 앱 식별자가 들어가 있어 등록용 서명을 로그인에 쓰거나 다른 용도로 돌려쓸 수 없다.
 
-## 잠금
+## 생체 실패 = OTP 재로그인, 계정은 잠그지 않는다 (사용자 최종 결정, 2026-12-02)
 
-### 생체 인식 5회 실패 = OTP 인증으로 로그인 (사용자 결정, 2026-12-02)
+사용자 원문: "손에 물이 묻었거나 하면 지문인식이 잘 안 되어서 5회 틀릴 수 있잖아요. 잠그는 게 아니라 5회 틀리면 다시 로그인하게 하는 거죠. 단 이때는 OTP를 입력받도록."
 
-사용자 원문: "5회 생체인식이 틀리면 OTP 인증을 통해 로그인". 지문·얼굴 불일치는 휴대폰 OS가 세고 잠그며 서버에는 오지 않는다. 그래서 앱이 처리하고 서버 변경은 없다.
+**생체 실패는 어떤 경우에도 계정을 잠그지 않는다.** 서명 실패로 `password_fail_count`를 올리지 않고, 계정 잠금 횟수와 연결하지 않는다. 대신 OTP를 포함한 재로그인을 요구한다.
+
+### OS 생체 잠금(5회 불일치)
+
+지문·얼굴 불일치는 휴대폰 OS가 세고 잠그며 서버에는 오지 않는다. 앱이 처리하고 서버 변경은 없다.
 
 - 해당 오류: `expo-local-authentication`의 `lockout` 계열, iOS biometry lockout, Android 일시·영구 lockout(로컬 모듈 `sign`의 `lockedOut`).
 - 앱은 **로컬 생체 키와 저장된 deviceSecret(`device-secret.ts`)을 함께 지우고**, "재등록 대기" 표식을 남긴 뒤 비밀번호 로그인으로 보낸다.
-- deviceSecret이 없으면 서버가 등록 기기로 보지 않으므로 로그인은 `MFA_REQUIRED`가 되고 OTP를 다시 거친다. OTP를 통과하면 새 deviceSecret이 발급되고, 생체는 자동으로 다시 등록된다(아래 "재로그인 후 자동 재등록").
+- deviceSecret이 없으면 서버가 등록 기기로 보지 않으므로 로그인은 `MFA_REQUIRED`가 되고 OTP를 다시 거친다. OTP를 통과하면 새 deviceSecret이 발급되고 생체는 자동으로 다시 등록된다(아래 "재로그인 후 자동 재등록").
 - 생체 잠금을 풀기 위한 기기 PIN·암호 폴백은 생체 로그인에 쓰지 않는다(민감한 앱에 대한 Google 권고).
 
-### 서버 서명 실패 5회 = 계정 잠금 (변조 방지 장치, 사용자 확인 중)
+### 서버 서명 검증 실패
 
-위 OS 잠금과 별개의 **변조 방지 장치**다. 정상 앱은 서명 실패를 만들지 않으므로(생체 불일치는 서버에 오지 않음), 서버까지 온 서명 실패는 앱 변조·키 위조 같은 비정상 상황이다. 서버 세션과 합의한 내용이며 main 세션이 사용자에게 확인 중이다.
+- 서버는 카운터 없이 일괄 401 `BIOMETRIC_INVALID`만 돌려준다.
+- 앱은 OS 생체 잠금과 똑같이 처리한다: 로컬 키와 deviceSecret 삭제, "재등록 대기" 표식 유지, 비밀번호 로그인 → `MFA_REQUIRED`로 OTP → 자동 재등록. 키가 무효화된 정상 사용자도 같은 경로로 복구된다.
 
-- 서명 실패는 비밀번호 실패와 같은 계정 잠금 횟수로 센다. 5회면 계정이 잠기고(400 `ACCOUNT_LOCKED`, 기존 세션 종료), 해제는 비밀번호 잠금과 같다(관리자).
-- DoS 대응: 아이디만 알면 남의 계정을 잠글 수 있는 비밀번호와 달리 **기기 소유를 증명한 요청만 센다.** `deviceId` + `deviceSecret`(256비트, 기기 Keychain/Keystore에만 있음)이 등록 기기와 맞은 뒤에야 카운터를 예약한다. deviceSecret이 없거나 틀린 요청, 챌린지가 없거나 재사용된 요청은 401 `BIOMETRIC_INVALID`로 끝나고 횟수가 늘지 않는다.
-- 구현은 기존 `AccountLockService.verifySecret(userId, matches, onFailure)`를 쓴다. 이미 **예약 → 비교 → 성공 시 환불** 순서라 동시 요청이 몰려도 한도를 넘는 비교가 없고, 같은 `password_fail_count`를 공유한다. 별도 `bio_fail_count` 컬럼은 만들지 않는다. `onFailure`는 401 `BIOMETRIC_INVALID`(data 없음), 한도에 닿으면 `lockNow`가 400 `ACCOUNT_LOCKED` + 세션 종료.
-- 성공하면 `LoginCompletion`의 `recordLogin`이 실패 횟수를 0으로 초기화한다(서버 세션 경유 사용자 결정).
-- **앱 동작:** 서명 실패 응답(401 `BIOMETRIC_INVALID`)을 받으면 로컬 키를 즉시 지우고 "재등록 대기" 표식을 남긴 뒤 비밀번호 로그인으로 보낸다. 키가 무효화된 정상 사용자가 재시도하다 스스로 계정을 잠그는 일을 막는다(서버 세션 경유 사용자 결정).
-- rate limit은 WAF에서만 한다. 서버 애플리케이션에 챌린지 발급 rate limit을 따로 두지 않는다(서버 세션 경유 사용자 결정).
+### 남용 방어
+
+계정 잠금 없이도 다음이 막는다: 일회용·용도 바인딩 챌린지(120초, `GETDEL`), 등록 기기의 deviceSecret 요구, WAF rate limit(서버 애플리케이션에는 따로 두지 않음, 서버 세션 경유 사용자 결정), 감사 로그(`BIO_CHALLENGE`, `BIO_LOGIN`). 개인키는 하드웨어 밖으로 나오지 않으므로 서명을 추측해 맞힐 수 없다.
+
+- 비밀번호 잠금으로 이미 잠긴 계정·정지 계정은 생체 로그인에서도 기존처럼 400 `ACCOUNT_LOCKED`·`ACCOUNT_SUSPENDED`로 막는다.
+- 생체 로그인이 성공하면 `LoginCompletion`의 `recordLogin`이 비밀번호 실패 횟수를 0으로 초기화한다(서버 세션 경유 사용자 결정).
 
 ## 재로그인 후 자동 재등록과 상태 유지 (사용자 결정, 2026-12-02)
 
@@ -255,7 +258,7 @@ Redis: `auth:bio:chal:{challengeId}`, TTL 120초, `GETDEL`로 소진(`RedisInteg
 
 | status | code | 언제 |
 | --- | --- | --- |
-| 401 | `BIOMETRIC_INVALID` (신규) | 생체 로그인 실패 전부(챌린지 없음·재사용, 기기·deviceSecret 불일치, 미등록, 서명 불일치). 횟수 증가는 기기 소유 증명 뒤 서명 실패만 |
+| 401 | `BIOMETRIC_INVALID` (신규) | 생체 로그인 실패 전부(챌린지 없음·재사용, 기기·deviceSecret 불일치, 미등록, 서명 불일치). 어떤 실패도 카운터를 올리지 않는다 |
 | 400 | `BIOMETRIC_KEY_INVALID` (신규) | 등록: P-256 SPKI 아님, 소유 증명 서명 불일치, 증명 실패(ENFORCE) |
 | 400 | `BIOMETRIC_ENROLL_REJECTED` (신규, 이름은 서버가 정함) | 등록 조건부 UPDATE 0행(기기 변경·deviceSecret 재발급·TOTP) |
 | 401 | `CHALLENGE_EXPIRED` (재사용) | 등록 챌린지 없음·만료·세션 불일치 |
