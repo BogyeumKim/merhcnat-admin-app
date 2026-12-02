@@ -23,7 +23,8 @@ export type TodoItem = {
 
 /**
  * "확인할 일" 카드(Shopify·Stripe 홈의 할 일 목록): 0이 아닌 항목만 한 행씩(배지 + 문구 + 건수 + 쉐브론), 누르면 웹의 그 목록.
- * 항목을 고르는 것은 화면 훅이고(`useHomeScreen().todos`), 모두 0이면 카드 자체를 그리지 않는다. 뜻은 색만이 아니라 문구로 전한다.
+ * 항목을 고르는 것은 화면 훅이다(`useHomeScreen().todos`). 모두 0이거나 서버가 보내지 않아도 카드는 그대로 두고
+ * 조용한 한 줄 "확인할 일이 없어요"를 보인다(토스·Stripe 할 일 목록의 빈 상태: 행동 버튼 없음). 뜻은 색만이 아니라 문구로 전한다.
  */
 export function TodoCard({ items }: { items: readonly TodoItem[] }) {
   const { t } = useTranslation();
@@ -34,6 +35,14 @@ export function TodoCard({ items }: { items: readonly TodoItem[] }) {
       <View style={{ paddingVertical: ROW_PADDING }}>
         <CardTitle title={t('home.todoTitle')} />
       </View>
+      {items.length === 0 ? (
+        <>
+          <RowDivider />
+          <AppText testID="home-todo-empty" variant="subhead" tone="secondary" style={{ paddingVertical: ROW_PADDING }}>
+            {t('home.todoEmpty')}
+          </AppText>
+        </>
+      ) : null}
       {items.map((item) => {
         const count = t('home.todoCount', { count: item.count });
         return (

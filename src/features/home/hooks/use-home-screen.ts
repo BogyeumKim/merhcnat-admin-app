@@ -15,7 +15,7 @@ import type { QuickAction } from '../components/quick-actions-card';
 import type { TodoItem } from '../components/todo-card';
 import { formatAmount } from '../model/format';
 import { homeScopeOf } from '../model/home-scope';
-import { awaitsFirstSale } from '../model/sales-math';
+import { awaitsFirstSale, emptyWeek } from '../model/sales-math';
 import { useHomeSummaryData } from '../queries/use-home-summary-data';
 
 /**
@@ -52,7 +52,7 @@ export function useHomeScreen() {
         }
       : { title: summary?.storeName, subtitle: undefined };
 
-  // "확인할 일": 0이 아닌 항목만. 모두 0이거나 서버가 보내지 않으면 빈 목록(카드 숨김).
+  // "확인할 일": 0이 아닌 항목만. 모두 0이거나 서버가 보내지 않으면 빈 목록(카드는 빈 상태 문구).
   const todos: TodoItem[] = [
     {
       key: 'failed',
@@ -88,10 +88,10 @@ export function useHomeScreen() {
     header,
     todos,
     quickActions,
-    /** 아직 받은 결제가 없다: 빈 7일 막대 대신 첫 결제 안내 카드를 보인다. */
+    /** 아직 받은 결제가 없다: 7일 카드(빈 상태)에 더해 첫 결제 안내 카드(다음 행동)를 보인다. */
     firstSale,
-    /** 최근 7일 막대에 쓸 날들. 첫 결제 전에는 모두 0이라 그리지 않는다. */
-    weekDays: firstSale ? undefined : summary?.weeklySales,
+    /** 최근 7일 막대에 쓸 날들. 서버가 보내지 않으면 기준 시각으로 끝나는 0원 7일(빈 틀, 카드가 빈 상태 문구를 보인다). */
+    weekDays: summary?.weeklySales?.length ? summary.weeklySales : emptyWeek(dataUpdatedAt),
     openPaymentRequests,
     /** 보여줄 캐시도 없이 실패했다(첫 로딩 실패). 로딩 중과 구분해 "다시 시도"를 보여준다. */
     failed: isError && summary === undefined,

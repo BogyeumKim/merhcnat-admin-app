@@ -39,23 +39,26 @@ function TagRow({ tag, text, testID, onPress }: { tag: string; text: string; tes
   );
 }
 
-/** 최신 공지(누르면 웹 전체메뉴의 그 공지)와 이번 달 카드 무이자 혜택을 한 카드에 행 하나씩. */
-export function NoticeCard({ latestNotice }: { latestNotice?: { id: string; title: string } | null }) {
+/**
+ * 최신 공지(누르면 웹 전체메뉴의 그 공지)와 이번 달 카드 무이자 혜택을 한 카드에 행 하나씩.
+ * 최신 공지가 없으면(서버 미전송 포함) 공지 행을 그대로 두고 "새 공지가 없어요"를 보이며, 누르면 공지 목록을 연다(지난 공지는 볼 수 있게).
+ */
+export function NoticeCard({ latestNotice }: { latestNotice: { id: string; title: string } | null | undefined }) {
   const { t } = useTranslation();
 
   return (
     <HomeCard shape="list" gap={0}>
       {latestNotice ? (
-        <>
-          <TagRow
-            tag={t('home.noticeTag')}
-            text={latestNotice.title}
-            testID="home-notices"
-            onPress={() => openWebTab(WEB_PATHS.notice(latestNotice.id))}
-          />
-          <RowDivider />
-        </>
-      ) : null}
+        <TagRow
+          tag={t('home.noticeTag')}
+          text={latestNotice.title}
+          testID="home-notices"
+          onPress={() => openWebTab(WEB_PATHS.notice(latestNotice.id))}
+        />
+      ) : (
+        <TagRow tag={t('home.noticeTag')} text={t('home.noticeEmpty')} testID="home-notices-empty" onPress={() => openMenuItem('notices')} />
+      )}
+      <RowDivider />
       <TagRow tag={t('home.benefitTag')} text={t('home.benefitTitle')} testID="home-benefits" onPress={() => openMenuItem('benefits')} />
     </HomeCard>
   );

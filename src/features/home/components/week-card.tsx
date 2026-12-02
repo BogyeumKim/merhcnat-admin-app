@@ -22,7 +22,7 @@ const MIN_BAR = 6;
 const IN_PROGRESS_OPACITY = 0.45;
 
 type Props = {
-  /** 최근 7일, 오래된 순. 마지막 항목이 오늘. */
+  /** 최근 7일, 오래된 순. 마지막 항목이 오늘. 서버가 보내지 않으면 모두 0원인 빈 틀(`emptyWeek`). */
   days: NonNullable<HomeSummary['weeklySales']>;
   /** 수치를 가져온 시각(ms): 오늘 막대가 언제까지의 값인지 캡션으로 알린다. */
   asOf: number;
@@ -32,19 +32,27 @@ type Props = {
  * 최근 7일 막대(차트 라이브러리 없음): 오늘 막대만 옅은 action 색(진행 중), 나머지는 옅은 회색.
  * 제목 줄 오른쪽에 하루 평균(오늘 제외), 아래에 한 줄 해석("토요일 매출이 가장 많았어요")과 오늘이 진행 중이라는 캡션(기준 시각).
  * 막대·요일 칸은 폭을 계산하지 않고 칸마다 `flex: 1`로 카드 폭을 똑같이 나눈다.
+ *
+ * 빈 상태(7일 모두 0원이거나 서버가 보내지 않음, 화면 훅이 `emptyWeek`로 빈 틀을 준다): 카드는 그대로 두고 막대를 최소 높이로,
+ * 요일 칸은 그대로 그린 뒤 하루 평균·해석·진행 중 캡션 대신 "아직 표시할 매출이 없어요" 한 줄(Stripe·Shopify 빈 차트 관례).
+ * 받지 않은 값을 0원 평균으로 지어내지 않는다.
  */
 export function WeekCard({ days, asOf }: Props) {
   const { t } = useTranslation();
   const colors = useNativeColors();
   const hidden = useAmountsHidden();
-  const { average, peak, max } = summarizeWeek(days);
+  const { average, peak, max, empty } = summarizeWeek(days);
   const todayIndex = days.length - 1;
 
   return (
     <HomeCard gap={spacing.md}>
       <CardTitle
         title={t('home.weekTitle')}
-        trailing={t('home.weekAverage', { amount: hidden ? t('home.hiddenAmount') : t('home.amount', { amount: formatAmount(average) }) })}
+        trailing={
+          empty
+            ? undefined
+            : t('home.weekAverage', { amount: hidden ? t('home.hiddenAmount') : t('home.amount', { amount: formatAmount(average) }) })
+        }
       />
       <View style={{ gap: spacing.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: BAR_GAP, height: CHART_HEIGHT }}>
@@ -80,16 +88,22 @@ export function WeekCard({ days, asOf }: Props) {
           ))}
         </View>
       </View>
-      <View style={{ gap: spacing.xxs }}>
-        {peak ? (
-          <AppText variant="subhead" tone="secondary">
-            {t('home.weekInsight', { day: formatWeekdayLong(peak.date) })}
-          </AppText>
-        ) : null}
-        <AppText variant="caption" tone="secondary" tabular>
-          {t('home.weekTodayInProgress', { time: formatClock(asOf) })}
+      {empty ? (
+        <AppText testID="home-week-empty" variant="subhead" tone="secondary">
+          {t('home.salesEmpty')}
         </AppText>
-      </View>
+      ) : (
+        <View style={{ gap: spacing.xxs }}>
+          {peak ? (
+            <AppText variant="subhead" tone="secondary">
+              {t('home.weekInsight', { day: formatWeekdayLong(peak.date) })}
+            </AppText>
+          ) : null}
+          <AppText variant="caption" tone="secondary" tabular>
+            {t('home.weekTodayInProgress', { time: formatClock(asOf) })}
+          </AppText>
+        </View>
+      )}
     </HomeCard>
   );
 }
