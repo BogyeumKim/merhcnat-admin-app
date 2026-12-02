@@ -159,7 +159,7 @@ export function usePasswordChange(variant: PasswordChangeVariant) {
   const canSubmit = formState.isValid && passwordLooksValid(newPassword) && rulesSatisfied(rules) && same && !change.isPending;
 
   const submit = handleSubmit(async ({ currentPassword, newPassword: next }) => {
-    // 키보드 "완료"로도 들어오므로 버튼과 같은 조건을 다시 확인한다(규칙·일치 검사는 스키마 밖에 있다).
+    // 버튼 비활성 직전의 탭이 들어올 수 있으므로 버튼과 같은 조건을 다시 확인한다(규칙·일치 검사는 스키마 밖에 있다).
     if (!canSubmit) return;
     // 성공하면 화면이 사라지므로 포커스된 입력란의 블러가 끝난 뒤 보낸다(로그인 폼과 같은 이유: 키보드가 다음 화면 위에 남는다).
     await dismissKeyboard();

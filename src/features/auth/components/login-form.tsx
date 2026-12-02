@@ -118,13 +118,14 @@ export function LoginForm({ pending, formError, passwordResetKey, onSubmit, onEd
             autoComplete="current-password"
             autoCapitalize="none"
             autoCorrect={false}
+            // 마지막 칸의 완료 키는 키보드만 내리고 제출하지 않는다: iOS SwiftUI 입력란에서 완료 키로 제출하면
+            // 다음 화면 위에 키보드가 남았다(iPhone Duo 실측). 제출은 [로그인] 버튼으로만 한다.
             returnKeyType="done"
             onChangeText={(text) => {
               changePassword(text);
               field.onChange(text);
             }}
             onBlur={field.onBlur}
-            onSubmitEditing={() => void submit()}
             trailing={
               hasPassword ? (
                 <ClearButton testID="login-clear-password" label={t('auth.clearPassword')} onPress={clearPassword} />

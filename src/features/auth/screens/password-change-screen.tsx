@@ -150,13 +150,13 @@ export default function PasswordChangeScreen({ variant }: { variant: PasswordCha
               autoCapitalize="none"
               autoCorrect={false}
               editable={!pending}
+              // 마지막 칸의 완료 키는 키보드만 내린다(로그인 폼과 같은 이유). 제출은 버튼으로만 한다.
               returnKeyType="done"
               onChangeText={field.onChange}
               onBlur={() => {
                 field.onBlur();
                 blurConfirm();
               }}
-              onSubmitEditing={submit}
             />
             {matches || mismatch ? (
               <NativeText variant="caption" tone={matches ? 'success' : 'danger'}>

@@ -36,7 +36,7 @@ export function useLoginForm({ pending, passwordResetKey, onSubmit, onEdit }: Op
     formState: { isValid },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
-    // 필드 오류는 제출(버튼·키보드 완료 → `handleSubmit`)했을 때만 띄우고, 그 뒤로는 입력마다 다시 검증해 고치면 바로 사라진다.
+    // 필드 오류는 제출([로그인] 버튼 → `handleSubmit`)했을 때만 띄우고, 그 뒤로는 입력마다 다시 검증해 고치면 바로 사라진다.
     // 입력란을 떠나기만 해서는 오류를 띄우지 않는다. `isValid`(버튼 활성)는 구독 중이면 모드와 무관하게 입력마다 계산된다(RHF 7.91 `_setValid`).
     mode: 'onSubmit',
     reValidateMode: 'onChange',
@@ -57,9 +57,10 @@ export function useLoginForm({ pending, passwordResetKey, onSubmit, onEdit }: Op
     return () => cancelAnimationFrame(frame);
   }, [passwordResetKey, resetField]);
 
-  // 제출 전에 입력란 블러와 키보드 내림이 끝나기를 기다린다(`dismissKeyboard`). `Keyboard.dismiss()`만 부르고 바로 보내면
-  // 블러가 반영되기 전에 입력란이 잠기고(`editable={false}`) 로그인 성공으로 화면이 바뀌어, 닫히지 않는 키보드가
-  // 홈·공지 위에 남았다(iPhone Duo, 키보드 완료 키로 제출, 실측). 대기 중 연타는 `useSignIn`의 `runOnce`가 막는다.
+  // 제출은 [로그인] 버튼으로만 한다(비밀번호 칸의 완료 키는 키보드만 내린다: iOS에서 완료 키로 제출하면 다음 화면 위에
+  // 키보드가 남았다, iPhone Duo 실측). 키보드가 올라온 채 버튼을 누를 수 있으므로 제출 전에 입력란 블러와 키보드 내림이
+  // 끝나기를 기다린다(`dismissKeyboard`): 그 전에 입력란이 잠기고(`editable={false}`) 화면이 바뀌면 키보드가 남을 수 있다.
+  // 대기 중 연타는 `useSignIn`의 `runOnce`가 막는다.
   // 앞뒤 공백 제거는 스키마(`trim`)가 한다: `values.userId`는 다듬어진 값이다.
   const submit = handleSubmit(async (values) => {
     if (pending) return;

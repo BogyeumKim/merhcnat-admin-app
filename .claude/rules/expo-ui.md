@@ -37,6 +37,7 @@ paths:
 - universal `Text`의 `textStyle.fontSize`는 iOS에서 **고정 크기**(Dynamic Type 미적용), Android에서는 `sp`. iOS에서 크기를 따라가게 하려면 `font({ textStyle })` 모디파이어. 프로젝트의 `NativeText`가 플랫폼 파일로 처리한다. 입력창/버튼에는 `fontSize`를 주지 않는다.
 - universal `TextInput`: `value`는 `useNativeState` 객체, `onChangeText`/`onSubmitEditing`/`onFocus`/`ref.focus()` 지원, `secureTextEntry`(iOS `SecureField`), `autoComplete`(iOS `textContentType`, Android Compose contentType), `keyboardType`, `returnKeyType`, `maxLength`. 입력값 전체를 React state로 복사하지 않는다 (필요한 불리언만 상태로 올린다).
 - 호스팅된 입력창은 RN의 `TextInputState`(포커스/블러)에 참여한다: `Keyboard.dismiss()`가 동작한다.
+- **폼의 마지막 입력란 Return(`returnKeyType="done"`)은 키보드만 내리고 제출하지 않는다. 제출은 버튼으로만 한다**(`onSubmitEditing`을 주지 않는다). 앞 칸의 Return(`"next"`)은 다음 칸으로 포커스를 옮긴다. 이유: iOS SwiftUI `SecureField`에서 Return으로 제출하면 화면이 바뀐 뒤 키보드가 공지 팝업·홈 위에 남았다(iPhone Duo 실측, `dismissKeyboard()`·`KeyboardController.dismiss()`·앱 전체 `resignFirstResponder` 모두 실패). 버튼 제출은 남지 않는다. 예외: 숫자 패드 자동 제출(Return 없음, 인증번호 6자리).
 - 키보드/스크롤은 네이티브가 맡는다 (`docs/architecture/responsive-ui.md`). iOS는 SwiftUI 키보드 세이프에어리어, Android는 `imePadding()` 또는 Host의 `useViewportSizeMeasurement`.
 - 플랫폼 전용 모디파이어(`@expo/ui/swift-ui/modifiers`, `@expo/ui/jetpack-compose/modifiers`)는 `*.ios.tsx`와 기본 파일 쌍으로 분리해 import한다.
 - Android 전용 Compose 모디파이어는 `*.android.tsx`에만 둔다 (기본 파일은 플랫폼 중립 폴백). `native-form-scroll`, `native-text`(iOS), `native-button`(iOS)이 이 패턴이다. Android 앱 코드의 Compose `Text`에는 `lineBreak: WORD_LINE_BREAK`(`shared/ui/native-text-style.ts`)를 준다: 없으면 한글이 음절마다 끊긴다(`docs/architecture/responsive-ui.md`).
