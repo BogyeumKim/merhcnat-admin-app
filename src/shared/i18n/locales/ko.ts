@@ -211,6 +211,7 @@ export const ko: typeof en = {
     biometricLogin: {
       signIn: '생체 인증으로 로그인',
       prompt: '생체 인증으로 로그인',
+      promptSubtitle: '지문이나 얼굴로 본인을 확인해 주세요',
       usePassword: '비밀번호 입력',
       enrollPrompt: '생체 인증 등록',
       enrolled: '생체 인증을 등록했어요',

@@ -208,6 +208,7 @@ export const en = {
     biometricLogin: {
       signIn: 'Sign in with biometrics',
       prompt: 'Sign in with biometrics',
+      promptSubtitle: 'Verify it’s you with your fingerprint or face',
       usePassword: 'Use password',
       enrollPrompt: 'Register biometrics',
       enrolled: 'Biometric sign-in is on',

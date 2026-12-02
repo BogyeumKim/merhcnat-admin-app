@@ -76,7 +76,13 @@
         }
       ],
       "expo-image",
-      "./plugins/withReleaseAts"
+      "./plugins/withReleaseAts",
+      [
+        "@sbaiahmed1/react-native-biometrics",
+        {
+          "faceIDPermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,0 +1,41 @@
+// 생체 로그인 JWS 조립(`src/features/auth/model/jws.ts`) 자체 검사. 실행: `npm run check:jws` (Node 23.6+ 타입 제거로 .ts를 바로 불러온다).
+// 1) base64/base64url 인코딩이 Node Buffer와 같은지 2) Node가 만든 P-256 DER 서명을 r‖s로 바꾼 JWS가 표준 검증(ieee-p1363)을 통과하는지
+// (r·s 앞자리가 0인 경우가 나오도록 여러 번 반복) 3) 잘못된 DER을 거부하는지 확인한다.
+import assert from 'node:assert/strict';
+import { createPublicKey, generateKeyPairSync, randomBytes, sign, verify } from 'node:crypto';
+
+import { assembleJws, base64Decode, base64UrlEncode, derToJoseSignature, jwsSigningInput, toBase64Url } from '../src/features/auth/model/jws.ts';
+
+for (let length = 0; length < 70; length += 1) {
+  const bytes = randomBytes(length);
+  assert.equal(base64UrlEncode(bytes), bytes.toString('base64url'));
+  assert.deepEqual(Buffer.from(base64Decode(bytes.toString('base64'))), bytes);
+  assert.deepEqual(Buffer.from(base64Decode(bytes.toString('base64url'))), bytes);
+  assert.equal(toBase64Url(bytes.toString('base64')), bytes.toString('base64url'));
+}
+
+const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+// 서버가 받는 공개키 형식: SPKI DER base64url.
+const spki = publicKey.export({ type: 'spki', format: 'der' });
+assert.equal(toBase64Url(spki.toString('base64')), spki.toString('base64url'));
+assert.ok(createPublicKey({ key: spki, format: 'der', type: 'spki' }));
+
+const header = { alg: 'ES256', typ: 'JWT' };
+const claims = { nonce: 'n', aud: 'test', azp: 'app', purpose: 'LOGIN', dih: 'h', iat: 1 };
+let shortIntegers = 0;
+for (let i = 0; i < 500; i += 1) {
+  const input = jwsSigningInput(header, { ...claims, nonce: `n-${i}` });
+  const der = sign('sha256', Buffer.from(input, 'utf8'), privateKey);
+  if (der[3] !== 0x21 && der[3] !== 0x20) shortIntegers += 1;
+  const jws = assembleJws(input, der.toString('base64'));
+  const [encodedHeader, encodedClaims, encodedSignature] = jws.split('.');
+  assert.deepEqual(JSON.parse(Buffer.from(encodedHeader, 'base64url').toString()), header);
+  assert.equal(JSON.parse(Buffer.from(encodedClaims, 'base64url').toString()).nonce, `n-${i}`);
+  const raw = Buffer.from(encodedSignature, 'base64url');
+  assert.equal(raw.length, 64);
+  assert.ok(verify('sha256', Buffer.from(`${encodedHeader}.${encodedClaims}`), { key: publicKey, dsaEncoding: 'ieee-p1363' }, raw));
+}
+
+assert.throws(() => derToJoseSignature(Uint8Array.from([0x31, 0x00])));
+assert.throws(() => derToJoseSignature(Uint8Array.from([0x30, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01])));
+console.log(`jws self-check passed (500 signatures, ${shortIntegers} with a short r or s)`);

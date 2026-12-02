@@ -35,7 +35,9 @@ async function wipeIfFreshInstall(): Promise<void> {
     ...LEGACY_SECURE_KEYS,
   ];
   // 생체 로그인 키(Secure Enclave)도 Keychain 항목이라 앱 삭제 뒤에 남는다: 새 기기로 보고 함께 지운다.
-  const results = await Promise.allSettled([...keys.map((key) => SecureStore.deleteItemAsync(key)), biometricKey.deleteKey()]);
+  // 키 삭제 실패는 정리 완료를 막지 않는다(막으면 기기 ID를 매번 다시 지운다). 표식이 없어 쓰이지 않고 다음 등록이 같은 별칭을 교체한다.
+  await biometricKey.deleteKey().catch(() => undefined);
+  const results = await Promise.allSettled(keys.map((key) => SecureStore.deleteItemAsync(key)));
   // 하나라도 지우지 못했으면 표식을 남기지 않아 다음 접근에서 다시 지운다.
   if (results.some((result) => result.status === 'rejected')) throw new Error('fresh install wipe failed');
 

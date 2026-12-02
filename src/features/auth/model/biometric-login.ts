@@ -4,19 +4,20 @@ import { isApiError } from '@/shared/api/errors';
 import { translate } from '@/shared/i18n';
 import { STORAGE_KEYS, storage } from '@/shared/lib/storage';
 
-import { biometricKey } from './biometric-key';
+import { biometricKey, type SignResult } from './biometric-key';
 import { getDeviceInfo } from './device-info';
 import { clearDeviceSecret, loadDeviceSecret } from './device-secret';
 import { BIOMETRIC_SECURE_KEYS, ensureFreshInstallHandled } from './fresh-install';
+import { assembleJws, jwsSigningInput } from './jws';
 import type { Authenticated, VerifyApiResult } from './schemas';
-import { biometricApi } from '../api/biometric-api';
+import { biometricApi, type BiometricChallenge } from '../api/biometric-api';
 
 /**
- * crypto-bound 생체 로그인(설계 `docs/architecture/biometric-login.md`). 서버가 준 일회용 챌린지를 생체로만 풀리는 하드웨어 키로
- * 서명하고 서버가 공개키로 검증한다. 토큰 정책은 그대로다: 생체 로그인도 매번 서버가 새 토큰을 주고 토큰은 메모리에만 둔다.
+ * crypto-bound 생체 로그인(설계 `docs/architecture/biometric-login.md`). 서버가 준 일회용 챌린지 값으로 JWS(ES256 compact)를 만들어
+ * 생체로만 풀리는 하드웨어 키로 서명하고 서버가 공개키로 검증한다. 토큰 정책은 그대로다: 생체 로그인도 매번 서버가 새 토큰을 주고 토큰은 메모리에만 둔다.
  *
  * 기기에 남는 것: 하드웨어 개인키(밖으로 나오지 않음), SecureStore 표식 둘(비밀 아님, `BIOMETRIC_SECURE_KEYS`),
- * kv-store "다시 보지 않기". 서명·payload·챌린지·deviceSecret은 로그로 남기지 않는다.
+ * kv-store "다시 보지 않기". JWS·챌린지·deviceSecret은 로그로 남기지 않는다.
  *
  * 실패 처리(2026-12-02 사용자 결정). 서버는 기기 비밀키가 맞은 뒤의 서명 실패를 비밀번호 실패 횟수에 합산한다(서버 1단계 계약,
  * 5번째는 400 `ACCOUNT_LOCKED` → 기존 잠김 화면). 앱은 실패한 챌린지를 재시도하지 않는다:
@@ -53,6 +54,33 @@ async function invalidateLocalKey(): Promise<void> {
   await setMarker(BIOMETRIC_SECURE_KEYS.reenrollPending, true);
 }
 
+type SignedChallenge = { status: 'signed'; jws: string } | { status: Exclude<SignResult['status'], 'signed'> };
+
+/** JWS 헤더. 서버는 `kid`를 보지 않고 저장된 공개키로 검증하므로 넣지 않는다. */
+const JWS_HEADER = { alg: 'ES256', typ: 'JWT' } as const;
+
+/**
+ * 챌린지 → JWS 서명 입력 → 생체 프롬프트 안에서 하드웨어 서명(DER) → JWS compact(ES256 r‖s).
+ * 서버 claims는 그대로 복사하고 `iat`(초)만 더한다(서버 허용 ±5분, 실제 만료는 서버의 120초). `exp`는 서버가 보지 않아 넣지 않는다.
+ */
+async function signChallenge(challenge: BiometricChallenge, title: string, cancelLabel: string): Promise<SignedChallenge> {
+  const claims = { ...challenge.claims, iat: Math.floor(Date.now() / 1000) };
+  const signingInput = jwsSigningInput(JWS_HEADER, claims);
+  const signed = await biometricKey.sign(signingInput, {
+    title,
+    // Android 기본 부제목(영문)을 쓰지 않도록 항상 넘긴다. iOS는 시스템 문구를 쓴다.
+    subtitle: translate('auth.biometricLogin.promptSubtitle'),
+    cancelLabel,
+  });
+  if (signed.status !== 'signed') return signed;
+  try {
+    return { status: 'signed', jws: assembleJws(signingInput, signed.derSignature) };
+  } catch {
+    // DER 형식이 아니면(백엔드 이상) 보낼 수 없다.
+    return { status: 'failed' };
+  }
+}
+
 /** 로그인 화면에 생체 로그인을 보일지: 등록 표식 + 하드웨어 키 + 등록 기기 비밀키(잠금 뒤 OTP 전이면 없음)가 모두 있어야 한다. */
 export async function isBiometricLoginReady(): Promise<boolean> {
   await ensureFreshInstallHandled();
@@ -77,15 +105,12 @@ export type BiometricSignInOutcome =
 
 /**
  * 생체 로그인: 챌린지 → 생체 프롬프트 안에서 서명 → 로그인. 서버 차단 오류(점검·잠김·정지 등)는 그대로 던진다.
- * 무결성 nonce는 일회용이라 시도마다 기기 정보를 새로 모은다.
+ * 무결성 nonce는 일회용이라 시도마다 기기 정보를 새로 모은다. 챌린지도 일회용(120초)이라 실패하면 다음 시도에서 새로 받는다.
  */
 export async function signInWithBiometric(): Promise<BiometricSignInOutcome> {
   const device = await getDeviceInfo();
-  const { challengeId, payload } = await biometricApi.requestLoginChallenge(device);
-  const signed = await biometricKey.sign(payload, {
-    title: translate('auth.biometricLogin.prompt'),
-    cancelLabel: translate('auth.biometricLogin.usePassword'),
-  });
+  const challenge = await biometricApi.requestLoginChallenge(device);
+  const signed = await signChallenge(challenge, translate('auth.biometricLogin.prompt'), translate('auth.biometricLogin.usePassword'));
 
   switch (signed.status) {
     case 'signed':
@@ -104,7 +129,7 @@ export async function signInWithBiometric(): Promise<BiometricSignInOutcome> {
   }
 
   try {
-    return { kind: 'signedIn', result: await biometricApi.login({ challengeId, signature: signed.signature, device }) };
+    return { kind: 'signedIn', result: await biometricApi.login({ challengeId: challenge.challengeId, jws: signed.jws, device }) };
   } catch (error) {
     if (!isApiError(error) || error.code !== 'BIOMETRIC_INVALID') throw error;
     await invalidateLocalKey();
@@ -115,14 +140,14 @@ export async function signInWithBiometric(): Promise<BiometricSignInOutcome> {
 export type BiometricEnrollResult = 'enrolled' | 'cancelled' | 'lockedOut' | 'unavailable' | 'failed';
 
 /**
- * 생체 키 등록(로그인한 세션, 비밀번호 재입력 없음): ENROLL 챌린지 → 새 키 → 생체 프롬프트 안에서 소유 증명 서명 → 공개키 등록.
+ * 생체 키 등록(로그인한 세션, 비밀번호 재입력 없음): ENROLL 챌린지 → 새 키 → 생체 프롬프트 안에서 소유 증명 JWS 서명 → 공개키 등록.
  * 서버 오류는 키를 지운 뒤 그대로 던진다. 성공하면 "등록됨"을 남기고 "재등록 대기"를 지운다.
  */
 export async function enrollBiometric(): Promise<BiometricEnrollResult> {
   const deviceSecret = await loadDeviceSecret();
   // 등록 기기(OTP로 받은 비밀키)만 등록할 수 있다(서버 조건부 UPDATE).
   if (!deviceSecret) return 'failed';
-  const { challengeId, payload } = await biometricApi.requestEnrollChallenge();
+  const challenge = await biometricApi.requestEnrollChallenge();
 
   let publicKey: string;
   try {
@@ -131,10 +156,7 @@ export async function enrollBiometric(): Promise<BiometricEnrollResult> {
     return 'unavailable';
   }
 
-  const signed = await biometricKey.sign(payload, {
-    title: translate('auth.biometricLogin.enrollPrompt'),
-    cancelLabel: translate('common.cancel'),
-  });
+  const signed = await signChallenge(challenge, translate('auth.biometricLogin.enrollPrompt'), translate('common.cancel'));
   if (signed.status !== 'signed') {
     await biometricKey.deleteKey().catch(() => undefined);
     return signed.status === 'invalidated' ? 'failed' : signed.status;
@@ -142,9 +164,9 @@ export async function enrollBiometric(): Promise<BiometricEnrollResult> {
 
   try {
     await biometricApi.enroll({
-      challengeId,
+      challengeId: challenge.challengeId,
       publicKey,
-      signature: signed.signature,
+      jws: signed.jws,
       deviceSecret,
       platform: process.env.EXPO_OS === 'android' ? 'ANDROID' : 'IOS',
     });
@@ -188,7 +210,7 @@ export async function reconcileBiometric({ eligible, enrolled }: Authenticated['
   if (enrolled && hasEnrolledMarker && hasKey) return 'none';
   if (hasEnrolledMarker || hasKey) await clearLocalKey();
 
-  if (!biometricKey.isAvailable()) return 'none';
+  if (!(await biometricKey.isAvailable())) return 'none';
   if (reenrollPending) return 'reenroll';
   return isBiometricOfferDeclined() ? 'none' : 'offer';
 }

@@ -18,14 +18,17 @@ export function useBiometricLoginSetting() {
   const { t } = useTranslation();
   const eligible = useBiometricEligible();
   const [enabled, setEnabled] = useState(false);
+  const [available, setAvailable] = useState(false);
   const runOnce = useRunOnce();
   const showFailed = () => showErrorToast({ id: 'biometric-enroll', title: t('auth.biometricLogin.enrollFailed') });
   const presentError = useErrorPresenter({ onInline: showFailed });
 
   useEffect(() => {
     let active = true;
-    void isBiometricLoginEnrolled().then((value) => {
-      if (active) setEnabled(value);
+    void Promise.all([isBiometricLoginEnrolled(), biometricKey.isAvailable()]).then(([isEnrolled, isAvailable]) => {
+      if (!active) return;
+      setEnabled(isEnrolled);
+      setAvailable(isAvailable);
     });
     return () => {
       active = false;
@@ -52,7 +55,7 @@ export function useBiometricLoginSetting() {
   });
 
   return {
-    visible: eligible && (enabled || biometricKey.isAvailable()),
+    visible: eligible && (enabled || available),
     enabled,
     pending: enroll.isPending || disable.isPending,
     toggle: (next: boolean) =>
