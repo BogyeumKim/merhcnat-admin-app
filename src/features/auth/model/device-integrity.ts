@@ -16,6 +16,10 @@ type IntegrityProvider = {
 /**
  * 1단계(2026-11-29): 네이티브 증명이 아직 없어 두 플랫폼 모두 provider가 없다. 2단계는 이 값만 플랫폼 구현으로 바꾼다
  * (로그인 흐름은 그대로). provider가 없으면 nonce도 요청하지 않는다: 쓰지 않을 nonce 때문에 매 로그인에 왕복을 더하지 않는다.
+ *
+ * TODO(2026-12-02 사용자 지시): provider(Play Integrity·App Attest)를 연결한 뒤 서버 `auth.integrity.mode`를 AUDIT(기록만)에서
+ * ENFORCE(차단)로 올린다. 그래야 변조 앱·루팅 기기가 생체 서명을 실시간으로 악용하는 경로까지 막힌다
+ * (`docs/architecture/biometric-login.md` "남는 위협", 서버 `DeviceIntegrityService`의 같은 TODO).
  */
 const integrityProvider: IntegrityProvider | null = null;
 
