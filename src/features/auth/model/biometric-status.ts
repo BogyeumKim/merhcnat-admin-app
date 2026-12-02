@@ -4,36 +4,43 @@ import { combine } from 'zustand/middleware';
 import { getSessionGeneration } from '@/shared/api/session-token';
 
 import { biometricKey, type BiometricAvailability } from './biometric-key';
-import { hasMarker } from './biometric-markers';
+import { hasMarker, readOwner } from './biometric-markers';
 
 /**
  * 이 기기의 생체 인증 로그인 상태(메모리 전용, 로그인 세션 동안). 설정 행·`/settings/biometric` 화면·웹 브리지 `prefs.biometric`이
  * 모두 이 값 하나를 읽는다(화면마다 따로 계산하지 않는다).
- * - `on`: 이 기기에 등록됨(표식 + 키). 키가 실제로 유효한지는 프롬프트 없이 알 수 없어 표식·키 존재로 판단한다(`biometric-key.ts`).
+ * - `on`: 이 계정이 이 기기에 등록함(주인 표식 일치 + "등록됨" 표식 + 키). 키가 실제로 유효한지는 프롬프트 없이 알 수 없어
+ *   표식·키 존재로 판단한다(`biometric-key.ts`).
  * - `off`: 대상 계정이고 생체를 쓸 수 있지만 등록하지 않음.
- * - `reenroll`: 키가 무효화돼(생체 정보 변경) "재등록 대기" 표식이 있음. 서버 `biometricEnrolled`보다 앱 판단을 우선한다.
+ * - `reenroll`: 이 계정의 키가 무효화돼(생체 정보 변경) "재등록 대기" 표식이 있음. 서버 `biometricEnrolled`보다 앱 판단을 우선한다.
  * - `unavailable`: 대상이 아닌 계정(TOTP)이거나 기기에서 생체를 쓸 수 없음(미등록·OS 잠금).
+ * 다른 계정이 남긴 표식·키(주인 해시 불일치)는 이 계정 상태로 보지 않는다(기기당 한 계정, 로그인 상태 맞추기가 정리).
  * `blocker`는 켤 수 없는 이유(설정 화면 안내)로, 상태와 별개로 계산한다(`on`이어도 생체가 잠겼을 수 있다).
+ * `busy`는 등록·해제가 진행 중인지(직렬화 큐, `biometric-login.ts`): 설정 토글을 막는다.
  */
 export type BiometricStatus = 'on' | 'off' | 'reenroll' | 'unavailable';
 export type BiometricBlocker = 'notEligible' | 'noBiometrics' | 'lockedOut';
 
 type State = {
-  /** 로그인 완료 응답의 대상 여부. `null`이면 로그인 전(계산하지 않는다). */
+  /** 로그인 완료 응답의 대상 여부. `null`이면 로그인 전이거나 아직 준비 전(계산하지 않는다). */
   eligible: boolean | null;
+  /** 이 세션 계정의 구분값(아이디 해시, `accountHashOf`). 모르면 `null`. */
+  account: string | null;
   /** 아직 계산 전이면 `null`. */
   status: BiometricStatus | null;
   blocker: BiometricBlocker | null;
+  busy: boolean;
 };
 
-const initialState: State = { eligible: null, status: null, blocker: null };
+const initialState: State = { eligible: null, account: null, status: null, blocker: null, busy: false };
 
 const useBiometricStatusStore = create(
   combine(initialState, (set) => ({
     actions: {
-      begin: (eligible: boolean) => set({ eligible, status: null, blocker: null }),
+      begin: (eligible: boolean, account: string | null) => set({ eligible, account, status: null, blocker: null }),
       setStatus: (status: BiometricStatus, blocker: BiometricBlocker | null) => set({ status, blocker }),
-      reset: () => set(initialState),
+      setBusy: (busy: boolean) => set({ busy }),
+      reset: () => set({ eligible: null, account: null, status: null, blocker: null }),
     },
   })),
 );
@@ -44,15 +51,16 @@ const store = () => useBiometricStatusStore.getState();
 let refreshSeq = 0;
 
 /**
- * 표식·키·기기 가용성을 다시 읽어 상태를 계산한다. 등록·해제·무효화 감지·로그인 후 상태 맞추기·포그라운드 복귀 때 부른다.
- * 로그인 전이면 아무것도 하지 않고, 계산 중 로그아웃했으면(세션 세대 변경) 결과를 버린다. 예외를 던지지 않는다.
+ * 표식·주인·키·기기 가용성을 다시 읽어 상태를 계산한다. 등록·해제·로그인 후 상태 맞추기·설정 화면 진입·포그라운드 복귀 때 부른다.
+ * 로그인 전(준비 전)이면 아무것도 하지 않고, 계산 중 로그아웃했으면(세션 세대 변경) 결과를 버린다. 예외를 던지지 않는다.
  */
 export async function refreshBiometricStatus(): Promise<void> {
-  const { eligible } = store();
+  const { eligible, account } = store();
   if (eligible === null) return;
   const generation = getSessionGeneration();
   const seq = ++refreshSeq;
-  const [enrolled, hasKey, reenrollPending, availability] = await Promise.all([
+  const [owner, enrolled, hasKey, reenrollPending, availability] = await Promise.all([
+    readOwner(),
     hasMarker('enrolled'),
     biometricKey.hasKey().catch(() => false),
     hasMarker('reenrollPending'),
@@ -60,8 +68,10 @@ export async function refreshBiometricStatus(): Promise<void> {
   ]);
   if (seq !== refreshSeq || generation !== getSessionGeneration() || store().eligible === null) return;
 
+  const mine = account !== null && owner === account;
   const blocker = blockerOf(eligible, availability);
-  store().actions.setStatus(statusOf({ eligible, registered: enrolled && hasKey, reenrollPending, blocker }), blocker);
+  const status = statusOf({ eligible, registered: mine && enrolled && hasKey, reenrollPending: mine && reenrollPending, blocker });
+  store().actions.setStatus(status, blocker);
 }
 
 function blockerOf(eligible: boolean, availability: BiometricAvailability): BiometricBlocker | null {
@@ -77,15 +87,24 @@ function statusOf(input: { eligible: boolean; registered: boolean; reenrollPendi
   return input.blocker ? 'unavailable' : 'off';
 }
 
-/** 로그인 완료(`startBiometricFollowUp`): 이 세션 계정의 대상 여부를 정하고 처음 계산한다. */
-export function beginBiometricStatus(eligible: boolean) {
-  store().actions.begin(eligible);
-  void refreshBiometricStatus();
-}
+/**
+ * 로그인 완료(`startBiometricFollowUp`): 이 세션 계정의 대상 여부와 구분값을 정한다. 계산은 상태 맞추기가 끝난 뒤 한다
+ * (그 전에 계산하면 다른 계정이 남긴 표식이 잠깐 보일 수 있다).
+ */
+export const beginBiometricStatus = (eligible: boolean, account: string | null) => store().actions.begin(eligible, account);
 
-/** 로그아웃(`signOutLocally`). */
+/** 등록·해제의 대상: 지금 세션 계정과 대상 여부. 로그인 전이면 `eligible`이 `null`. */
+export const getBiometricSession = () => {
+  const { eligible, account } = store();
+  return { eligible, account };
+};
+
+export const setBiometricBusy = (busy: boolean) => store().actions.setBusy(busy);
+
+/** 로그아웃(`signOutLocally`). 진행 중인 등록·해제 표시(`busy`)는 큐가 끝날 때 스스로 내린다. */
 export const resetBiometricStatus = () => store().actions.reset();
 
-/** 설정 행·화면용: 상태와 켤 수 없는 이유. */
+/** 설정 행·화면용: 상태, 켤 수 없는 이유, 등록·해제 진행 중. */
 export const useBiometricStatus = () => useBiometricStatusStore((state) => state.status);
 export const useBiometricBlocker = () => useBiometricStatusStore((state) => state.blocker);
+export const useBiometricBusy = () => useBiometricStatusStore((state) => state.busy);

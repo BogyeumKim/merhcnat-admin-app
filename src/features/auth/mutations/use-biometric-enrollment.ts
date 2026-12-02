@@ -5,7 +5,7 @@ import type { UseMutationCallback } from '@/shared/api/types';
 
 import { disableBiometric, enrollBiometric, type BiometricEnrollResult } from '../model/biometric-login';
 
-/** 사용자가 고른 생체 등록(등록 제안 시트, 설정). 대화상자 없는 재등록은 `biometric-follow-up`이 직접 부른다. */
+/** 사용자가 고른 생체 등록(등록 제안 시트와 그 재등록 안내 변형, 설정 화면). 앱이 사용자 선택 없이 등록하는 경로는 없다. */
 export function useEnrollBiometric(callbacks?: UseMutationCallback<BiometricEnrollResult>) {
   return useMutation({
     mutationFn: enrollBiometric,

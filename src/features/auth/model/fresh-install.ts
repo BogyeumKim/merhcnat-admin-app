@@ -11,12 +11,14 @@ export const DEVICE_SECURE_KEYS = {
 } as const;
 
 /**
- * 생체 로그인 표식(비밀 아님, `biometric-login.ts`). `enrolled`: 이 기기의 키가 서버에 등록됨(실행 시 생체 로그인 제안),
- * `reenrollPending`: 키가 무효가 돼 다음 비밀번호 로그인 뒤 대화상자 없이 다시 등록한다.
+ * 생체 로그인 표식(비밀 아님, `biometric-markers.ts`). `enrolled`: 이 기기의 키가 서버에 등록됨,
+ * `reenrollPending`: 키가 무효가 돼(생체 정보 변경) 다음 인증번호 로그인 뒤 재등록 안내 시트를 띄운다,
+ * `owner`: 키와 표식이 어느 계정 것인지(아이디 SHA-256, 다른 계정이 로그인하면 정리).
  */
 export const BIOMETRIC_SECURE_KEYS = {
   enrolled: 'biometric.enrolled',
   reenrollPending: 'biometric.reenrollPending',
+  owner: 'biometric.owner',
 } as const;
 
 /** 삭제된 "아이디 저장" 기능이 남겼을 수 있는 값. 재설치 때 함께 지운다. */
@@ -32,6 +34,7 @@ async function wipeIfFreshInstall(): Promise<void> {
     DEVICE_SECURE_KEYS.secret,
     BIOMETRIC_SECURE_KEYS.enrolled,
     BIOMETRIC_SECURE_KEYS.reenrollPending,
+    BIOMETRIC_SECURE_KEYS.owner,
     ...LEGACY_SECURE_KEYS,
   ];
   // 생체 로그인 키(Secure Enclave)도 Keychain 항목이라 앱 삭제 뒤에 남는다: 새 기기로 보고 함께 지운다.
