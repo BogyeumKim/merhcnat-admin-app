@@ -31,7 +31,7 @@ export type BiometricApi = {
 };
 
 /**
- * 챌린지 응답(서버 JWS 계약 초안, DPoP RFC 9449 방식 claims). 필수 claims만 검증하고 나머지 필드도 그대로 둔다(`looseObject`).
+ * 챌린지 응답(등록·로그인 공통, DPoP RFC 9449 방식 claims). 필수 claims만 검증하고 나머지 필드도 그대로 둔다(`looseObject`).
  */
 const challengeSchema = z.looseObject({
   challengeId: z.string().min(1),
@@ -56,7 +56,8 @@ const removedSchema = z.looseObject({ enrolled: z.literal(false) });
 
 /**
  * 생체(기기 키 서명) 로그인 API. 서버 계약이 바뀌면 이 파일만 고친다. 설계: `docs/architecture/biometric-login.md`.
- * 서명 형식은 JWS compact ES256(RFC 7515/7518/7519, 2026-12-02 사용자 결정). 아래는 서버 계약 **초안**이다(확정되면 이 파일만 고친다).
+ * 서명 형식은 JWS compact ES256(RFC 7515/7518/7519, 2026-12-02 사용자 결정). 서버 확정 계약(서버 커밋 6d99546·2729139):
+ * 헤더 `alg`는 ES256, `typ`은 없거나 JWT, `kid`는 넣으면 keyId와 같아야 한다. 서명은 r‖s 64바이트(DER 거부). claims `aud`·`azp`는 서버 값을 그대로 쓴다.
  * - `POST /api/users/me/biometric/challenge`(Bearer, 본문 없음) → `{ challengeId, expiresInSeconds, claims: { nonce, aud, azp, purpose, dih } }`
  * - `POST /api/users/me/biometric`(Bearer) `{ challengeId, publicKey(SPKI DER base64url), jws, deviceSecret, platform }`
  *   → `{ enrolled: true, keyId }`. 400 `BIOMETRIC_CHALLENGE_INVALID`·`BIOMETRIC_KEY_INVALID`·`DEVICE_NOT_FOUND`·`DEVICE_NOT_VERIFIED`·`UNSUPPORTED_LOGIN_TYPE`

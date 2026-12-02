@@ -56,12 +56,12 @@ async function invalidateLocalKey(): Promise<void> {
 
 type SignedChallenge = { status: 'signed'; jws: string } | { status: Exclude<SignResult['status'], 'signed'> };
 
-/** JWS 헤더. 서버는 `kid`를 보지 않고 저장된 공개키로 검증하므로 넣지 않는다. */
+/** JWS 헤더. `kid`는 선택이고(넣으면 keyId와 같아야 함) 서버는 저장된 공개키로 검증하므로 넣지 않는다. */
 const JWS_HEADER = { alg: 'ES256', typ: 'JWT' } as const;
 
 /**
  * 챌린지 → JWS 서명 입력 → 생체 프롬프트 안에서 하드웨어 서명(DER) → JWS compact(ES256 r‖s).
- * 서버 claims는 그대로 복사하고 `iat`(초)만 더한다(서버 허용 ±5분, 실제 만료는 서버의 120초). `exp`는 서버가 보지 않아 넣지 않는다.
+ * 서버 claims는 그대로 복사하고 `iat`(초)만 더한다(서버 허용 ±300초, 실제 만료는 서버의 120초). `exp`는 선택이라 넣지 않는다(기기 시계 오차로 거부될 여지를 없앤다).
  */
 async function signChallenge(challenge: BiometricChallenge, title: string, cancelLabel: string): Promise<SignedChallenge> {
   const claims = { ...challenge.claims, iat: Math.floor(Date.now() / 1000) };

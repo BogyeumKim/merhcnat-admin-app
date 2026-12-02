@@ -1,12 +1,12 @@
 # 생체 인증 로그인 설계 (crypto-bound)
 
-상태: **앱 흐름 구현됨(2026-12-02). 키 백엔드 `@sbaiahmed1/react-native-biometrics` 0.17.1, 서명 형식 JWS ES256(서버 계약 초안 기준, 확정 대기)**.
+상태: **앱 흐름 구현됨(2026-12-02). 키 백엔드 `@sbaiahmed1/react-native-biometrics` 0.17.1, 서명 형식 JWS ES256(서버 확정 계약, 서버 커밋 6d99546·2729139)**.
 작성: 2026-12-02. 서버 세션 검토 의견, 같은 날 사용자 결정, 서버 세션 경유 사용자 결정을 반영했다. 키 증명 시점은 기기 무결성과 함께 따로 논의한다.
 
 ## 앱 구현 위치 (2026-12-02, 아래 본문보다 우선)
 
 - 키 인터페이스 `features/auth/model/biometric-key.ts`(`isAvailable`, `createKey` → `{ publicKeySpki }`(SPKI DER base64url), `sign` → `signed`(DER)/`cancelled`/`invalidated`/`lockedOut`/`unavailable`/`failed`, `hasKey`, `deleteKey`). 백엔드는 `@sbaiahmed1/react-native-biometrics` 0.17.1(사용자 결정, 직접 만든 모듈은 `parked/biometric-key-native` 브랜치에 보관). 라이브러리 소스로 확인한 키 속성과 오류 코드 대응은 파일 주석에 있다. iOS에서 잠금이 `AUTHENTICATION_FAILED`로만 오면 `isSensorAvailable`의 lockout 오류로 가린다. Android의 `SIGNATURE_CREATION_FAILED`(생체 등록 변경의 `KeyPermanentlyInvalidatedException` 포함)는 `invalidated`로 본다(그 키로는 다시 서명할 수 없으므로 재등록).
-- **서명 형식: JWS compact ES256**(RFC 7515/7518/7519, 사용자 결정, 아래 본문의 `korpay-bio-v1|…`/`BIO1|…` 문자열 서명을 대체). 서버 계약 초안: 챌린지 응답 `{ challengeId, expiresInSeconds, claims: { nonce, aud, azp, purpose, dih } }`(DPoP RFC 9449 방식). 앱은 `claims`를 해석 없이 복사하고 `iat`(초)만 더한다(서버 허용 ±5분, 실제 만료는 서버 120초). 헤더 `{ alg: "ES256", typ: "JWT" }`(`kid`는 서버가 보지 않아 넣지 않음). 서명은 DER → r‖s 64바이트 base64url. 요청: 등록 `{ challengeId, publicKey, jws, deviceSecret, platform }`, 로그인 `{ challengeId, jws, device }`. 조립은 `model/jws.ts`(순수 함수, `npm run check:jws`가 Node 표준 검증으로 확인).
+- **서명 형식: JWS compact ES256**(RFC 7515/7518/7519, 사용자 결정, 아래 본문의 `korpay-bio-v1|…`/`BIO1|…` 문자열 서명을 대체). 서버 확정 계약(`BIO1` 문자열은 더 이상 받지 않음): 챌린지 응답 `{ challengeId, expiresInSeconds, claims: { nonce, aud, azp, purpose, dih } }`(DPoP RFC 9449 방식). 앱은 `claims`를 해석 없이 복사하고(`aud`·`azp`를 앱에 박지 않음) `iat`(초)만 더한다(서버 허용 ±300초, 실제 만료는 서버 120초, `exp`는 선택이라 넣지 않음). 헤더 `{ alg: "ES256", typ: "JWT" }`(`kid`는 선택, 넣으면 keyId와 같아야 해서 넣지 않음). DER 서명은 서버가 거부한다. 서명은 DER → r‖s 64바이트 base64url. 요청: 등록 `{ challengeId, publicKey, jws, deviceSecret, platform }`, 로그인 `{ challengeId, jws, device }`. 조립은 `model/jws.ts`(순수 함수, `npm run check:jws`가 Node 표준 검증으로 확인).
 - 흐름·키 수명 `model/biometric-login.ts`, 로그인 후 제안·재등록 `model/biometric-follow-up.ts`, 서버 호출 `api/biometric-api.ts`(계약 변경은 여기만), 로그인 화면 `hooks/use-biometric-sign-in.ts`, 제안 시트 `screens/biometric-offer-screen.tsx`, 설정 토글 `hooks/use-biometric-login-setting.ts`.
 - 생체 로그인 버튼은 "등록됨" 표식 + 키 + deviceSecret이 모두 있을 때만 보인다(OS 잠금 뒤 OTP 전에는 숨김). 실행마다 한 번 자동으로 프롬프트를 띄운다. 로그인 챌린지 요청에는 deviceSecret을 싣지 않는다. 로그인 후 공지 팝업은 등록 제안·재등록이 끝난 뒤 뜬다.
 
