@@ -1,7 +1,14 @@
 # 생체 인증 로그인 설계 (crypto-bound)
 
-상태: **설계 확정 중, 구현 전 (서버 신규 필드·엔드포인트는 사용자 최종 승인 후)**
-작성: 2026-12-02. 서버 세션 검토 의견, 같은 날 사용자 결정, 서버 세션 경유 사용자 결정을 반영했다. 남은 것은 사용자의 구현 최종 승인뿐이다(`docs/pending-decisions.md` 17번). 키 증명 시점은 기기 무결성과 함께 따로 논의한다.
+상태: **앱 흐름 구현됨(2026-12-02, 서버 1단계 계약 = 서버 커밋 ee1d93b). 키 네이티브 백엔드는 사용자 결정 대기(`docs/pending-decisions.md` 18번)**.
+작성: 2026-12-02. 서버 세션 검토 의견, 같은 날 사용자 결정, 서버 세션 경유 사용자 결정을 반영했다. 키 증명 시점은 기기 무결성과 함께 따로 논의한다.
+
+## 앱 구현 위치 (2026-12-02)
+
+- 키 인터페이스 `features/auth/model/biometric-key.ts`(`isAvailable`, `createKey` → `{ publicKeySpki }`, `sign` → `signed`/`cancelled`/`invalidated`/`lockedOut`/`unavailable`/`failed`, `hasKey`, `deleteKey`). 네이티브 백엔드는 이 파일 뒤에 꽂는다(로컬 모듈 또는 라이브러리, 18번).
+- 흐름·키 수명 `model/biometric-login.ts`, 로그인 후 제안·재등록 `model/biometric-follow-up.ts`, 서버 호출 `api/biometric-api.ts`(계약 변경은 여기만), 로그인 화면 `hooks/use-biometric-sign-in.ts`, 제안 시트 `screens/biometric-offer-screen.tsx`, 설정 토글 `hooks/use-biometric-login-setting.ts`.
+- 서버 1단계 계약: 등록 챌린지 본문 없음, 등록 요청에 `platform`, 응답 `{ enrolled: true, keyId }`, 등록 오류 400 `BIOMETRIC_CHALLENGE_INVALID`·`BIOMETRIC_KEY_INVALID`·`DEVICE_NOT_FOUND`·`DEVICE_NOT_VERIFIED`·`UNSUPPORTED_LOGIN_TYPE`. payload는 해석하지 않고 UTF-8 그대로 서명한다. 키 증명 필드(`attestation`)는 아직 없다. 로그인 챌린지 요청에는 deviceSecret을 싣지 않는다(로그인 요청에만).
+- 생체 로그인 버튼은 "등록됨" 표식 + 키 + deviceSecret이 모두 있을 때만 보인다(OS 잠금 뒤 OTP 전에는 숨김). 실행마다 한 번 자동으로 프롬프트를 띄운다. 로그인 후 공지 팝업은 등록 제안·재등록이 끝난 뒤 뜬다.
 
 ## 결정 기록
 
@@ -39,7 +46,8 @@
 | 지금 게이트(`expo-local-authentication` 결과만) | 서버가 결과를 검증할 수 없다. UI 보호 용도로만 남긴다(아래 "기존 게이트") |
 | `expo-secure-store` `requireAuthentication`으로 비밀 값 보관 | 생체 뒤에 **재사용 가능한 bearer 비밀**을 두는 방식이다(SDK 58 문서: iOS `biometryCurrentSet`, Android `setUserAuthenticationRequired`). 꺼낸 값이 JS 메모리로 오므로 한 번 빼면 무기한 재전송된다. 서명 방식은 매번 일회용 서명만 나온다 |
 | `react-native-biometrics` | 마지막 배포 3.0.1(2022-09, npm). iOS 키가 Secure Enclave가 아닌 RSA 2048 + `kSecAccessControlBiometryAny`라 생체 정보 변경 시 무효화가 없다(`ios/ReactNativeBiometrics.m`). New Architecture 이전에 멈춤 |
-| **로컬 Expo 모듈(채택)** | Swift·Kotlin 직접 구현, 서드파티 없음. 선례 `modules/device-security`(2026-11-29) |
+| 로컬 Expo 모듈(후보 A) | Swift·Kotlin 직접 구현, 서드파티 없음. 선례 `modules/device-security`(2026-11-29). 구현은 별도 브랜치(`pending-decisions.md` 18번) |
+| `@sbaiahmed1/react-native-biometrics`(후보 B) | `react-native-biometrics`의 유지되는 후속. Expo config plugin, Secure Enclave EC256 + `.biometryCurrentSet`, Android BIOMETRIC_STRONG + StrongBox. 사용자 검토 중 |
 
 ## 대상과 전제
 
@@ -47,7 +55,7 @@
 - **제외:** TOTP(`login_type = 0`). TOTP는 매 로그인 코드 검증이 정책이라 생체로 대체하지 않는다.
 - 서버에 별도 `device` 테이블은 없다. 기기는 `user_info` 컬럼으로 사용자와 1:1이다.
 - 토큰 정책은 그대로다: 생체 로그인도 **매번 서버가 새 토큰을 발급**하고 토큰은 메모리에만 둔다. 저장된 토큰을 생체로 꺼내는 자동 로그인이 아니다.
-- 2026-12-02 "생체 인증은 로그인에 쓰지 않는다" 결정은 이 설계가 승인되면 대체된다(`docs/decisions.md`에 대체 행 추가 예정).
+- 2026-12-02 "생체 인증은 로그인에 쓰지 않는다" 결정은 이 설계로 대체됐다(`docs/decisions.md`).
 
 ## 키
 
@@ -63,7 +71,7 @@
 - 공개키는 두 플랫폼 모두 **X.509 SPKI(DER, base64url)** 로 보낸다(iOS의 X9.63 원시 점은 모듈이 SPKI로 감싼다).
 - 기기 암호 폴백은 두지 않는다. 폴백은 비밀번호 로그인이다. Class 3 생체가 없는 기기(일부 얼굴 인식 전용 등)는 등록을 제안하지 않는다.
 
-### 로컬 모듈 API (`modules/biometric-key`, 예정)
+### 키 인터페이스 (`features/auth/model/biometric-key.ts`)
 
 | 함수 | 반환 |
 | --- | --- |
@@ -177,7 +185,7 @@ korpay-bio-v1|<앱 식별자(번들 ID/패키지명)>|<purpose: LOGIN|ENROLL|STE
 
 사용자 원문: "손에 물이 묻었거나 하면 지문인식이 잘 안 되어서 5회 틀릴 수 있잖아요. 잠그는 게 아니라 5회 틀리면 다시 로그인하게 하는 거죠. 단 이때는 OTP를 입력받도록." 서버 변경은 없다.
 
-- 해당 오류: `expo-local-authentication`의 `lockout` 계열, iOS biometry lockout, Android 일시·영구 lockout(로컬 모듈 `sign`의 `lockedOut`).
+- 해당 오류: `expo-local-authentication`의 `lockout` 계열, iOS biometry lockout, Android 일시·영구 lockout(키 인터페이스 `sign`의 `lockedOut`).
 - OS 잠금은 일시적이고 키를 무효화하지 않는다. 키가 무효화되는 것은 생체 등록 변경이나 잠금 화면 해제뿐이다(Android Keystore 문서, iOS `.biometryCurrentSet`).
 - 앱은 **저장된 deviceSecret(`device-secret.ts`)만 지우고 생체 키는 그대로 둔 채** 비밀번호 로그인으로 보낸다. 계정 잠금 횟수는 늘지 않는다.
 - deviceSecret이 없으면 서버가 등록 기기로 보지 않으므로 로그인은 `MFA_REQUIRED`가 되고 OTP를 거친다. OTP를 통과하면 같은 기기에 새 deviceSecret이 발급되고, 서버는 같은 기기이므로(`registerDevice` same=true) 생체 등록을 유지한다.
