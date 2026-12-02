@@ -1,14 +1,14 @@
 # 생체 인증 로그인 설계 (crypto-bound)
 
-상태: **앱 흐름 구현됨(2026-12-02, 서버 1단계 계약 = 서버 커밋 ee1d93b). 키 네이티브 백엔드는 사용자 결정 대기(`docs/pending-decisions.md` 18번)**.
+상태: **앱 흐름 구현됨(2026-12-02). 키 백엔드 `@sbaiahmed1/react-native-biometrics` 0.17.1, 서명 형식 JWS ES256(서버 계약 초안 기준, 확정 대기)**.
 작성: 2026-12-02. 서버 세션 검토 의견, 같은 날 사용자 결정, 서버 세션 경유 사용자 결정을 반영했다. 키 증명 시점은 기기 무결성과 함께 따로 논의한다.
 
-## 앱 구현 위치 (2026-12-02)
+## 앱 구현 위치 (2026-12-02, 아래 본문보다 우선)
 
-- 키 인터페이스 `features/auth/model/biometric-key.ts`(`isAvailable`, `createKey` → `{ publicKeySpki }`, `sign` → `signed`/`cancelled`/`invalidated`/`lockedOut`/`unavailable`/`failed`, `hasKey`, `deleteKey`). 네이티브 백엔드는 이 파일 뒤에 꽂는다(로컬 모듈 또는 라이브러리, 18번).
+- 키 인터페이스 `features/auth/model/biometric-key.ts`(`isAvailable`, `createKey` → `{ publicKeySpki }`(SPKI DER base64url), `sign` → `signed`(DER)/`cancelled`/`invalidated`/`lockedOut`/`unavailable`/`failed`, `hasKey`, `deleteKey`). 백엔드는 `@sbaiahmed1/react-native-biometrics` 0.17.1(사용자 결정, 직접 만든 모듈은 `parked/biometric-key-native` 브랜치에 보관). 라이브러리 소스로 확인한 키 속성과 오류 코드 대응은 파일 주석에 있다. iOS에서 잠금이 `AUTHENTICATION_FAILED`로만 오면 `isSensorAvailable`의 lockout 오류로 가린다. Android의 `SIGNATURE_CREATION_FAILED`(생체 등록 변경의 `KeyPermanentlyInvalidatedException` 포함)는 `invalidated`로 본다(그 키로는 다시 서명할 수 없으므로 재등록).
+- **서명 형식: JWS compact ES256**(RFC 7515/7518/7519, 사용자 결정, 아래 본문의 `korpay-bio-v1|…`/`BIO1|…` 문자열 서명을 대체). 서버 계약 초안: 챌린지 응답 `{ challengeId, expiresInSeconds, claims: { nonce, aud, azp, purpose, dih } }`(DPoP RFC 9449 방식). 앱은 `claims`를 해석 없이 복사하고 `iat`(초)만 더한다(서버 허용 ±5분, 실제 만료는 서버 120초). 헤더 `{ alg: "ES256", typ: "JWT" }`(`kid`는 서버가 보지 않아 넣지 않음). 서명은 DER → r‖s 64바이트 base64url. 요청: 등록 `{ challengeId, publicKey, jws, deviceSecret, platform }`, 로그인 `{ challengeId, jws, device }`. 조립은 `model/jws.ts`(순수 함수, `npm run check:jws`가 Node 표준 검증으로 확인).
 - 흐름·키 수명 `model/biometric-login.ts`, 로그인 후 제안·재등록 `model/biometric-follow-up.ts`, 서버 호출 `api/biometric-api.ts`(계약 변경은 여기만), 로그인 화면 `hooks/use-biometric-sign-in.ts`, 제안 시트 `screens/biometric-offer-screen.tsx`, 설정 토글 `hooks/use-biometric-login-setting.ts`.
-- 서버 1단계 계약: 등록 챌린지 본문 없음, 등록 요청에 `platform`, 응답 `{ enrolled: true, keyId }`, 등록 오류 400 `BIOMETRIC_CHALLENGE_INVALID`·`BIOMETRIC_KEY_INVALID`·`DEVICE_NOT_FOUND`·`DEVICE_NOT_VERIFIED`·`UNSUPPORTED_LOGIN_TYPE`. payload는 해석하지 않고 UTF-8 그대로 서명한다. 키 증명 필드(`attestation`)는 아직 없다. 로그인 챌린지 요청에는 deviceSecret을 싣지 않는다(로그인 요청에만).
-- 생체 로그인 버튼은 "등록됨" 표식 + 키 + deviceSecret이 모두 있을 때만 보인다(OS 잠금 뒤 OTP 전에는 숨김). 실행마다 한 번 자동으로 프롬프트를 띄운다. 로그인 후 공지 팝업은 등록 제안·재등록이 끝난 뒤 뜬다.
+- 생체 로그인 버튼은 "등록됨" 표식 + 키 + deviceSecret이 모두 있을 때만 보인다(OS 잠금 뒤 OTP 전에는 숨김). 실행마다 한 번 자동으로 프롬프트를 띄운다. 로그인 챌린지 요청에는 deviceSecret을 싣지 않는다. 로그인 후 공지 팝업은 등록 제안·재등록이 끝난 뒤 뜬다.
 
 ## 결정 기록
 
@@ -46,8 +46,8 @@
 | 지금 게이트(`expo-local-authentication` 결과만) | 서버가 결과를 검증할 수 없다. UI 보호 용도로만 남긴다(아래 "기존 게이트") |
 | `expo-secure-store` `requireAuthentication`으로 비밀 값 보관 | 생체 뒤에 **재사용 가능한 bearer 비밀**을 두는 방식이다(SDK 58 문서: iOS `biometryCurrentSet`, Android `setUserAuthenticationRequired`). 꺼낸 값이 JS 메모리로 오므로 한 번 빼면 무기한 재전송된다. 서명 방식은 매번 일회용 서명만 나온다 |
 | `react-native-biometrics` | 마지막 배포 3.0.1(2022-09, npm). iOS 키가 Secure Enclave가 아닌 RSA 2048 + `kSecAccessControlBiometryAny`라 생체 정보 변경 시 무효화가 없다(`ios/ReactNativeBiometrics.m`). New Architecture 이전에 멈춤 |
-| 로컬 Expo 모듈(후보 A) | Swift·Kotlin 직접 구현, 서드파티 없음. 선례 `modules/device-security`(2026-11-29). 구현은 별도 브랜치(`pending-decisions.md` 18번) |
-| `@sbaiahmed1/react-native-biometrics`(후보 B) | `react-native-biometrics`의 유지되는 후속. Expo config plugin, Secure Enclave EC256 + `.biometryCurrentSet`, Android BIOMETRIC_STRONG + StrongBox. 사용자 검토 중 |
+| 로컬 Expo 모듈 | Swift·Kotlin 직접 구현. 구현해 컴파일까지 확인했지만 쓰지 않음(`parked/biometric-key-native` 브랜치) |
+| **`@sbaiahmed1/react-native-biometrics` 0.17.1(채택, 2026-12-02 사용자 결정)** | `react-native-biometrics`의 유지되는 후속. Expo config plugin, Secure Enclave EC256 + `.biometryCurrentSet`(`strong`), Android Keystore 매 사용 인증(validity −1) + StrongBox, 서명 프롬프트 인증 수단은 키 속성에서 결정 |
 
 ## 대상과 전제
 
@@ -71,7 +71,7 @@
 - 공개키는 두 플랫폼 모두 **X.509 SPKI(DER, base64url)** 로 보낸다(iOS의 X9.63 원시 점은 모듈이 SPKI로 감싼다).
 - 기기 암호 폴백은 두지 않는다. 폴백은 비밀번호 로그인이다. Class 3 생체가 없는 기기(일부 얼굴 인식 전용 등)는 등록을 제안하지 않는다.
 
-### 키 인터페이스 (`features/auth/model/biometric-key.ts`)
+### 키 인터페이스 (`features/auth/model/biometric-key.ts`, 설계 당시 표)
 
 | 함수 | 반환 |
 | --- | --- |

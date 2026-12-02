@@ -31,7 +31,6 @@
 | 15 | **보류(2026-12-02 사용자 지시)** (보안) 민감한 쓰기 동작의 서버 검증 재인증(step-up) | 생체 게이트(`requireBiometric`)는 화면 개인정보 게이트라 쓰기 동작을 맡길 수 없다. 서버 세션 권장 1순위: 비밀번호 또는 OTP 재인증을 서버가 검증하고(기존 잠금 서비스·challenge 토큰 재사용), 동작·사용자·세션(jti)에 묶인 몇 분짜리 1회용 step-up 토큰 발급. 2순위(나중, 기기 무결성 2단계 뒤): 생체로만 풀리는 키(Android Keystore `BIOMETRIC_STRONG` + `setUserAuthenticationRequired`, iOS Secure Enclave + `biometryCurrentSet`)로 서버 challenge 서명(crypto-bound). Android weak·기기 암호 폴백은 step-up 근거로 치지 않는다. **정할 것**: 보호할 동작 목록(정산 계좌 변경, 결제 취소 등, 결제 취소 계약 미정)과 방식. 새 서버 필드·엔드포인트는 사용자 설계 승인 후. | OWASP MASVS-AUTH-3, MASTG crypto-bound 생체 인증, `docs/architecture/auth-jwt.md` "보안 모델" |
 | 16 | **보류(2026-12-02 사용자 지시)** (보안) 홈 금액 숨기기 범위 | 숨기기는 표시 설정이고 서버는 강제하지 않는다(서버 세션 동의). 그러나 거래·정산 WebView 탭은 같은 금액을 그대로 보여 주므로 홈만 숨기면 어깨 너머 보호에 그친다. **정할 것**: (a) 홈만 숨김(현재 계획), (b) 브리지 prefs로 웹 탭 금액도 숨김(웹 계약 변경), (c) 숨김 설정을 앱 재실행 뒤에도 유지할지(kv-store, 비민감 값). 게이트는 "보이기" 쪽에만 건다(세션 권장). | `docs/architecture/webview.md`, `docs/architecture/auth-jwt.md` "보안 모델" |
 | 14 | Android 고정 버튼과 키보드 사이 빈 띠(약 48dp, 내비게이션 바 높이가 두 번 계산됨) | Expo에 nav-bar/window-insets padding modifier 요청(외부 전송이라 승인 필요). 키보드 이벤트로 여백을 빼는 우회는 버튼이 튀어 권하지 않음. | `@expo/ui` 58.0.30에 `imePadding`만 있음. `shared/ui/native-form-scroll.android.tsx` |
-| 18 | (보안·구조) 생체 로그인 키의 네이티브 백엔드 | 앱 흐름은 인터페이스 `features/auth/model/biometric-key.ts` 뒤에 구현됨. 후보: (A) 직접 만든 로컬 Expo 모듈 `modules/biometric-key`(Swift·Kotlin, 별도 브랜치에 있음, 시뮬레이터·기기 SDK 컴파일 확인), (B) `@sbaiahmed1/react-native-biometrics`(Expo config plugin, Secure Enclave EC256 + `.biometryCurrentSet`, Android BIOMETRIC_STRONG + StrongBox). **정할 것**: A/B. 요구 사항: 기기 암호 폴백 없음, 생체 정보 변경 시 키 무효, 서명 결과를 취소·무효·잠금·사용 불가로 구분 | `docs/architecture/biometric-login.md` |
 
 ## 세션이 정한 것 (디자인, 사용자 위임 2026-11-29)
 
@@ -53,7 +52,7 @@
 | 날짜 | 결정 |
 |---|---|
 | 2026-12-02 | (사용자, TODO T1 완료) 홈은 서버가 선택 블록을 보내든 말든 모든 카드를 같은 자리에 둔다. 값이 없으면 카드 안 빈 상태: 확인할 일 "확인할 일이 없어요", 최근 7일 최소 높이 막대 + "아직 표시할 매출이 없어요"(하루 평균·해석 생략), 결제수단별 같은 문구 한 줄, 내 가맹점은 같은 행에 값 "-", 공지는 "새 공지가 없어요"(누르면 공지 목록). 첫 결제 안내 카드는 7일 카드 빈 상태와 함께 유지. 넓은 창 두 칸에서 약관·버전은 오른쪽 칸 끝(`HomeColumns` `footer`). 서버 필드 형태(여러 가맹점 합산 등)는 홈 디자인 확정 때. |
-| 2026-12-02 | (17번) 생체 인증 로그인(crypto-bound) 구현 승인: 메시지 코드(OTP) 계정만, 하드웨어 EC P-256 키로 서버 챌린지 서명(키 백엔드는 아래 18번), 기기 암호 폴백 없음. 로그인 후 등록 제안 시트("다시 보지 않기" 기기 저장), 비밀번호 재입력 없음. OS 생체 잠금은 deviceSecret만 지워 OTP 재로그인(키 유지, 재등록 없음), 키 무효·`BIOMETRIC_INVALID`는 키 삭제 후 다음 로그인에 대화상자 없이 재등록. 이전 "생체 인증은 로그인에 쓰지 않는다" 결정을 대체한다. 서버 1단계 계약은 서버 커밋 ee1d93b. |
+| 2026-12-02 | (17번) 생체 인증 로그인(crypto-bound) 구현 승인: 메시지 코드(OTP) 계정만, 하드웨어 EC P-256 키(`@sbaiahmed1/react-native-biometrics` 0.17.1)로 서버 챌린지를 JWS ES256으로 서명, 기기 암호 폴백 없음. 로그인 후 등록 제안 시트("다시 보지 않기" 기기 저장), 비밀번호 재입력 없음. OS 생체 잠금은 deviceSecret만 지워 OTP 재로그인(키 유지, 재등록 없음), 키 무효·`BIOMETRIC_INVALID`는 키 삭제 후 다음 로그인에 대화상자 없이 재등록. 이전 "생체 인증은 로그인에 쓰지 않는다" 결정을 대체한다. 서버 1단계 계약은 서버 커밋 ee1d93b. |
 | 2026-12-02 | 생체 인증은 로그인에 쓰지 않고, 민감한 앱 내 동작 앞의 세션 단위 게이트(`requireBiometric`)로만 쓴다. 한 번 확인하면 현재 로그인 세션 동안 다시 묻지 않음(메모리, 로그아웃·세션 종료·앱 종료에 초기화). 홈 금액 숨기기 설정 토글은 나중에. |
 | 2026-11-29 | 거래·정산·전체메뉴 탭은 React SPA WebView(A안), 홈은 네이티브. 가맹점 탭은 전체메뉴로, 정산 탭 신설. |
 | 2026-11-29 | 쓸 수 없는 메뉴는 흐리게 + "미사용" 배지, 누르면 바텀시트로 이유 안내(숨기지 않음). 메뉴 구성은 DB가 아니라 웹 코드에 정적 정의. |
