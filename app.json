@@ -49,6 +49,12 @@
       "expo-sqlite",
       "expo-secure-store",
       [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "앱을 열 때 본인 확인을 위해 Face ID를 사용합니다."
+        }
+      ],
+      [
         "expo-localization",
         {
           "supportedLocales": {
