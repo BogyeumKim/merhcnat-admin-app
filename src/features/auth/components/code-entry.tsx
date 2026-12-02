@@ -3,8 +3,9 @@ import type { ReactNode } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
 import { openSheet } from '@/shared/lib/open-sheet';
-import { spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
+import { spacing, useNativeColors } from '@/shared/theme';
 import { FILL_ROW } from '@/shared/ui/fill-row';
+import { FitRow } from '@/shared/ui/fit-row';
 import { FormAlert } from '@/shared/ui/form-alert';
 import { IconButton } from '@/shared/ui/icon-button';
 import { icons } from '@/shared/ui/icons';
@@ -188,25 +189,15 @@ export function CodeEntry({
 }
 
 /**
- * 남은 시간(왼쪽) + 다시 받기(오른쪽). 남은 시간은 `FILL_ROW`로 남는 폭만 받아 줄바꿈된다(다시 받기가 0 폭으로 밀리지 않게).
- * 큰 글꼴(`isLargeText`)에서는 두 문구가 한 줄에 들어가지 않으므로 위아래로 쌓는다(Compose `Row`는 앞 자식이 폭을 먼저 가져간다).
+ * 남은 시간(왼쪽) + 다시 받기(오른쪽 끝). 남은 시간이 남는 폭을 채워(`FILL_ROW`) 다시 받기를 끝으로 민다.
+ * 두 문구가 한 줄에 들어가지 않으면(큰 글꼴, 긴 언어) `FitRow`가 위아래로 쌓는다(다시 받기가 0 폭으로 밀리지 않게).
  */
 function ExpiryRow({ expiry, resend }: { expiry: ReactNode; resend: ReactNode }) {
-  const { isLargeText } = useWindowLayout();
-
-  if (isLargeText) {
-    return (
-      <Column alignment="start" spacing={spacing.xs} style={{ width: '100%' }}>
-        {expiry}
-        {resend}
-      </Column>
-    );
-  }
   return (
-    <Row alignment="center" spacing={spacing.sm} style={{ width: '100%' }}>
+    <FitRow spacing={spacing.sm} stackedSpacing={spacing.xs}>
       <Column modifiers={FILL_ROW}>{expiry}</Column>
       {resend}
-    </Row>
+    </FitRow>
   );
 }
 
