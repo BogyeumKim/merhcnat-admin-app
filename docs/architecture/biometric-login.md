@@ -1,14 +1,25 @@
 # 생체 인증 로그인 설계 (crypto-bound)
 
-상태: **앱 흐름 구현됨(2026-12-02). 키 백엔드 `@sbaiahmed1/react-native-biometrics` 0.17.1, 서명 형식 JWS ES256(서버 확정 계약, 서버 커밋 6d99546·2729139)**.
-작성: 2026-12-02. 서버 세션 검토 의견, 같은 날 사용자 결정, 서버 세션 경유 사용자 결정을 반영했다. 키 증명 시점은 기기 무결성과 함께 따로 논의한다.
+상태: **로그인 흐름 재설계 반영(2026-12-02 사용자 결정): 생체는 비밀번호 다음 단계에서 인증번호(OTP)를 대신한다.** 키 백엔드 `@sbaiahmed1/react-native-biometrics` 0.17.1, 서명 형식 JWS ES256(서버 커밋 6d99546·2729139). 로그인 단계(`BIOMETRIC_REQUIRED`, `POST /api/auth/biometric/verify`)는 서버 계약 확정 대기.
+작성: 2026-12-02. 아래 "결정 기록" 이후 본문 중 "앱 실행 시 생체 로그인"(비밀번호 없는 생체 로그인, `/api/auth/biometric/challenge`·`/login`)은 이 재설계로 **대체**됐다.
 
-## 앱 구현 위치 (2026-12-02, 아래 본문보다 우선)
+## 현재 흐름 (2026-12-02 사용자 결정, 아래 본문보다 우선)
 
-- 키 인터페이스 `features/auth/model/biometric-key.ts`(`isAvailable`, `createKey` → `{ publicKeySpki }`(SPKI DER base64url), `sign` → `signed`(DER)/`cancelled`/`invalidated`/`lockedOut`/`unavailable`/`failed`, `hasKey`, `deleteKey`). 백엔드는 `@sbaiahmed1/react-native-biometrics` 0.17.1(사용자 결정, 직접 만든 모듈은 `parked/biometric-key-native` 브랜치에 보관). 라이브러리 소스로 확인한 키 속성과 오류 코드 대응은 파일 주석에 있다. iOS에서 잠금이 `AUTHENTICATION_FAILED`로만 오면 `isSensorAvailable`의 lockout 오류로 가린다. Android의 `SIGNATURE_CREATION_FAILED`(생체 등록 변경의 `KeyPermanentlyInvalidatedException` 포함)는 `invalidated`로 본다(그 키로는 다시 서명할 수 없으므로 재등록).
-- **서명 형식: JWS compact ES256**(RFC 7515/7518/7519, 사용자 결정, 아래 본문의 `korpay-bio-v1|…`/`BIO1|…` 문자열 서명을 대체). 서버 확정 계약(`BIO1` 문자열은 더 이상 받지 않음): 챌린지 응답 `{ challengeId, expiresInSeconds, claims: { nonce, aud, azp, purpose, dih } }`(DPoP RFC 9449 방식). 앱은 `claims`를 해석 없이 복사하고(`aud`·`azp`를 앱에 박지 않음) `iat`(초)만 더한다(서버 허용 ±300초, 실제 만료는 서버 120초, `exp`는 선택이라 넣지 않음). 헤더 `{ alg: "ES256", typ: "JWT" }`(`kid`는 선택, 넣으면 keyId와 같아야 해서 넣지 않음). DER 서명은 서버가 거부한다. 서명은 DER → r‖s 64바이트 base64url. 요청: 등록 `{ challengeId, publicKey, jws, deviceSecret, platform }`, 로그인 `{ challengeId, jws, device }`. 조립은 `model/jws.ts`(순수 함수, `npm run check:jws`가 Node 표준 검증으로 확인).
-- 흐름·키 수명 `model/biometric-login.ts`, 로그인 후 제안·재등록 `model/biometric-follow-up.ts`, 서버 호출 `api/biometric-api.ts`(계약 변경은 여기만), 로그인 화면 `hooks/use-biometric-sign-in.ts`, 제안 시트 `screens/biometric-offer-screen.tsx`, 설정 토글 `hooks/use-biometric-login-setting.ts`.
-- 생체 로그인 버튼은 "등록됨" 표식 + 키 + deviceSecret이 모두 있을 때만 보인다(OS 잠금 뒤 OTP 전에는 숨김). 실행마다 한 번 자동으로 프롬프트를 띄운다. 로그인 챌린지 요청에는 deviceSecret을 싣지 않는다. 로그인 후 공지 팝업은 등록 제안·재등록이 끝난 뒤 뜬다.
+- **로그인 버튼은 [로그인] 하나**, 항상 아이디·비밀번호. 별도 "생체 인증으로 로그인" 버튼과 실행 시 자동 프롬프트는 없다.
+- 비밀번호 다음 단계(서버가 정함):
+  - 메시지 코드 계정 + 이 기기에 생체 등록: `step: BIOMETRIC_REQUIRED`(잠정: `challengeToken`, 생체 challenge `{ challengeId, expiresInSeconds, claims }`, 인증번호 수단 `channels`) → 생체 프롬프트 안에서 JWS 서명 → `POST /api/auth/biometric/verify { challengeToken, challengeId, jws }`(잠정) → 기존 로그인 단계 본문.
+  - 메시지 코드 계정 + 미등록: **매 로그인 인증번호**(서버 정책 변경).
+  - TOTP 계정: 항상 인증번호, 생체 없음.
+- 생체 프롬프트의 취소 버튼은 **[인증번호로 받기]**. 취소·인식 실패·OS 잠금·생체 사용 불가면 같은 `challengeToken`으로 기존 인증번호 시트를 연다(사용자가 고른 취소가 아니면 이유 토스트).
+- 키 무효(생체 정보 변경)·401 `BIOMETRIC_INVALID`: 로컬 키·"등록됨" 표식 삭제, "재등록 대기" → 인증번호로 로그인 → 대화상자 없이 프롬프트 한 번으로 재등록. OS 잠금은 키·deviceSecret을 지우지 않는다(다음 로그인에 다시 생체).
+- 로그인 뒤 등록 제안 시트([등록하기]/[나중에]/[다시 보지 않기], 기기 저장)와 설정 > 보안 토글은 그대로다. 로그인 완료 응답 `biometricEnrolled`로 로컬 키를 맞춘다.
+
+## 앱 구현 위치
+
+- 키 인터페이스 `features/auth/model/biometric-key.ts`(`isAvailable`, `createKey` → `{ publicKeySpki }`(SPKI DER base64url), `sign` → `signed`(DER)/`cancelled`/`invalidated`/`lockedOut`/`unavailable`/`failed`, `hasKey`, `deleteKey`). 백엔드는 라이브러리(직접 만든 모듈은 `parked/biometric-key-native` 브랜치). 라이브러리 소스로 확인한 키 속성과 오류 코드 대응은 파일 주석에 있다.
+- **라이브러리 iOS 기기 암호 폴백 확인(0.17.1 소스)**: `.deviceOwnerAuthentication`(암호 허용)은 `#if targetEnvironment(simulator)` 블록 안에서만 쓰인다. 시뮬레이터에는 Secure Enclave가 없어 서명 전에 `LAContext.evaluatePolicy`를 직접 띄우는데, 정책을 키 접근 제어에서 `deriveLAPolicy`로 고르며 `CFEqual` 비교가 맞지 않으면 `.deviceOwnerAuthentication`으로 떨어진다(시뮬레이터에서 "암호 입력" 버튼이 보이고 불일치 뒤에도 서명된 원인). 실기기 경로는 `SecKeyCreateSignature` 하나이고, Secure Enclave 키의 접근 제어가 `[.biometryCurrentSet, .privateKeyUsage]`(`allowDeviceCredentials: false` → `.userPresence` 아님)라 OS가 생체만 받는다. 그러므로 **실기기에서는 암호 폴백이 생기지 않는다**(실기기 실측은 아직). 시뮬레이터로는 생체 잠금·생체 전용 강제를 검증할 수 없다.
+- 서명: JWS compact ES256. challenge `claims`를 해석 없이 복사하고 `iat`(초)만 더한다(서버 허용 ±300초, 만료는 서버 120초, `exp`·`kid` 넣지 않음). DER 서명 → r‖s 64바이트 base64url. 조립 `model/jws.ts`(`npm run check:jws`).
+- 흐름 `model/biometric-login.ts`(`verifyWithBiometric`, `enrollBiometric`, `reconcileBiometric`), 로그인 단계 `mutations/use-biometric-verify.ts` + `hooks/use-sign-in.ts`, 로그인 후 제안·재등록 `model/biometric-follow-up.ts`, 서버 호출 `api/biometric-api.ts` + `model/schemas.ts`(`biometricChallengeSchema`, 잠정 `BIOMETRIC_REQUIRED`), 제안 시트 `screens/biometric-offer-screen.tsx`, 설정 토글 `hooks/use-biometric-login-setting.ts`. 개발 mock 계정 `bio`.
 
 ## 결정 기록
 
