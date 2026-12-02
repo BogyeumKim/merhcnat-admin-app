@@ -9,6 +9,7 @@ import { showInfoToast } from '@/shared/ui/toast';
 import { useAnnounce } from '@/shared/ui/use-announce';
 
 import { useAuthErrorPresenter } from './use-auth-error-presenter';
+import { isNotifiedFallback } from '../model/biometric-login';
 import type { BiometricChallenge, LoginResult } from '../model/schemas';
 import { acknowledgeSessionEnded, useSessionEnded } from '../model/session-store';
 import { useBiometricVerify } from '../mutations/use-biometric-verify';
@@ -49,14 +50,14 @@ export function useSignIn() {
 
   /**
    * 생체 키가 등록된 메시지 코드 계정: 인증번호 대신 생체로 확인한다(프롬프트의 취소 버튼이 [인증번호로 받기]).
-   * 생체가 취소·실패·잠기면 같은 challenge로 인증번호 시트를 연다. 사용자가 고른 취소가 아니면 이유를 짧게 알린다.
+   * 생체가 취소·실패·잠기면 같은 challenge로 인증번호 시트를 연다. 사용자가 고른 취소·키 없음(블록 무시)이 아니면 이유를 짧게 알린다.
    */
   const verifyBiometricOrCode = async (challenge: BiometricChallenge) => {
     const outcome = await biometricVerify.mutateAsync(challenge).then(({ result }) => result, () => null);
     if (!outcome) return;
     if (outcome.status === 'TEMP_PASSWORD_REQUIRED') router.push('/temp-password');
     if (outcome.status !== 'USE_CODE') return;
-    if (outcome.reason !== 'cancelled') {
+    if (isNotifiedFallback(outcome.reason)) {
       showInfoToast({ id: 'biometric-fallback', title: t(`auth.biometricLogin.fallback.${outcome.reason}`) });
     }
     await openSheet('/verify');

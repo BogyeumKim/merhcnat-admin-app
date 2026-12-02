@@ -14,14 +14,22 @@ import { StatusHeader } from '@/shared/ui/status-header';
 
 import { useBiometricOffer } from '../hooks/use-biometric-offer';
 
+/** 변형별 문구 키. 재등록 안내는 [다시 보지 않기]가 없다(끄고 나면 다시 묻지 않으므로). */
+const COPY = {
+  offer: { title: 'auth.biometricLogin.offer.title', body: 'auth.biometricLogin.offer.body', register: 'auth.biometricLogin.offer.register' },
+  reenroll: { title: 'auth.biometricLogin.reenroll.title', body: 'auth.biometricLogin.reenroll.body', register: 'auth.biometricLogin.reenroll.register' },
+} as const;
+
 /**
  * 로그인 직후 생체 인증 등록 제안(내용 높이 바텀 시트). [등록하기] · [나중에] · [다시 보지 않기].
+ * 키 무효화 뒤에는 같은 시트의 재등록 안내 변형("생체 정보가 바뀌었어요", [다시 등록하기] · [나중에]).
  * 아래로 끌어 닫으면 [나중에]와 같다. 동작은 `useBiometricOffer`에 있다.
  */
 export default function BiometricOfferScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const offer = useBiometricOffer();
+  const copy = COPY[offer.kind];
 
   return (
     <SheetSurface dismissible>
@@ -32,14 +40,14 @@ export default function BiometricOfferScreen() {
           <ContentColumn spacing={spacing.lg} paddingTop={spacing.lg} paddingBottom={insets.bottom + spacing.md}>
             <StatusHeader
               icon={icons.shieldLock}
-              tone="action"
-              title={t('auth.biometricLogin.offer.title')}
-              body={t('auth.biometricLogin.offer.body')}
+              tone={offer.kind === 'reenroll' ? 'warning' : 'action'}
+              title={t(copy.title)}
+              body={t(copy.body)}
             />
             <Column spacing={spacing.sm} style={{ width: '100%' }}>
               <NativeButton
                 testID="biometric-offer-register"
-                label={t('auth.biometricLogin.offer.register')}
+                label={t(copy.register)}
                 loading={offer.pending}
                 onPress={offer.register}
               />
@@ -50,13 +58,15 @@ export default function BiometricOfferScreen() {
                 disabled={offer.pending}
                 onPress={offer.later}
               />
-              <NativeButton
-                testID="biometric-offer-never"
-                variant="text"
-                label={t('auth.biometricLogin.offer.never')}
-                disabled={offer.pending}
-                onPress={offer.never}
-              />
+              {offer.kind === 'offer' ? (
+                <NativeButton
+                  testID="biometric-offer-never"
+                  variant="text"
+                  label={t('auth.biometricLogin.offer.never')}
+                  disabled={offer.pending}
+                  onPress={offer.never}
+                />
+              ) : null}
             </Column>
           </ContentColumn>
         </NativeHost>

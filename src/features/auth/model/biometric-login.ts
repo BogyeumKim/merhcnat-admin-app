@@ -1,12 +1,11 @@
-import * as SecureStore from 'expo-secure-store';
-
 import { isApiError } from '@/shared/api/errors';
 import { translate } from '@/shared/i18n';
 import { STORAGE_KEYS, storage } from '@/shared/lib/storage';
 
 import { biometricKey, type SignResult } from './biometric-key';
+import { hasMarker, setMarker } from './biometric-markers';
+import { refreshBiometricStatus } from './biometric-status';
 import { loadDeviceSecret } from './device-secret';
-import { BIOMETRIC_SECURE_KEYS } from './fresh-install';
 import { assembleJws, jwsSigningInput } from './jws';
 import type { Authenticated, BiometricChallenge, VerifyApiResult } from './schemas';
 import { biometricApi } from '../api/biometric-api';
@@ -17,44 +16,28 @@ import { biometricApi } from '../api/biometric-api';
  * 서버가 준 일회용 challenge 값으로 JWS(ES256 compact)를 만들어 생체로만 풀리는 하드웨어 키로 서명하고 서버가 공개키로 검증한다.
  * 생체가 실패·취소·잠기면 같은 흐름에서 인증번호로 확인한다. 토큰 정책은 그대로다(매번 서버가 새 토큰, 메모리 전용).
  *
- * 기기에 남는 것: 하드웨어 개인키(밖으로 나오지 않음), SecureStore 표식 둘(비밀 아님, `BIOMETRIC_SECURE_KEYS`),
+ * 기기에 남는 것: 하드웨어 개인키(밖으로 나오지 않음), SecureStore 표식 둘(비밀 아님, `biometric-markers.ts`),
  * kv-store "다시 보지 않기". JWS·challenge·deviceSecret은 로그로 남기지 않는다.
  *
  * 실패 처리. 서버는 기기 비밀키가 맞은 뒤의 서명 실패를 비밀번호 실패 횟수에 합산한다(5번째는 400 `ACCOUNT_LOCKED` → 기존 잠김 화면).
  * 앱은 실패한 challenge를 재시도하지 않는다:
  * - 취소·OS 생체 잠금·일시적 실패·서버 `BIOMETRIC_INVALID`: 키는 그대로 두고 인증번호로 확인한다(서버도 등록을 유지, 다음 로그인에 다시 생체).
  * - 키 무효(생체 정보 변경, 프롬프트 단계에서 감지): 키와 "등록됨" 표식을 지우고 "재등록 대기"를 남긴 뒤 인증번호로 확인한다
- *   → 로그인 뒤 대화상자 없이 프롬프트 한 번으로 다시 등록(`biometric-follow-up.ts`).
+ *   → 로그인 뒤 재등록 안내 시트([다시 등록하기]/[나중에], `biometric-follow-up.ts`). 다른 사람의 생체가 추가됐을 수 있어
+ *   조용히 다시 등록하지 않는다(OWASP MASTG-BEST-0037: 사용자를 재인증으로 안내해 새 키를 만든다). [나중에]는 서버 등록도 해제한다.
  * 기기 비밀키: 생체 확인 성공은 새 비밀키를 주지 않는다(기존 값 유지). 인증번호 로그인은 성공마다 새 비밀키를 주고 `completeLogin`이 저장한다.
  */
-
-async function hasMarker(key: string): Promise<boolean> {
-  try {
-    return (await SecureStore.getItemAsync(key)) !== null;
-  } catch {
-    return false;
-  }
-}
-
-async function setMarker(key: string, on: boolean): Promise<void> {
-  try {
-    if (on) await SecureStore.setItemAsync(key, '1', { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
-    else await SecureStore.deleteItemAsync(key);
-  } catch {
-    // 표식 실패의 최악은 설정 토글 표시가 한 번 어긋나거나 재등록을 한 번 놓치는 것이다(서버 상태가 최종).
-  }
-}
 
 /** 로컬 키와 "등록됨" 표식을 지운다. "재등록 대기"는 호출자가 정한다. */
 async function clearLocalKey(): Promise<void> {
   await biometricKey.deleteKey().catch(() => undefined);
-  await setMarker(BIOMETRIC_SECURE_KEYS.enrolled, false);
+  await setMarker('enrolled', false);
 }
 
-/** 키가 무효가 됨(생체 정보 변경): 이전에 등록한 사용자이므로 다음 로그인 뒤 조용히 다시 등록한다. */
+/** 키가 무효가 됨(생체 정보 변경): 로그인 뒤 재등록 안내 시트로 본인이 다시 켤지 고르게 한다. */
 async function invalidateLocalKey(): Promise<void> {
   await clearLocalKey();
-  await setMarker(BIOMETRIC_SECURE_KEYS.reenrollPending, true);
+  await setMarker('reenrollPending', true);
 }
 
 type SignedChallenge = { status: 'signed'; jws: string } | { status: Exclude<SignResult['status'], 'signed'> };
@@ -84,11 +67,14 @@ async function signChallenge(challenge: BiometricChallenge, title: string, cance
   }
 }
 
-/** 이 기기에 생체 로그인이 켜져 있는가(설정 토글 표시용). */
-export const isBiometricLoginEnrolled = () => hasMarker(BIOMETRIC_SECURE_KEYS.enrolled);
-
-/** 인증번호로 확인해야 하는 이유. `cancelled`는 사용자가 [인증번호로 받기]를 고른 것이라 따로 안내하지 않는다(`auth.biometricLogin.fallback.<reason>`). */
-export type BiometricFallbackReason = 'cancelled' | 'lockedOut' | 'changed' | 'invalid' | 'unavailable' | 'failed';
+/**
+ * 인증번호로 확인해야 하는 이유(`auth.biometricLogin.fallback.<reason>`). 안내하지 않는 것(`SILENT_FALLBACK_REASONS`):
+ * `cancelled`는 사용자가 [인증번호로 받기]를 고른 것, `skipped`는 이 기기에 키·기기 비밀키가 없어 서버의 `biometric` 블록을 무시한 것.
+ */
+export type BiometricFallbackReason = 'cancelled' | 'skipped' | 'lockedOut' | 'changed' | 'invalid' | 'unavailable' | 'failed';
+export type NotifiedFallbackReason = Exclude<BiometricFallbackReason, 'cancelled' | 'skipped'>;
+export const isNotifiedFallback = (reason: BiometricFallbackReason): reason is NotifiedFallbackReason =>
+  reason !== 'cancelled' && reason !== 'skipped';
 
 export type BiometricVerifyOutcome = { kind: 'verified'; result: VerifyApiResult } | { kind: 'useCode'; reason: BiometricFallbackReason };
 
@@ -101,9 +87,11 @@ export async function verifyWithBiometric(
   challengeToken: string,
   signal: AbortSignal,
 ): Promise<BiometricVerifyOutcome> {
-  // 서버는 등록됐다고 보지만 이 기기에 키나 기기 비밀키가 없다(앱 데이터 삭제 등): 프롬프트 없이 인증번호로 간다. 로그인 뒤 상태 맞추기가 정리한다.
+  // 서버는 등록됐다고 보지만 이 기기에 키나 기기 비밀키가 없다(키 무효화 뒤 재등록 전, 앱 데이터 삭제 등): `biometric` 블록을 무시하고
+  // 프롬프트·안내 없이 같은 challengeToken으로 인증번호를 진행한다(서버 확인: 남은 생체 challenge는 120초 뒤 저절로 사라진다).
+  // 로그인 뒤 상태 맞추기가 정리한다(재등록 대기면 안내 시트).
   const deviceSecret = await loadDeviceSecret();
-  if (!deviceSecret || !(await biometricKey.hasKey())) return { kind: 'useCode', reason: 'unavailable' };
+  if (!deviceSecret || !(await biometricKey.hasKey())) return { kind: 'useCode', reason: 'skipped' };
 
   const signed = await signChallenge(challenge, translate('auth.biometricLogin.prompt'), translate('auth.biometricLogin.useCode'));
   switch (signed.status) {
@@ -133,9 +121,19 @@ export type BiometricEnrollResult = 'enrolled' | 'cancelled' | 'lockedOut' | 'un
 
 /**
  * 생체 키 등록(로그인한 세션, 비밀번호 재입력 없음): ENROLL 챌린지 → 새 키 → 생체 프롬프트 안에서 소유 증명 JWS 서명 → 공개키 등록.
- * 서버 오류는 키를 지운 뒤 그대로 던진다. 성공하면 "등록됨"을 남기고 "재등록 대기"를 지운다.
+ * 서버 오류는 키를 지운 뒤 그대로 던진다. 성공하면 "등록됨"을 남기고 "재등록 대기"를 지운다. 재등록도 같은 함수다(서버가 기존 공개키를 덮어써
+ * DELETE가 먼저 필요 없다). 기기 비밀키는 인증번호 로그인 때 새로 발급돼 `completeLogin`이 이미 저장했으므로 새 값이 간다.
+ * 어떤 결과든 끝나면 상태(`biometric-status`)를 다시 계산한다.
  */
 export async function enrollBiometric(): Promise<BiometricEnrollResult> {
+  try {
+    return await enrollWithNewKey();
+  } finally {
+    await refreshBiometricStatus();
+  }
+}
+
+async function enrollWithNewKey(): Promise<BiometricEnrollResult> {
   const deviceSecret = await loadDeviceSecret();
   // 등록 기기(OTP로 받은 비밀키)만 등록할 수 있다(서버 조건부 UPDATE).
   if (!deviceSecret) return 'failed';
@@ -166,44 +164,60 @@ export async function enrollBiometric(): Promise<BiometricEnrollResult> {
     await biometricKey.deleteKey().catch(() => undefined);
     throw error;
   }
-  await setMarker(BIOMETRIC_SECURE_KEYS.enrolled, true);
-  await setMarker(BIOMETRIC_SECURE_KEYS.reenrollPending, false);
+  await setMarker('enrolled', true);
+  await setMarker('reenrollPending', false);
   return 'enrolled';
 }
 
-/** 사용자가 끔(설정): 서버 등록을 지운 뒤(실패하면 그대로 던짐) 로컬 키와 표식을 지운다. */
+/**
+ * 끔(설정 토글, 재등록 안내의 [나중에]): 서버 등록을 지운 뒤(실패하면 그대로 던짐) 로컬 키와 두 표식을 지운다.
+ * 서버를 먼저 지우는 이유: 서버에 등록이 남으면 로그인마다 `biometric` 블록이 오고, 다음 로그인 상태 맞추기가 다시 제안·안내를 띄운다.
+ * 서버 해제가 실패하면 로컬은 그대로라(재등록 대기 유지) 다음 로그인에서 같은 안내가 다시 뜬다.
+ */
 export async function disableBiometric(): Promise<void> {
-  await biometricApi.remove();
-  await clearLocalKey();
-  await setMarker(BIOMETRIC_SECURE_KEYS.reenrollPending, false);
+  try {
+    await biometricApi.remove();
+    await clearLocalKey();
+    await setMarker('reenrollPending', false);
+  } finally {
+    await refreshBiometricStatus();
+  }
 }
 
-/** 로그인 직후 할 일: 없음, 등록 제안 대화상자, 대화상자 없는 재등록(이전에 등록했던 사용자). */
+/** 로그인 직후 할 일: 없음, 등록 제안 시트, 재등록 안내 시트(키가 무효화된 사용자). */
 export type BiometricFollowUp = 'none' | 'offer' | 'reenroll';
 
 /**
  * 로그인 완료 응답의 서버 상태(`biometricEnrolled`, 로그인 유형)에 로컬 키를 맞추고 다음 할 일을 고른다.
  * - TOTP 계정: 생체 로그인 대상이 아니다. 로컬 흔적을 모두 지운다.
  * - 서버·로컬 모두 등록: 그대로(OS 잠금 뒤 OTP 재로그인도 여기: 키를 유지했으므로 재등록 없음).
- * - 어긋남(서버가 지움: 기기 교체·관리자 초기화, 또는 로컬 키 유실): 로컬 키를 지우고 재등록 대기면 조용히 재등록, 아니면 제안.
- * 생체를 지금 쓸 수 없으면(미등록·OS 잠금) 아무것도 하지 않는다. 재등록 대기 표식은 남아 다음 로그인에서 다시 시도한다.
+ * - 어긋남(서버가 지움: 기기 교체·관리자 초기화, 또는 로컬 키 유실): 로컬 키를 지우고 재등록 대기면 재등록 안내, 아니면 제안.
+ *   서버 `biometricEnrolled`가 `true`여도 로컬 키가 없거나 재등록 대기면 앱 판단(재등록 안내)을 우선한다.
+ * - 재등록 대기인데 지금 생체를 쓸 수 없으면(지문·얼굴을 모두 지움, OS 잠금) 안내할 수 없으므로 끈다(서버 해제 + 표식 삭제,
+ *   은행 앱처럼 자동으로 끄고 사용자가 설정에서 다시 켠다). 두지 않으면 서버 등록이 남아 로그인마다 `biometric` 블록이 온다.
+ * - 그 밖에 생체를 지금 쓸 수 없으면 아무것도 하지 않는다.
  */
 export async function reconcileBiometric({ eligible, enrolled }: Authenticated['biometric']): Promise<BiometricFollowUp> {
   const [hasEnrolledMarker, hasKey, reenrollPending] = await Promise.all([
-    hasMarker(BIOMETRIC_SECURE_KEYS.enrolled),
+    hasMarker('enrolled'),
     biometricKey.hasKey().catch(() => false),
-    hasMarker(BIOMETRIC_SECURE_KEYS.reenrollPending),
+    hasMarker('reenrollPending'),
   ]);
   if (!eligible) {
     await clearLocalKey();
-    await setMarker(BIOMETRIC_SECURE_KEYS.reenrollPending, false);
+    await setMarker('reenrollPending', false);
     return 'none';
   }
   if (enrolled && hasEnrolledMarker && hasKey) return 'none';
   if (hasEnrolledMarker || hasKey) await clearLocalKey();
 
-  if (!(await biometricKey.isAvailable())) return 'none';
-  if (reenrollPending) return 'reenroll';
+  const available = await biometricKey.isAvailable();
+  if (reenrollPending) {
+    if (available) return 'reenroll';
+    await disableBiometric().catch(() => undefined);
+    return 'none';
+  }
+  if (!available) return 'none';
   return isBiometricOfferDeclined() ? 'none' : 'offer';
 }
 

@@ -217,7 +217,7 @@ export const ko: typeof en = {
       enrollFailed: '생체 인증을 등록하지 못했어요. 다시 시도해 주세요.',
       fallback: {
         lockedOut: '생체 인증이 잠겨 인증번호로 확인해요.',
-        changed: '생체 정보가 바뀌어 인증번호로 확인해요. 로그인하면 다시 등록해요.',
+        changed: '기기의 생체 정보가 바뀌어 생체 인증 로그인이 해제됐어요. 인증번호로 로그인해 주세요.',
         invalid: '생체 인증을 확인하지 못해 인증번호로 확인해요.',
         unavailable: '지금은 생체 인증을 쓸 수 없어 인증번호로 확인해요.',
         failed: '생체 인증에 실패해 인증번호로 확인해요.',
@@ -228,6 +228,11 @@ export const ko: typeof en = {
         register: '등록하기',
         later: '나중에',
         never: '다시 보지 않기',
+      },
+      reenroll: {
+        title: '생체 정보가 바뀌었어요',
+        body: '이 기기에 등록된 지문이나 얼굴이 바뀌어 생체 인증 로그인을 해제했어요. 다른 사람의 지문·얼굴이 추가됐을 수 있으니, 본인이 등록한 것이 맞는지 확인한 뒤 다시 등록해 주세요.',
+        register: '다시 등록하기',
       },
     },
   },
@@ -390,6 +395,27 @@ export const ko: typeof en = {
     biometricLogin: '생체 인증 로그인',
     biometricHint: '로그인할 때 인증번호 대신 지문이나 얼굴로 확인해요. 문자·카카오톡·이메일 인증번호로 로그인하는 계정에서 쓸 수 있어요.',
     biometricOff: '생체 인증 로그인을 껐어요',
+    biometricValue: {
+      on: '사용 중',
+      off: '사용 안 함',
+    },
+    biometric: {
+      status: {
+        on: '이 기기에서 생체 인증 로그인을 쓰고 있어요.',
+        off: '로그인할 때 인증번호로 확인해요.',
+        reenroll: '기기의 생체 정보가 바뀌어 해제됐어요. 다시 켜면 지금 등록된 지문·얼굴로 등록해요.',
+      },
+      blocker: {
+        notEligible: 'Google OTP로 로그인하는 계정은 생체 인증 로그인을 쓸 수 없어요.',
+        noBiometrics: '이 기기에 등록된 지문·얼굴이 없어요. 기기 설정에서 먼저 등록해 주세요.',
+        lockedOut: '생체 인증이 잠겨 있어요. 기기 잠금을 해제한 뒤 다시 시도해 주세요.',
+      },
+      offConfirm: {
+        title: '생체 인증 로그인을 끌까요?',
+        message: '다음 로그인부터 인증번호로 확인해요. 다시 켜면 생체 인증을 새로 등록해요.',
+        confirm: '끄기',
+      },
+    },
   },
   notices: {
     close: '닫기',

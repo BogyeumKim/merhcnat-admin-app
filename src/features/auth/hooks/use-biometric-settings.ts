@@ -1,0 +1,91 @@
+import { router } from 'expo-router';
+import { useEffect } from 'react';
+
+import { useTranslation } from '@/shared/i18n';
+import { navigateOnce } from '@/shared/lib/navigation-lock';
+import { useErrorPresenter } from '@/shared/lib/use-error-presenter';
+import { useRunOnce } from '@/shared/lib/use-run-once';
+import { useOpenAlertModal } from '@/shared/model/alert-modal-store';
+import { showErrorToast, showSuccessToast } from '@/shared/ui/toast';
+
+import { refreshBiometricStatus, useBiometricBlocker, useBiometricStatus } from '../model/biometric-status';
+import { useDisableBiometric, useEnrollBiometric } from '../mutations/use-biometric-enrollment';
+
+/**
+ * 설정 > 보안의 "생체 인증 로그인" 행(iOS 설정의 Face ID 하위 화면 패턴): 오른쪽 값 '사용 중'/'사용 안 함', 누르면 `/settings/biometric`.
+ * 모든 계정에서 보인다(대상이 아니면 화면에서 이유를 보여 준다).
+ */
+export function useBiometricSettingsRow() {
+  const { t } = useTranslation();
+  const status = useBiometricStatus();
+
+  return {
+    value: t(status === 'on' ? 'settings.biometricValue.on' : 'settings.biometricValue.off'),
+    open: () => navigateOnce(() => router.push('/settings/biometric')),
+  };
+}
+
+/**
+ * `/settings/biometric` 화면의 동작. 상태는 `biometric-status` 한 곳에서 읽는다(설정 행·웹 `prefs.biometric`과 같은 값).
+ * - 켜기: 등록 제안의 [등록하기]와 같다("다시 보지 않기"를 고른 사용자, 재등록 대기 사용자도 여기서 켠다). 재인증은 요구하지 않는다.
+ * - 끄기: 확인 대화상자 → 서버 등록 해제(`DELETE /api/users/me/biometric`) → 로컬 키 삭제. 서버 동작이 따르므로 확인을 거친다.
+ * - 켤 수 없으면(대상 아님, 생체 미등록, OS 잠금) 토글을 끄고 이유를 보여 준다. 켜져 있으면 끌 수는 있다.
+ * 화면이 열릴 때 상태를 다시 읽는다(기기 설정에서 지문·얼굴을 바꾸고 돌아온 경우).
+ */
+export function useBiometricSettings() {
+  const { t } = useTranslation();
+  const status = useBiometricStatus();
+  const blocker = useBiometricBlocker();
+  const openAlert = useOpenAlertModal();
+  const runOnce = useRunOnce();
+  const showFailed = () => showErrorToast({ id: 'biometric-enroll', title: t('auth.biometricLogin.enrollFailed') });
+  const presentError = useErrorPresenter({ onInline: showFailed });
+
+  useEffect(() => {
+    void refreshBiometricStatus();
+  }, []);
+
+  const enroll = useEnrollBiometric({
+    onSuccess: (result) => {
+      if (result === 'enrolled') showSuccessToast({ id: 'biometric-enrolled', title: t('auth.biometricLogin.enrolled') });
+      else if (result !== 'cancelled') showFailed();
+    },
+    onError: presentError,
+  });
+  const disable = useDisableBiometric({
+    onSuccess: () => showSuccessToast({ id: 'biometric-off', title: t('settings.biometricOff') }),
+    onError: presentError,
+  });
+
+  const enabled = status === 'on';
+  const pending = enroll.isPending || disable.isPending;
+  /** 켤 수 없는 이유. 켜져 있으면 끌 수 있으므로 이유로 막지 않는다. */
+  const blockedBy = enabled ? null : blocker;
+
+  /** 토글 아래 한 줄: 켤 수 없는 이유가 우선, 아니면 지금 상태. (`unavailable`은 항상 이유가 있다.) */
+  const statusMessage = () => {
+    if (blockedBy) return t(`settings.biometric.blocker.${blockedBy}`);
+    if (status === null || status === 'unavailable') return null;
+    return t(`settings.biometric.status.${status}`);
+  };
+
+  const confirmOff = () =>
+    openAlert({
+      title: t('settings.biometric.offConfirm.title'),
+      description: t('settings.biometric.offConfirm.message'),
+      confirmLabel: t('settings.biometric.offConfirm.confirm'),
+      destructive: true,
+      onConfirm: () => runOnce((done) => disable.mutate(undefined, { onSettled: done })),
+    });
+
+  return {
+    enabled,
+    // 계산 전(`null`)에도 토글을 막는다: 잘못된 값으로 켜고 끄지 않게.
+    disabled: pending || status === null || blockedBy !== null,
+    message: statusMessage(),
+    toggle: (next: boolean) => {
+      if (next) runOnce((done) => enroll.mutate(undefined, { onSettled: done }));
+      else confirmOff();
+    },
+  };
+}

@@ -99,9 +99,26 @@ async function classifyFailure(errorCode: string | undefined): Promise<FailureSt
   return 'failed';
 }
 
+/** 프롬프트 없이 읽는 생체 가용성. `unavailable`은 생체 미등록·하드웨어 없음·기기 암호 없음. */
+export type BiometricAvailability = 'available' | 'lockedOut' | 'unavailable';
+
 export const biometricKey = {
   /** Class 3 생체(iOS Face ID·Touch ID)가 등록돼 있고 지금 쓸 수 있는가. OS 잠금 중이면 `false`. */
   isAvailable: async (): Promise<boolean> => (await sensorState()).available,
+
+  /** `isAvailable`에 이유(OS 잠금인지)를 더한 값. 설정 화면이 토글을 쓸 수 없는 이유를 보여 줄 때 쓴다. */
+  availability: async (): Promise<BiometricAvailability> => {
+    const { available, lockedOut } = await sensorState();
+    if (available) return 'available';
+    return lockedOut ? 'lockedOut' : 'unavailable';
+  },
+
+  /*
+   * 키가 아직 유효한지(생체 정보 변경으로 무효화되지 않았는지)는 프롬프트 없이 알 수 없다(0.17.1 소스 확인):
+   * `validateKeyIntegrity`는 사용자 인증이 필요한 키에 서명 시험용 생체 프롬프트를 띄운다(Android `BiometricPrompt`,
+   * iOS는 domain state가 바뀐 경우만 프롬프트 없이 실패하고 그 외에는 서명 시험). 그래서 앱은 `hasKey` + SecureStore 표식으로만
+   * 판단하고, 무효화는 로그인 생체 단계의 `sign` 결과(`invalidated`)로 처음 안다.
+   */
 
   hasKey: async (): Promise<boolean> => {
     try {

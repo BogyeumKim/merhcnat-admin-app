@@ -214,7 +214,7 @@ export const en = {
       enrollFailed: 'We couldn’t register biometrics. Please try again.',
       fallback: {
         lockedOut: 'Biometrics are locked. Verify with a code instead.',
-        changed: 'Your biometrics changed. Verify with a code; we’ll set it up again after you sign in.',
+        changed: 'Your device’s biometrics changed, so biometric sign-in was turned off. Please sign in with a code.',
         invalid: 'We couldn’t verify your biometrics. Verify with a code instead.',
         unavailable: 'Biometrics aren’t available right now. Verify with a code instead.',
         failed: 'Biometrics didn’t work. Verify with a code instead.',
@@ -225,6 +225,11 @@ export const en = {
         register: 'Register',
         later: 'Not now',
         never: 'Don’t ask again',
+      },
+      reenroll: {
+        title: 'Your biometrics changed',
+        body: 'The fingerprints or face registered on this device changed, so biometric sign-in was turned off. Someone else’s fingerprint or face may have been added. Check that they’re all yours, then register again.',
+        register: 'Register again',
       },
     },
   },
@@ -387,6 +392,27 @@ export const en = {
     biometricLogin: 'Biometric sign-in',
     biometricHint: 'When you sign in, confirm with your fingerprint or face instead of a code. Available for accounts verified by text, KakaoTalk or email code.',
     biometricOff: 'Biometric sign-in is off',
+    biometricValue: {
+      on: 'On',
+      off: 'Off',
+    },
+    biometric: {
+      status: {
+        on: 'You’re using biometric sign-in on this device.',
+        off: 'You confirm sign-in with a code.',
+        reenroll: 'Turned off because your device’s biometrics changed. Turning it on registers the fingerprints or face on this device now.',
+      },
+      blocker: {
+        notEligible: 'Accounts that sign in with Google OTP can’t use biometric sign-in.',
+        noBiometrics: 'No fingerprint or face is registered on this device. Add one in device settings first.',
+        lockedOut: 'Biometrics are locked. Unlock your device, then try again.',
+      },
+      offConfirm: {
+        title: 'Turn off biometric sign-in?',
+        message: 'You’ll confirm sign-in with a code from now on. Turning it back on registers your biometrics again.',
+        confirm: 'Turn off',
+      },
+    },
   },
   notices: {
     close: 'Close',

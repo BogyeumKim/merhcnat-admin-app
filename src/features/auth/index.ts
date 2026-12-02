@@ -15,4 +15,6 @@ export { requireBiometric, type BiometricGateResult } from './model/biometric-ga
 export { default as BiometricOfferScreen } from './screens/biometric-offer-screen';
 export { useBiometricOfferLauncher } from './hooks/use-biometric-offer-launcher';
 export { useBiometricFollowUpPending } from './model/biometric-follow-up';
-export { useBiometricLoginSetting } from './hooks/use-biometric-login-setting';
+export { default as BiometricSettingsScreen } from './screens/biometric-settings-screen';
+export { useBiometricSettingsRow } from './hooks/use-biometric-settings';
+export { useBiometricStatus, type BiometricStatus } from './model/biometric-status';

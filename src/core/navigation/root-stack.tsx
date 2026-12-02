@@ -95,12 +95,14 @@ export function RootNavigator() {
           네이티브에 다시 반영되지 않아 언어를 바꿔도 이전 언어로 남았다. 보이는 화면의 `headerBackTitle`로 같은 값을 직접 넘긴다.
         */}
         <Stack.Screen
-          name="settings"
+          name="settings/index"
           options={({ navigation }) => {
             const tabs = navigation.getState()?.routes.find((route: { name: string }) => route.name === '(tabs)');
             return { headerBackTitle: t(tabLabelKey(tabs ? getFocusedRouteNameFromRoute(tabs) : undefined)) };
           }}
         />
+        {/* 설정 > 생체 인증 로그인. 뒤로 버튼 제목은 보이는 설정 화면의 제목이라 언어 변경도 따라간다. */}
+        <Stack.Screen name="settings/biometric" />
         <Stack.Screen name="settings-password" />
         <Stack.Screen name="feature/[id]" />
         <Stack.Screen name="notice-popup" options={noticeSheetOptions(background, floatingSheet)} />
