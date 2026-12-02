@@ -80,7 +80,7 @@ export const challengeRequiredSchema = z.object({
   /** 서버가 아닌 앱이 설정: 사용자가 방금 입력한 ID(메모리 전용, 기기 변경 안내에 표시). */
   enteredUserId: z.string().optional(),
   /**
-   * 이 기기에 생체 키가 등록된 메시지 코드 계정(`BIOMETRIC_REQUIRED`): 인증번호 대신 생체 서명으로 확인한다.
+   * 이 기기에 생체 키가 등록된 메시지 코드 계정(`MFA_REQUIRED`의 `biometric`): 인증번호 대신 생체 서명으로 확인한다.
    * 생체가 실패·취소되면 같은 challenge로 인증번호 시트를 연다(`methods`가 그 수단이다). 인증 흐름 store에는 넣지 않는다.
    */
   biometric: biometricChallengeSchema.optional(),
@@ -118,6 +118,11 @@ const serverMfaRequiredSchema = z.looseObject({
   challengeToken: z.string().min(1),
   registeredUserIdMasked: z.string().optional(),
   deviceRegisteredToOtherAccount: z.boolean().optional(),
+  /**
+   * 메시지 코드 계정 + 기기 비밀키 일치 + 이 기기에 생체 등록일 때만 온다: 인증번호 대신 생체로 확인한다
+   * (`POST /api/auth/biometric/verify`). 없으면 인증번호 시트. 생체가 실패·취소되면 같은 `challengeToken`으로 인증번호를 받는다.
+   */
+  biometric: biometricChallengeSchema.optional(),
 });
 
 /** `PASSWORD_CHANGE_REQUIRED`(로그인·코드 검증 공통): 토큰이 없고 `POST /api/auth/password/temp`로 변경해야 로그인된다. */
@@ -130,23 +135,12 @@ const serverPasswordChangeRequiredSchema = z.looseObject({
 });
 
 /**
- * `BIOMETRIC_REQUIRED` = 비밀번호는 통과, 이 기기에 생체 키가 등록된 메시지 코드 계정이라 인증번호 대신 생체 서명을 요구한다.
- * **잠정 스키마**(서버 계약 확정 대기): `challengeToken`(생체 검증과 인증번호 대체 수단에 같이 씀), 생체 challenge, 인증번호 수단(`channels`).
+ * `POST /api/auth/login`: 비밀번호가 맞으면 서버는 항상 `MFA_REQUIRED`를 준다(2단계 필수, 비밀번호 변경 확인도 2단계 뒤).
+ * `SUCCESS`·`PASSWORD_CHANGE_REQUIRED`는 이전 서버 호환으로 받아 둔다.
  */
-const serverBiometricRequiredSchema = z.looseObject({
-  step: z.literal('BIOMETRIC_REQUIRED'),
-  challengeToken: z.string().min(1),
-  biometric: biometricChallengeSchema,
-  deviceState: deviceStateSchema.optional(),
-  channels: serverChannelsSchema.optional(),
-  lastUsedChannel: challengeMethodSchema.optional(),
-});
-
-/** `POST /api/auth/login`: 네 단계 모두 올 수 있다. */
 export const serverLoginStepSchema = z.discriminatedUnion('step', [
   serverLoginSuccessSchema,
   serverMfaRequiredSchema,
-  serverBiometricRequiredSchema,
   serverPasswordChangeRequiredSchema,
 ]);
 

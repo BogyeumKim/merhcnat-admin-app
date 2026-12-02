@@ -18,7 +18,7 @@ export type BiometricVerifyResult =
   | { status: 'USE_CODE'; reason: BiometricFallbackReason };
 
 /**
- * 로그인 생체 단계의 서비스 측(`BIOMETRIC_REQUIRED`, 인증번호 대신). 같은 challenge(`challenge-vault`)로 요청하므로 흐름이 취소되면
+ * 로그인 생체 단계의 서비스 측(`MFA_REQUIRED`의 `biometric`, 인증번호 대신). 같은 challenge(`challenge-vault`)로 요청하므로 흐름이 취소되면
  * 결과를 버린다. 성공 처리는 인증번호 검증과 같다(`completeSignIn`, 푸시 동기화). 서버 차단 오류는 `onError`로 넘긴다.
  */
 export function useBiometricVerify(callbacks?: UseMutationCallback<BiometricVerifyResult>) {

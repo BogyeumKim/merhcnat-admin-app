@@ -215,7 +215,7 @@ export const en = {
       fallback: {
         lockedOut: 'Biometrics are locked. Verify with a code instead.',
         changed: 'Your biometrics changed. Verify with a code; we’ll set it up again after you sign in.',
-        invalid: 'We couldn’t verify your biometrics. Verify with a code; we’ll set it up again after you sign in.',
+        invalid: 'We couldn’t verify your biometrics. Verify with a code instead.',
         unavailable: 'Biometrics aren’t available right now. Verify with a code instead.',
         failed: 'Biometrics didn’t work. Verify with a code instead.',
       },

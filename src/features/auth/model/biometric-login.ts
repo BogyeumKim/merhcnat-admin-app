@@ -13,7 +13,7 @@ import { biometricApi } from '../api/biometric-api';
 
 /**
  * crypto-bound 생체 인증(설계 `docs/architecture/biometric-login.md`). 로그인은 항상 아이디·비밀번호이고, 이 기기에 생체 키가 등록된
- * 메시지 코드 계정은 비밀번호 다음 단계(`BIOMETRIC_REQUIRED`)에서 **인증번호 대신** 생체 서명으로 확인한다(2026-12-02 사용자 결정).
+ * 메시지 코드 계정은 비밀번호 다음 단계(`MFA_REQUIRED`의 `biometric`)에서 **인증번호 대신** 생체 서명으로 확인한다(2026-12-02 사용자 결정).
  * 서버가 준 일회용 challenge 값으로 JWS(ES256 compact)를 만들어 생체로만 풀리는 하드웨어 키로 서명하고 서버가 공개키로 검증한다.
  * 생체가 실패·취소·잠기면 같은 흐름에서 인증번호로 확인한다. 토큰 정책은 그대로다(매번 서버가 새 토큰, 메모리 전용).
  *
@@ -22,9 +22,10 @@ import { biometricApi } from '../api/biometric-api';
  *
  * 실패 처리. 서버는 기기 비밀키가 맞은 뒤의 서명 실패를 비밀번호 실패 횟수에 합산한다(5번째는 400 `ACCOUNT_LOCKED` → 기존 잠김 화면).
  * 앱은 실패한 challenge를 재시도하지 않는다:
- * - 취소·OS 생체 잠금·일시적 실패: 키는 그대로 두고 인증번호로 확인한다(다음 로그인에 다시 생체).
- * - 키 무효(생체 정보 변경)·서버 `BIOMETRIC_INVALID`: 키와 "등록됨" 표식을 지우고 "재등록 대기"를 남긴 뒤 인증번호로 확인한다
+ * - 취소·OS 생체 잠금·일시적 실패·서버 `BIOMETRIC_INVALID`: 키는 그대로 두고 인증번호로 확인한다(서버도 등록을 유지, 다음 로그인에 다시 생체).
+ * - 키 무효(생체 정보 변경, 프롬프트 단계에서 감지): 키와 "등록됨" 표식을 지우고 "재등록 대기"를 남긴 뒤 인증번호로 확인한다
  *   → 로그인 뒤 대화상자 없이 프롬프트 한 번으로 다시 등록(`biometric-follow-up.ts`).
+ * 기기 비밀키: 생체 확인 성공은 새 비밀키를 주지 않는다(기존 값 유지). 인증번호 로그인은 성공마다 새 비밀키를 주고 `completeLogin`이 저장한다.
  */
 
 async function hasMarker(key: string): Promise<boolean> {
@@ -50,7 +51,7 @@ async function clearLocalKey(): Promise<void> {
   await setMarker(BIOMETRIC_SECURE_KEYS.enrolled, false);
 }
 
-/** 키가 무효가 됨(생체 정보 변경, 서버 `BIOMETRIC_INVALID`): 이전에 등록한 사용자이므로 다음 로그인 뒤 조용히 다시 등록한다. */
+/** 키가 무효가 됨(생체 정보 변경): 이전에 등록한 사용자이므로 다음 로그인 뒤 조용히 다시 등록한다. */
 async function invalidateLocalKey(): Promise<void> {
   await clearLocalKey();
   await setMarker(BIOMETRIC_SECURE_KEYS.reenrollPending, true);
@@ -92,7 +93,7 @@ export type BiometricFallbackReason = 'cancelled' | 'lockedOut' | 'changed' | 'i
 export type BiometricVerifyOutcome = { kind: 'verified'; result: VerifyApiResult } | { kind: 'useCode'; reason: BiometricFallbackReason };
 
 /**
- * 로그인 생체 단계(`BIOMETRIC_REQUIRED`): 생체 프롬프트 안에서 challenge를 서명해 서버에 보낸다. 프롬프트의 취소 버튼이 [인증번호로 받기]다.
+ * 로그인 생체 단계(`MFA_REQUIRED`의 `biometric`): 생체 프롬프트 안에서 challenge를 서명해 서버에 보낸다. 프롬프트의 취소 버튼이 [인증번호로 받기]다.
  * 서버 차단 오류(점검·잠김·정지 등)는 그대로 던진다. `challengeToken`과 `signal`은 인증번호 단계와 같은 challenge(`challenge-vault`)의 것이다.
  */
 export async function verifyWithBiometric(
@@ -100,8 +101,9 @@ export async function verifyWithBiometric(
   challengeToken: string,
   signal: AbortSignal,
 ): Promise<BiometricVerifyOutcome> {
-  // 서버는 등록됐다고 보지만 이 기기에 키가 없다(앱 데이터 삭제 등): 프롬프트 없이 인증번호로 간다. 로그인 뒤 상태 맞추기가 정리한다.
-  if (!(await biometricKey.hasKey())) return { kind: 'useCode', reason: 'unavailable' };
+  // 서버는 등록됐다고 보지만 이 기기에 키나 기기 비밀키가 없다(앱 데이터 삭제 등): 프롬프트 없이 인증번호로 간다. 로그인 뒤 상태 맞추기가 정리한다.
+  const deviceSecret = await loadDeviceSecret();
+  if (!deviceSecret || !(await biometricKey.hasKey())) return { kind: 'useCode', reason: 'unavailable' };
 
   const signed = await signChallenge(challenge, translate('auth.biometricLogin.prompt'), translate('auth.biometricLogin.useCode'));
   switch (signed.status) {
@@ -118,11 +120,12 @@ export async function verifyWithBiometric(
   }
 
   try {
-    return { kind: 'verified', result: await biometricApi.verify({ challengeToken, challengeId: challenge.challengeId, jws: signed.jws, signal }) };
+    const result = await biometricApi.verify({ challengeToken, challengeId: challenge.challengeId, jws: signed.jws, deviceSecret, signal });
+    return { kind: 'verified', result };
   } catch (error) {
-    if (!isApiError(error) || error.code !== 'BIOMETRIC_INVALID') throw error;
-    await invalidateLocalKey();
-    return { kind: 'useCode', reason: 'invalid' };
+    // 서버 거부는 등록을 유지한다(서버 계약): 키는 지우지 않고 인증번호로 확인한다. 키가 실제로 무효면 프롬프트 단계에서 `invalidated`로 잡힌다.
+    if (isApiError(error) && error.code === 'BIOMETRIC_INVALID') return { kind: 'useCode', reason: 'invalid' };
+    throw error;
   }
 }
 

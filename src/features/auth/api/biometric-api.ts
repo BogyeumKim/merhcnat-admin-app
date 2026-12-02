@@ -15,10 +15,10 @@ export type BiometricApi = {
   /** 서버 등록 해제(멱등). */
   remove(): Promise<void>;
   /**
-   * 로그인 중 생체 확인(`BIOMETRIC_REQUIRED` 단계, 인증번호 대신). 기존 로그인과 같은 단계 본문(SUCCESS | PASSWORD_CHANGE_REQUIRED).
+   * 로그인 중 생체 확인(`MFA_REQUIRED`의 `biometric`, 인증번호 대신). 기존 로그인과 같은 단계 본문(SUCCESS | PASSWORD_CHANGE_REQUIRED).
    * `signal`이 중단되면 응답이 와도 토큰을 적용하지 않는다(`apiTokenJson`, `challenge-vault`).
    */
-  verify(input: { challengeToken: string; challengeId: string; jws: string; signal?: AbortSignal }): Promise<VerifyApiResult>;
+  verify(input: { challengeToken: string; challengeId: string; jws: string; deviceSecret: string; signal?: AbortSignal }): Promise<VerifyApiResult>;
 };
 
 const enrolledSchema = z.looseObject({ enrolled: z.literal(true) });
@@ -31,8 +31,10 @@ const removedSchema = z.looseObject({ enrolled: z.literal(false) });
  * - `POST /api/users/me/biometric`(Bearer) `{ challengeId, publicKey(SPKI DER base64url), jws, deviceSecret, platform }`
  *   → `{ enrolled: true, keyId }`. 400 `BIOMETRIC_CHALLENGE_INVALID`·`BIOMETRIC_KEY_INVALID`·`DEVICE_NOT_FOUND`·`DEVICE_NOT_VERIFIED`·`UNSUPPORTED_LOGIN_TYPE`
  * - `DELETE /api/users/me/biometric`(Bearer) → `{ enrolled: false }`(멱등)
- * - `POST /api/auth/biometric/verify` `{ challengeToken, challengeId, jws }` → 로그인 단계 본문. **잠정**(서버 계약 확정 대기).
- *   실패는 401 `BIOMETRIC_INVALID`, 400 `ACCOUNT_LOCKED`·`ACCOUNT_SUSPENDED`·`DEVICE_INSECURE`.
+ * - `POST /api/auth/biometric/verify` `{ challengeToken, challengeId, jws, deviceSecret }`(기기는 challengeToken이 정함) → 로그인 단계 본문
+ *   (`SUCCESS`는 deviceSecret을 새로 주지 않는다: 기존 값 유지, 또는 `PASSWORD_CHANGE_REQUIRED`). 실패: 401 `BIOMETRIC_INVALID`(사유 구분 없음, 서명·claims
+ *   실패는 5회 잠금에 합산, 서버 등록은 유지), challengeToken 만료·교체는 otp/verify와 같은 코드(401 `CHALLENGE_EXPIRED` 등), 400 `ACCOUNT_LOCKED`·`ACCOUNT_SUSPENDED`.
+ *   **잠정**(서버 최종 확인 대기).
  * JWS·공개키·claims·challengeId·challengeToken·deviceSecret은 로그에 남기지 않는다(서버 Logbook도 가린다).
  */
 const realBiometricApi: BiometricApi = {
@@ -46,10 +48,10 @@ const realBiometricApi: BiometricApi = {
     await apiJson('/api/users/me/biometric', removedSchema, { method: 'DELETE' });
   },
 
-  verify: async ({ challengeToken, challengeId, jws, signal }) => {
+  verify: async ({ challengeToken, challengeId, jws, deviceSecret, signal }) => {
     const { data, adoptIssuedToken } = await apiTokenJson('/api/auth/biometric/verify', serverVerifyStepSchema, {
       method: 'POST',
-      body: { challengeToken, challengeId, jws },
+      body: { challengeToken, challengeId, jws, deviceSecret },
       signal,
     });
     return data.step === 'SUCCESS' ? completeLogin(data, adoptIssuedToken) : toTempPasswordRequired(data);

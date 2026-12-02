@@ -24,8 +24,8 @@ const loggedOutSchema = z.looseObject({ loggedOut: z.literal(true) });
  * - `POST /api/auth/otp/send` `{ challengeToken, channel: KAKAO|SMS|EMAIL }`: `{ expiresInSeconds, resendAfterSeconds, maskedDestination, remainingSends }`.
  * - `POST /api/auth/otp/verify` `{ challengeToken, channel, otp }`: `SUCCESS` + `accessToken` = 로그인 완료
  *   (서버가 여기서 기기를 등록하거나 교체한다). 토큰은 검증과 기기 비밀키 저장이 끝난 뒤 `adoptIssuedToken`으로 한 번 적용한다.
- * - `BIOMETRIC_REQUIRED`(잠정, 서버 계약 확정 대기): 비밀번호 통과 + 이 기기에 생체 키가 등록된 메시지 코드 계정. `challengeToken`, 생체 challenge,
- *   인증번호 수단을 준다. 앱은 생체 서명(`POST /api/auth/biometric/verify`, `biometric-api.ts`)으로 확인하고 실패·취소하면 같은 토큰으로 인증번호 단계로 간다.
+ * - 비밀번호가 맞으면 항상 `MFA_REQUIRED`(등록 기기도 2단계를 거친다). 메시지 코드 계정 + 기기 비밀키 일치 + 생체 등록이면 `biometric` challenge가
+ *   함께 와서 앱은 생체 서명(`POST /api/auth/biometric/verify`, `biometric-api.ts`)으로 확인하고, 실패·취소하면 같은 토큰으로 인증번호 단계로 간다.
  * - 임시비밀번호 계정은 위 두 호출 모두에서 `PASSWORD_CHANGE_REQUIRED` `{ userId, challengeToken, reason }`를 받는다.
  *   토큰이 없고 기기도 아직 등록되지 않았으며, `POST /api/auth/password/temp`로 변경을 마쳐야 로그인된다.
  * 실패(400, 401, 403 `UPDATE_REQUIRED`, 503, ...)는 클라이언트가 오류 envelope의 `code`와 `data` 부가 정보를 담은 `ApiError`로 던진다.
@@ -41,17 +41,6 @@ const realAuthApi: AuthApi = {
         return completeLogin(data, adoptIssuedToken);
       case 'PASSWORD_CHANGE_REQUIRED':
         return toTempPasswordRequired(data);
-      case 'BIOMETRIC_REQUIRED':
-        // 생체 키가 등록된 메시지 코드 계정: 생체 서명으로 확인하고, 실패·취소하면 같은 challenge로 인증번호를 받는다.
-        return {
-          status: 'CHALLENGE_REQUIRED',
-          loginType: 1,
-          deviceState: data.deviceState ?? 'MATCH',
-          methods: data.channels ?? [],
-          recentMethod: data.lastUsedChannel,
-          challengeToken: data.challengeToken,
-          biometric: data.biometric,
-        };
       case 'MFA_REQUIRED':
         // 빈 `channels`는 정상: 연락처가 없는 계정(인증 시트가 안내). TOTP 계정은 항상 TOTP 하나가 온다.
         return {
@@ -63,6 +52,7 @@ const realAuthApi: AuthApi = {
           deviceRegisteredToOtherAccount: data.deviceRegisteredToOtherAccount,
           challengeToken: data.challengeToken,
           registeredUserIdMasked: data.registeredUserIdMasked,
+          biometric: data.biometric,
         };
     }
   },

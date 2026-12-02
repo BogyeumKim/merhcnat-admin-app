@@ -1,17 +1,19 @@
 # 생체 인증 로그인 설계 (crypto-bound)
 
-상태: **로그인 흐름 재설계 반영(2026-12-02 사용자 결정): 생체는 비밀번호 다음 단계에서 인증번호(OTP)를 대신한다.** 키 백엔드 `@sbaiahmed1/react-native-biometrics` 0.17.1, 서명 형식 JWS ES256(서버 커밋 6d99546·2729139). 로그인 단계(`BIOMETRIC_REQUIRED`, `POST /api/auth/biometric/verify`)는 서버 계약 확정 대기.
+상태: **로그인 흐름 재설계 반영(2026-12-02 사용자 결정): 생체는 비밀번호 다음 단계에서 인증번호(OTP)를 대신한다.** 키 백엔드 `@sbaiahmed1/react-native-biometrics` 0.17.1, 서명 형식 JWS ES256(서버 커밋 6d99546·2729139). 로그인 단계(`MFA_REQUIRED`의 `biometric`, `POST /api/auth/biometric/verify`)는 서버 최종 확인 대기.
 작성: 2026-12-02. 아래 "결정 기록" 이후 본문 중 "앱 실행 시 생체 로그인"(비밀번호 없는 생체 로그인, `/api/auth/biometric/challenge`·`/login`)은 이 재설계로 **대체**됐다.
 
 ## 현재 흐름 (2026-12-02 사용자 결정, 아래 본문보다 우선)
 
 - **로그인 버튼은 [로그인] 하나**, 항상 아이디·비밀번호. 별도 "생체 인증으로 로그인" 버튼과 실행 시 자동 프롬프트는 없다.
-- 비밀번호 다음 단계(서버가 정함):
-  - 메시지 코드 계정 + 이 기기에 생체 등록: `step: BIOMETRIC_REQUIRED`(잠정: `challengeToken`, 생체 challenge `{ challengeId, expiresInSeconds, claims }`, 인증번호 수단 `channels`) → 생체 프롬프트 안에서 JWS 서명 → `POST /api/auth/biometric/verify { challengeToken, challengeId, jws }`(잠정) → 기존 로그인 단계 본문.
-  - 메시지 코드 계정 + 미등록: **매 로그인 인증번호**(서버 정책 변경).
+- 비밀번호가 맞으면 서버는 **항상 `MFA_REQUIRED`**다(등록 기기도 2단계를 거친다, 비밀번호 변경 확인 `PASSWORD_CHANGE_REQUIRED`는 2단계 뒤). `deviceState`는 안내용 정보다.
+  - 메시지 코드 계정 + 기기 비밀키 일치 + 이 기기에 생체 등록: 응답에 `biometric: { challengeId, expiresInSeconds: 120, claims: { nonce, aud, azp, purpose: "LOGIN", dih } }`가 함께 온다 → 생체 프롬프트 안에서 JWS 서명 → `POST /api/auth/biometric/verify { challengeToken, challengeId, jws, deviceSecret }`(기기는 challengeToken이 정함) → `SUCCESS`(deviceSecret 재발급 없음, 기존 값 유지) 또는 `PASSWORD_CHANGE_REQUIRED`.
+  - 그 밖의 메시지 코드 계정: **매 로그인 인증번호**. 인증번호 검증은 성공마다 새 deviceSecret을 주고 앱이 저장한다(같은 기기면 서버 생체 등록은 유지).
   - TOTP 계정: 항상 인증번호, 생체 없음.
-- 생체 프롬프트의 취소 버튼은 **[인증번호로 받기]**. 취소·인식 실패·OS 잠금·생체 사용 불가면 같은 `challengeToken`으로 기존 인증번호 시트를 연다(사용자가 고른 취소가 아니면 이유 토스트).
-- 키 무효(생체 정보 변경)·401 `BIOMETRIC_INVALID`: 로컬 키·"등록됨" 표식 삭제, "재등록 대기" → 인증번호로 로그인 → 대화상자 없이 프롬프트 한 번으로 재등록. OS 잠금은 키·deviceSecret을 지우지 않는다(다음 로그인에 다시 생체).
+- 생체 프롬프트의 취소 버튼은 **[인증번호로 받기]**. 취소·인식 실패·OS 잠금·생체 사용 불가·401 `BIOMETRIC_INVALID`면 같은 `challengeToken`으로 기존 인증번호 시트를 연다(otp/send → otp/verify, 먼저 성공한 쪽이 토큰을 소진). 사용자가 고른 취소가 아니면 이유 토스트.
+- `BIOMETRIC_INVALID`: 서버는 등록을 유지하고 서명·claims 실패를 5회 잠금에 합산한다. 앱은 키를 지우지 않는다. challengeToken 만료·교체는 otp/verify와 같은 코드(401 `CHALLENGE_EXPIRED` 등), 400 `ACCOUNT_LOCKED`·`ACCOUNT_SUSPENDED`는 기존 화면.
+- 키 무효(생체 정보 변경, 프롬프트 단계에서 감지): 로컬 키·"등록됨" 표식 삭제, "재등록 대기" → 인증번호로 로그인 → 대화상자 없이 프롬프트 한 번으로 재등록. OS 잠금은 키·deviceSecret을 지우지 않는다.
+- 비인증 생체 API(`/api/auth/biometric/challenge`·`/login`)는 서버에서 삭제됐고 앱에서도 뺐다. 등록 API는 그대로다.
 - 로그인 뒤 등록 제안 시트([등록하기]/[나중에]/[다시 보지 않기], 기기 저장)와 설정 > 보안 토글은 그대로다. 로그인 완료 응답 `biometricEnrolled`로 로컬 키를 맞춘다.
 
 ## 앱 구현 위치
@@ -19,7 +21,7 @@
 - 키 인터페이스 `features/auth/model/biometric-key.ts`(`isAvailable`, `createKey` → `{ publicKeySpki }`(SPKI DER base64url), `sign` → `signed`(DER)/`cancelled`/`invalidated`/`lockedOut`/`unavailable`/`failed`, `hasKey`, `deleteKey`). 백엔드는 라이브러리(직접 만든 모듈은 `parked/biometric-key-native` 브랜치). 라이브러리 소스로 확인한 키 속성과 오류 코드 대응은 파일 주석에 있다.
 - **라이브러리 iOS 기기 암호 폴백 확인(0.17.1 소스)**: `.deviceOwnerAuthentication`(암호 허용)은 `#if targetEnvironment(simulator)` 블록 안에서만 쓰인다. 시뮬레이터에는 Secure Enclave가 없어 서명 전에 `LAContext.evaluatePolicy`를 직접 띄우는데, 정책을 키 접근 제어에서 `deriveLAPolicy`로 고르며 `CFEqual` 비교가 맞지 않으면 `.deviceOwnerAuthentication`으로 떨어진다(시뮬레이터에서 "암호 입력" 버튼이 보이고 불일치 뒤에도 서명된 원인). 실기기 경로는 `SecKeyCreateSignature` 하나이고, Secure Enclave 키의 접근 제어가 `[.biometryCurrentSet, .privateKeyUsage]`(`allowDeviceCredentials: false` → `.userPresence` 아님)라 OS가 생체만 받는다. 그러므로 **실기기에서는 암호 폴백이 생기지 않는다**(실기기 실측은 아직). 시뮬레이터로는 생체 잠금·생체 전용 강제를 검증할 수 없다.
 - 서명: JWS compact ES256. challenge `claims`를 해석 없이 복사하고 `iat`(초)만 더한다(서버 허용 ±300초, 만료는 서버 120초, `exp`·`kid` 넣지 않음). DER 서명 → r‖s 64바이트 base64url. 조립 `model/jws.ts`(`npm run check:jws`).
-- 흐름 `model/biometric-login.ts`(`verifyWithBiometric`, `enrollBiometric`, `reconcileBiometric`), 로그인 단계 `mutations/use-biometric-verify.ts` + `hooks/use-sign-in.ts`, 로그인 후 제안·재등록 `model/biometric-follow-up.ts`, 서버 호출 `api/biometric-api.ts` + `model/schemas.ts`(`biometricChallengeSchema`, 잠정 `BIOMETRIC_REQUIRED`), 제안 시트 `screens/biometric-offer-screen.tsx`, 설정 토글 `hooks/use-biometric-login-setting.ts`. 개발 mock 계정 `bio`.
+- 흐름 `model/biometric-login.ts`(`verifyWithBiometric`, `enrollBiometric`, `reconcileBiometric`), 로그인 단계 `mutations/use-biometric-verify.ts` + `hooks/use-sign-in.ts`, 로그인 후 제안·재등록 `model/biometric-follow-up.ts`, 서버 호출 `api/biometric-api.ts` + `model/schemas.ts`(`biometricChallengeSchema`, `MFA_REQUIRED`의 `biometric`), 제안 시트 `screens/biometric-offer-screen.tsx`, 설정 토글 `hooks/use-biometric-login-setting.ts`. 개발 mock 계정 `bio`.
 
 ## 결정 기록
 
