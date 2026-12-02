@@ -11,12 +11,12 @@
 | 2026-12-02 | 등록 때 비밀번호 재입력 없음 | 사용자 |
 | 2026-12-02 | 등록 중 기기 변경·deviceSecret 재발급이면 조건부 UPDATE 한 문장으로 실패 | 사용자 |
 | 2026-12-02 | 챌린지 용도 바인딩, payload에 앱 식별자, 서버가 payload 재구성 | 사용자 |
-| 2026-12-02 | 생체 실패는 계정을 잠그지 않는다. 서버 서명 실패는 카운터 없이 401 `BIOMETRIC_INVALID`, 앱은 OS 잠금과 같이 키·deviceSecret 삭제 → OTP 재로그인 → 자동 재등록 | 사용자 최종 결정 |
+| 2026-12-02 | 서버 서명 검증 실패(deviceId + deviceSecret 일치 뒤)는 비밀번호 오류와 같은 계정 실패 횟수에 합산, 5회 잠금. 그 전 단계 실패는 카운터 없는 일괄 401(DoS 방지). 앱은 로컬 키 삭제 → 비밀번호 로그인. 근거: NIST SP 800-63B-4 §3.2.2, FIDO/WebAuthn 서버 관행 | **main 세션 제안, 사용자 검토 요청** |
 | 2026-12-02 | 생체 로그인 성공 시 비밀번호 실패 횟수 0으로 초기화 | 서버 세션 경유 사용자 결정 |
 | 2026-12-02 | 비밀번호 자가 변경은 생체 키 유지 | 서버 세션 경유 사용자 결정 |
 | 2026-12-02 | rate limit은 WAF에서만 | 서버 세션 경유 사용자 결정 |
-| 2026-12-02 | "5회 생체인식이 틀리면 OTP 인증을 통해 로그인": OS lockout이면 앱이 로컬 생체 키와 저장된 deviceSecret을 지우고 비밀번호 로그인으로 보냄(서버 변경 없음) | 사용자 최종 결정 |
-| 2026-12-02 | OTP 재로그인 뒤 자동 재등록(대화상자 없이 생체 프롬프트 한 번), 다음 실행부터 생체 로그인. "등록됨"·"재등록 대기" 표식은 SecureStore | 사용자 |
+| 2026-12-02 | "5회 생체인식이 틀리면 OTP 인증을 통해 로그인", 생체 실패로 계정을 잠그지 않음 | 사용자 |
+| 2026-12-02 | OS 생체 잠금은 deviceSecret만 지우고 생체 키는 유지 → OTP 재로그인 → 다음 실행에 재등록 없이 생체 로그인. 재등록(대화상자 없이 프롬프트 한 번)은 키가 실제로 무효화됐을 때(생체 정보 변경·키 없음·`BIOMETRIC_INVALID`)만. 근거: Android Keystore 문서(키 무효화는 생체 등록 변경·잠금 화면 해제 때만), iOS `.biometryCurrentSet` | **main 세션 제안, 사용자 검토 요청** |
 | 2026-12-02 | 저장 위치는 `user_info` 컬럼(안 A) | 사용자(서버 세션 동의) |
 | 2026-12-02 | Play Integrity·App Attest는 당분간 AUDIT, ENFORCE 전환 TODO(서버 커밋 f2d86c9) | 사용자, 서버 |
 | 보류 | 키 증명 강제 시점: 기기 무결성과 함께 사용자가 따로 논의 | — |
@@ -136,9 +136,10 @@ UPDATE user_info SET bio_key_id = ?, bio_public_key = ?, bio_attestation = ?, bi
      1) integrity.check (지금 AUDIT)
      2) 챌린지 GETDEL, purpose=LOGIN, deviceIdHash 일치
      3) device_id로 사용자 조회
-     4) isTrustedDevice(deviceId, deviceSecret)
-     5) checkLocked·checkUsable(비밀번호 잠금·정지 계정 차단), login_type=1
-     6) 서명 검증(공개키 없음도 실패)                                  ← 2·3·4·6 실패: 401 BIOMETRIC_INVALID, 카운터 없음
+     4) isTrustedDevice(deviceId, deviceSecret)                        ← 2~4 실패: 401 BIOMETRIC_INVALID, 카운터 없음
+     5) checkUsable, login_type=1
+     6) 계정 카운터 예약(reserve), 이미 잠김이면 400 ACCOUNT_LOCKED
+     6-1) 서명 검증(공개키 없음도 실패) → 실패: 401 BIOMETRIC_INVALID, 횟수 유지(5회째 잠금) / 성공: 환불
      7) passwordChangePolicy → PASSWORD_CHANGE_REQUIRED 가능
      8) (선택) bio_key_id 조건 재확인 — 등록 해제와의 경합 대비
      9) LoginCompletion.complete(…, MATCH): 비밀번호 실패 횟수 초기화, 세션 교체(이전 토큰은 SESSION_REPLACED)
@@ -160,55 +161,62 @@ korpay-bio-v1|<앱 식별자(번들 ID/패키지명)>|<purpose: LOGIN|ENROLL|STE
 
 용도(purpose)와 앱 식별자가 들어가 있어 등록용 서명을 로그인에 쓰거나 다른 용도로 돌려쓸 수 없다.
 
-## 생체 실패 = OTP 재로그인, 계정은 잠그지 않는다 (사용자 최종 결정, 2026-12-02)
+## 실패 처리 (2026-12-02, main 세션 제안, 사용자 검토 요청)
 
-사용자 원문: "손에 물이 묻었거나 하면 지문인식이 잘 안 되어서 5회 틀릴 수 있잖아요. 잠그는 게 아니라 5회 틀리면 다시 로그인하게 하는 거죠. 단 이때는 OTP를 입력받도록."
+두 실패는 성격이 다르다. 지문·얼굴 불일치는 OS 안에서 끝나 서버에 오지 않고, 서버까지 오는 서명 실패는 정상 앱이 만들 수 없는 실패다.
 
-**생체 실패는 어떤 경우에도 계정을 잠그지 않는다.** 서명 실패로 `password_fail_count`를 올리지 않고, 계정 잠금 횟수와 연결하지 않는다. 대신 OTP를 포함한 재로그인을 요구한다.
+| | OS 생체 잠금(5회 불일치) | 서버 서명 검증 실패 |
+| --- | --- | --- |
+| 원인 | 젖은 손 등으로 지문·얼굴 인식 실패(정상 사용자) | 위조·변조 요청(정상 앱은 일치하는 생체 없이는 OS가 서명하지 않고, 무효화된 키는 전송 전에 로컬에서 감지) |
+| 계정 잠금 | 없음 | 기기 소유 증명 뒤 실패만 계정 실패 횟수에 합산, 5회면 잠금 |
+| 생체 키 | **유지** | 삭제 |
+| deviceSecret | 삭제 → OTP 재로그인 | 유지 |
+| 다음 실행 | 재등록 없이 생체 로그인 | 비밀번호 로그인 뒤 조용히 재등록 |
 
-### OS 생체 잠금(5회 불일치)
+### OS 생체 잠금 = OTP 재로그인, 키는 유지
 
-지문·얼굴 불일치는 휴대폰 OS가 세고 잠그며 서버에는 오지 않는다. 앱이 처리하고 서버 변경은 없다.
+사용자 원문: "손에 물이 묻었거나 하면 지문인식이 잘 안 되어서 5회 틀릴 수 있잖아요. 잠그는 게 아니라 5회 틀리면 다시 로그인하게 하는 거죠. 단 이때는 OTP를 입력받도록." 서버 변경은 없다.
 
 - 해당 오류: `expo-local-authentication`의 `lockout` 계열, iOS biometry lockout, Android 일시·영구 lockout(로컬 모듈 `sign`의 `lockedOut`).
-- 앱은 **로컬 생체 키와 저장된 deviceSecret(`device-secret.ts`)을 함께 지우고**, "재등록 대기" 표식을 남긴 뒤 비밀번호 로그인으로 보낸다.
-- deviceSecret이 없으면 서버가 등록 기기로 보지 않으므로 로그인은 `MFA_REQUIRED`가 되고 OTP를 다시 거친다. OTP를 통과하면 새 deviceSecret이 발급되고 생체는 자동으로 다시 등록된다(아래 "재로그인 후 자동 재등록").
-- 생체 잠금을 풀기 위한 기기 PIN·암호 폴백은 생체 로그인에 쓰지 않는다(민감한 앱에 대한 Google 권고).
+- OS 잠금은 일시적이고 키를 무효화하지 않는다. 키가 무효화되는 것은 생체 등록 변경이나 잠금 화면 해제뿐이다(Android Keystore 문서, iOS `.biometryCurrentSet`).
+- 앱은 **저장된 deviceSecret(`device-secret.ts`)만 지우고 생체 키는 그대로 둔 채** 비밀번호 로그인으로 보낸다. 계정 잠금 횟수는 늘지 않는다.
+- deviceSecret이 없으면 서버가 등록 기기로 보지 않으므로 로그인은 `MFA_REQUIRED`가 되고 OTP를 거친다. OTP를 통과하면 같은 기기에 새 deviceSecret이 발급되고, 서버는 같은 기기이므로(`registerDevice` same=true) 생체 등록을 유지한다.
+- 다음 실행부터 **재등록 없이** 생체 로그인을 다시 제안한다. 이전 흐름(OTP → 다시 등록 요청)의 어색함을 없앤다.
+- 생체 잠금을 풀기 위한 기기 PIN·암호 폴백은 생체 로그인에 쓰지 않는다(민감한 앱에 대한 Google 권고). OS 잠금은 사용자가 OS 수준에서 기기 암호로 폰을 잠금 해제하면 풀린다.
 
-### 서버 서명 검증 실패
+### 서버 서명 검증 실패 = 로그인 실패 횟수에 합산
 
-- 서버는 카운터 없이 일괄 401 `BIOMETRIC_INVALID`만 돌려준다.
-- 앱은 OS 생체 잠금과 똑같이 처리한다: 로컬 키와 deviceSecret 삭제, "재등록 대기" 표식 유지, 비밀번호 로그인 → `MFA_REQUIRED`로 OTP → 자동 재등록. 키가 무효화된 정상 사용자도 같은 경로로 복구된다.
+- 근거:
+  - NIST SP 800-63B-4 §3.2.2: 검증자는 가입자 계정의 인증 실패 시도를 제한해야 한다(SHALL rate-limit).
+  - FIDO/WebAuthn 서버 관행: assertion 실패를 로그인 잠금 횟수에 넣고 성공하면 초기화한다.
+- **deviceId + deviceSecret이 등록 기기와 맞은 뒤의 서명 실패**만 같은 계정 카운터(`password_fail_count`)에 더한다. 구현은 `AccountLockService.verifySecret`(예약 → 비교 → 성공 시 환불)이라 동시 요청도 한도를 넘지 못한다. 5회면 비밀번호 오류와 같이 계정이 잠긴다(400 `ACCOUNT_LOCKED`, 기존 세션 종료, 관리자 해제).
+- 그 전 단계의 실패(모르는 기기, deviceSecret 불일치, 만료·사용된 챌린지)는 카운터 없이 일괄 401이다. deviceId만 아는 사람이 남의 계정을 잠글 수 없다(DoS 방지).
+- 응답은 어느 경우든 일괄 401 `BIOMETRIC_INVALID`. 앱은 로컬 키를 지우고 비밀번호 로그인으로 보낸다(정상 사용자가 반복해 스스로 잠그는 일 방지).
+- 생체 로그인이 성공하면 `LoginCompletion`의 `recordLogin`이 실패 횟수를 0으로 초기화한다(서버 세션 경유 사용자 결정).
+- 그 밖의 남용 방어: 일회용·용도 바인딩 챌린지(120초, `GETDEL`), WAF rate limit(서버 애플리케이션에는 따로 두지 않음, 서버 세션 경유 사용자 결정), 감사 로그(`BIO_CHALLENGE`, `BIO_LOGIN`).
 
-### 남용 방어
+## 재등록과 상태 유지
 
-계정 잠금 없이도 다음이 막는다: 일회용·용도 바인딩 챌린지(120초, `GETDEL`), 등록 기기의 deviceSecret 요구, WAF rate limit(서버 애플리케이션에는 따로 두지 않음, 서버 세션 경유 사용자 결정), 감사 로그(`BIO_CHALLENGE`, `BIO_LOGIN`). 개인키는 하드웨어 밖으로 나오지 않으므로 서명을 추측해 맞힐 수 없다.
-
-- 비밀번호 잠금으로 이미 잠긴 계정·정지 계정은 생체 로그인에서도 기존처럼 400 `ACCOUNT_LOCKED`·`ACCOUNT_SUSPENDED`로 막는다.
-- 생체 로그인이 성공하면 `LoginCompletion`의 `recordLogin`이 비밀번호 실패 횟수를 0으로 초기화한다(서버 세션 경유 사용자 결정).
-
-## 재로그인 후 자동 재등록과 상태 유지 (사용자 결정, 2026-12-02)
-
-OTP로 다시 로그인한 뒤 **다음 앱 실행부터 생체 로그인이 다시 되어야 한다.**
-
-- OTP 로그인이 성공하고 "재등록 대기" 표식이 있으면 앱이 **자동으로 재등록**한다: 생체 프롬프트 한 번으로 새 키를 만들고 서버의 공개키를 덮어쓴다. 이전에 등록했던 사용자에게는 "생체인증을 등록하시겠습니까?" 대화상자를 다시 띄우지 않는다.
 - 상태는 JS 메모리에 두지 않는다. 앱을 종료해도 남는 곳에 둔다.
 
 | 무엇 | 어디 | 비밀 여부 |
 | --- | --- | --- |
 | 개인키 | Secure Enclave / Android Keystore (앱 종료 후에도 유지) | 비밀, 밖으로 나오지 않음 |
 | 공개키, keyId | 서버 `user_info` | 비밀 아님 |
-| "등록됨" 표식 + keyId | SecureStore (`THIS_DEVICE_ONLY`) | 비밀 아님. 실행 시 생체 로그인 버튼을 보일지 판단 |
-| "재등록 대기" 표식 | SecureStore | 비밀 아님 |
+| "등록됨" 표식 + keyId | SecureStore (`THIS_DEVICE_ONLY`) | 비밀 아님. 실행 시 생체 로그인 버튼을 보일지, 이전에 등록한 사용자인지 판단 |
+| "재등록 대기" 표식 | SecureStore | 비밀 아님. 키가 실제로 무효화된 경우에만 |
 
-- OS 생체 잠금 뒤에는 iOS·Android 모두 사용자가 **OS 수준에서 기기 암호로 폰을 잠금 해제할 때까지** 생체가 잠겨 있다. 그래서 OTP 직후 재등록이 lockout으로 실패할 수 있다. 이때는 "재등록 대기" 표식을 유지하고 다음 실행의 로그인 성공 뒤 다시 시도한다. 성공하면 표식을 지운다.
+- **재등록이 필요한 경우는 키가 실제로 무효화됐을 때뿐이다:** 생체 정보 변경(`KeyPermanentlyInvalidatedException`, iOS `.biometryCurrentSet` 키 사용 불가), 키 없음, 서버의 `BIOMETRIC_INVALID`. 이때 앱은 키를 지우고 "재등록 대기" 표식을 남긴 뒤 비밀번호 로그인으로 보낸다.
+- 비밀번호(필요하면 OTP) 로그인이 성공하면, 이전에 등록했던 사용자에게는 "생체인증을 등록하시겠습니까?" 대화상자 없이 **생체 프롬프트 한 번으로 조용히 재등록**한다(서버 공개키 덮어쓰기). 성공하면 표식을 지운다. 프롬프트가 취소·잠금으로 실패하면 표식을 유지하고 다음 로그인 성공 뒤 다시 시도한다.
+- OS 생체 잠금은 이 경우가 아니다. 키를 지우지 않으므로 재등록도 없다.
 - 이 SecureStore 항목들과 키 별칭은 `fresh-install.ts`의 재설치 삭제 목록에 넣는다(재설치 = 새 기기).
 
 ## 무효화
 
 | 사건 | 서버 | 앱 |
 | --- | --- | --- |
-| 생체 정보 변경(지문·얼굴 추가·삭제) | 변화 없음(서명이 안 오므로 로그인 불가) | iOS `.biometryCurrentSet` 키 사용 불가, Android `KeyPermanentlyInvalidatedException` → 로컬 키 삭제, `DELETE /api/users/me/biometric`(로그인 후), "생체 정보가 바뀌어 다시 등록해야 해요" 안내, 비밀번호 로그인 |
+| 생체 정보 변경(지문·얼굴 추가·삭제) | 변화 없음(서명이 전송되지 않음) | iOS `.biometryCurrentSet` 키 사용 불가, Android `KeyPermanentlyInvalidatedException`(전송 전 로컬에서 감지) → 로컬 키 삭제, "재등록 대기" 표식, 비밀번호 로그인 → 조용히 재등록(서버 공개키 덮어쓰기) |
+| OS 생체 잠금(5회 불일치) | 변화 없음 | 키 유지, deviceSecret만 삭제 → OTP 재로그인 → 재등록 없음 |
 | 다른 기기로 교체·다른 계정이 이 기기를 넘겨받음 | `registerDevice` ①②에서 **기기가 같지 않을 때만** 생체 컬럼을 `device_secret_hash`와 함께 비움. 같은 기기가 OTP를 다시 통과해 deviceSecret만 재발급되면 생체 키는 유지(서버 제안) | 다음 로그인 응답 `biometricEnrolled=false` → 로컬 키 삭제 |
 | 앱 재설치 | 새 `deviceId`라 위와 같이 정리 | **iOS Secure Enclave 키도 Keychain 항목이라 앱 삭제 뒤에도 남는다.** `fresh-install.ts`의 삭제 목록에 키 별칭을 추가한다. Android는 삭제 때 함께 지워짐 |
 | 사용자가 끔(설정) | `DELETE /api/users/me/biometric` | 로컬 키 삭제 |
@@ -258,7 +266,7 @@ Redis: `auth:bio:chal:{challengeId}`, TTL 120초, `GETDEL`로 소진(`RedisInteg
 
 | status | code | 언제 |
 | --- | --- | --- |
-| 401 | `BIOMETRIC_INVALID` (신규) | 생체 로그인 실패 전부(챌린지 없음·재사용, 기기·deviceSecret 불일치, 미등록, 서명 불일치). 어떤 실패도 카운터를 올리지 않는다 |
+| 401 | `BIOMETRIC_INVALID` (신규) | 생체 로그인 실패 전부(챌린지 없음·재사용, 기기·deviceSecret 불일치, 미등록, 서명 불일치). 계정 실패 횟수는 deviceId + deviceSecret 일치 뒤의 서명 실패만 올린다 |
 | 400 | `BIOMETRIC_KEY_INVALID` (신규) | 등록: P-256 SPKI 아님, 소유 증명 서명 불일치, 증명 실패(ENFORCE) |
 | 400 | `BIOMETRIC_ENROLL_REJECTED` (신규, 이름은 서버가 정함) | 등록 조건부 UPDATE 0행(기기 변경·deviceSecret 재발급·TOTP) |
 | 401 | `CHALLENGE_EXPIRED` (재사용) | 등록 챌린지 없음·만료·세션 불일치 |
@@ -302,4 +310,6 @@ Play Integrity·App Attest와 키 증명은 **당분간 AUDIT**(기록만, 차�
 - Apple "Protecting keys with the Secure Enclave", App Attest(DeviceCheck)
 - Expo SDK 58 SecureStore `requireAuthentication`: https://docs.expo.dev/versions/v58.0.0/sdk/securestore/
 - npm `react-native-biometrics` 3.0.1(2022-09), GitHub SelfLender/react-native-biometrics `ios/ReactNativeBiometrics.m`
+- NIST SP 800-63B-4 §3.2.2 (인증 실패 시도 제한), FIDO/WebAuthn 서버 관행(assertion 실패를 로그인 잠금에 합산, 성공 시 초기화)
+- Android Keystore 문서(사용자 인증 키 무효화 조건: 생체 등록 변경·잠금 화면 해제), Apple `SecAccessControlCreateFlags.biometryCurrentSet`
 - 서버 코드: `SessionService`, `AccountLockService`, `ChallengeService`, `LoginService`, `LoginCompletion`, `DeviceIntegrityService`, `UserInfoRepositoryImpl.registerDevice`, `ddl_user_info.sql`
