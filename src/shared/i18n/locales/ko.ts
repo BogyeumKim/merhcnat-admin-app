@@ -202,6 +202,9 @@ export const ko: typeof en = {
       ruleReuse: '최근에 쓴 비밀번호와 다르게 (변경할 때 확인해요)',
       done: '비밀번호를 바꿨어요',
     },
+    biometric: {
+      prompt: '본인 확인',
+    },
   },
   suspended: {
     title: '정지된\n사용자예요',

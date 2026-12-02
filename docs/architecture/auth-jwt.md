@@ -6,12 +6,24 @@
 
 - **refresh token 없음.** 서버도 만들지 않는다.
 - **앱을 실행하면 항상 로그인이 필요하다.** 토큰은 어디에도 저장하지 않는다 (메모리에만). 앱 종료/강제 종료 = 로그아웃.
+- **생체 인증은 로그인에 쓰지 않는다**(2026-12-02). 로그인 후 민감한 동작 앞의 세션 단위 게이트로만 쓴다(아래 "생체 인증 게이트").
 - 유휴 연장은 **서버 쪽에서만** 한다: 요청마다 서버가 세션(Redis) TTL을 늘리고 토큰은 그대로다. 일반 API 응답은 새 토큰을 싣지 않는다. 토큰 절대 수명은 24시간이며 만료는 401로 온다 (2026-11 서버 확정).
 - 새 토큰은 두 경우에만 발급된다: 로그인 완료(`POST /api/auth/login` 등록 기기, `POST /api/auth/otp/verify`, `POST /api/auth/password/temp`)와 `PUT /api/users/me/password`. 둘 다 200 응답 본문 최상위 **`accessToken`**으로 온다(2026-11-23 envelope 제거).
 
 현재 코드: 토큰은 `shared/api/session-token.ts`의 zustand vanilla store(메모리, `persist` 없음)에 있고, 로그인 상태(`userType`)는 `features/auth/model/session-store.ts`에 있다.
 
 **SecureStore가 아니라 메모리(zustand)인 이유:** SecureStore는 "다음 실행에도 남겨야 하는 비밀"(refresh token, 자동 로그인)용이다. 이 앱은 refresh token이 없고 실행마다 로그인하므로 토큰을 디스크에 둘 이유가 없다. 저장하면 앱 종료 후에도 Keychain/Keystore에 유효 토큰이 남아 탈취 표면만 늘고, 매 요청마다 비동기 읽기 비용도 생긴다. 앱 종료 = 메모리 소멸 = 로그아웃이 정책과 정확히 일치한다.
+
+## 생체 인증 게이트 (2026-12-02 사용자 결정·구현)
+
+생체 인증은 **로그인에 쓰지 않는다.** 앱 실행마다 비밀번호(+인증) 로그인, 토큰은 메모리 전용이라는 정책은 그대로다. 생체 인증은 로그인한 뒤 민감한 앱 내 동작 앞에 두는 **재사용 게이트**다(첫 사용처 예정: 설정 > 홈 금액 숨기기 토글, 아직 미구현).
+
+- API: `features/auth`의 `requireBiometric(): Promise<BiometricGateResult>`(`model/biometric-gate.ts`). 결과는 `'verified' | 'cancelled' | 'unavailable' | 'lockedOut' | 'failed'`이고 사용자 취소를 포함해 예외를 던지지 않는다. 호출하는 화면 훅이 결과에 따라 안내(토스트 등)를 정한다.
+- 범위: **현재 로그인 세션 동안 한 번.** 성공한 세션 세대(`getSessionGeneration()`)를 메모리에만 기억하고, 같은 세션의 다음 호출은 프롬프트 없이 `verified`. `signOutLocally()`(사용자 로그아웃·401·차단·유휴 만료 모두 이 경로)가 `resetBiometricGate()`로 지우고, 앱 종료는 메모리 소멸로 초기화된다. 디스크에 저장하지 않는다. 프롬프트가 떠 있는 동안 세션이 끝나면 그 결과는 `cancelled`로 버린다. 동시에 여러 번 불러도 프롬프트는 하나(진행 중 promise 공유).
+- 수단: `disableDeviceFallback: false` — 생체가 없거나 등록되지 않았으면 기기 암호(PIN·패턴·암호)로 확인한다(iOS `LAPolicy.deviceOwnerAuthentication`, Android `BIOMETRIC_WEAK | DEVICE_CREDENTIAL`). 기기 잠금이 전혀 없으면 `unavailable`(iOS `passcode_not_set`, Android `not_enrolled`).
+- Android `biometricsSecurityLevel: 'weak'`: 키(CryptoObject)를 풀지 않는 화면 확인이라 Class 2(잠금 화면 해제 수준)로 충분하고, `'strong'` + 기기 암호 조합은 androidx.biometric이 API 28·29에서 지원하지 않아 프롬프트 생성이 실패한다(minSdk 24). 키를 생체에 묶는 기능이 생기면 별도 흐름으로 Class 3를 쓴다.
+- 문구: 프롬프트 `auth.biometric.prompt`, 취소 `common.cancel`(ko/en). iOS Face ID 권한 문구(`app.json` `faceIDPermission`)는 "민감한 정보를 보이거나 숨기기 전 본인 확인" 용도이며 바꾸면 네이티브 재빌드(prebuild)가 필요하다.
+- 이 게이트는 클라이언트 UX 보호다. 서버 데이터 접근 권한은 여전히 토큰으로 서버가 판단한다.
 
 ## 토큰 수신 (현재 구현)
 

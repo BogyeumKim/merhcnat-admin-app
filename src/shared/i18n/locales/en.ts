@@ -199,6 +199,9 @@ export const en = {
       ruleReuse: 'Different from recent passwords (checked when you submit)',
       done: 'Password changed',
     },
+    biometric: {
+      prompt: "Confirm it's you",
+    },
   },
   suspended: {
     title: 'This account\nis suspended',

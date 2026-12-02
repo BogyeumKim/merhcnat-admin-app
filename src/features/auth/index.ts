@@ -11,3 +11,4 @@ export { useSessionEndedRedirect } from './hooks/use-session-ended-redirect';
 export { useCapabilities, type Capabilities } from './model/capabilities';
 export { ensureFreshInstallHandled } from './model/fresh-install';
 export { handleAppForeground } from './model/app-foreground';
+export { requireBiometric, type BiometricGateResult } from './model/biometric-gate';
