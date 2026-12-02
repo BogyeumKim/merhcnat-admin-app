@@ -1,6 +1,6 @@
 # 생체 인증 로그인 설계 (crypto-bound)
 
-상태: **로그인 흐름 재설계 반영(2026-12-02 사용자 결정): 생체는 비밀번호 다음 단계에서 인증번호(OTP)를 대신한다.** 키 백엔드 `@sbaiahmed1/react-native-biometrics` 0.17.1, 서명 형식 JWS ES256(서버 커밋 6d99546·2729139). 로그인 단계(`MFA_REQUIRED`의 `biometric`, `POST /api/auth/biometric/verify`)는 서버 최종 확인 대기.
+상태: **로그인 흐름 재설계 반영(2026-12-02 사용자 결정): 생체는 비밀번호 다음 단계에서 인증번호(OTP)를 대신한다.** 키 백엔드 `@sbaiahmed1/react-native-biometrics` 0.17.1, 서명 형식 JWS ES256(서버 커밋 6d99546·2729139). 로그인 단계(`MFA_REQUIRED`의 `biometric`, `POST /api/auth/biometric/verify`)는 서버 확정 계약(서버 커밋 d042547).
 작성: 2026-12-02. 아래 "결정 기록" 이후 본문 중 "앱 실행 시 생체 로그인"(비밀번호 없는 생체 로그인, `/api/auth/biometric/challenge`·`/login`)은 이 재설계로 **대체**됐다.
 
 ## 현재 흐름 (2026-12-02 사용자 결정, 아래 본문보다 우선)

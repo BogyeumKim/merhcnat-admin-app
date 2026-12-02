@@ -34,7 +34,7 @@ const removedSchema = z.looseObject({ enrolled: z.literal(false) });
  * - `POST /api/auth/biometric/verify` `{ challengeToken, challengeId, jws, deviceSecret }`(기기는 challengeToken이 정함) → 로그인 단계 본문
  *   (`SUCCESS`는 deviceSecret을 새로 주지 않는다: 기존 값 유지, 또는 `PASSWORD_CHANGE_REQUIRED`). 실패: 401 `BIOMETRIC_INVALID`(사유 구분 없음, 서명·claims
  *   실패는 5회 잠금에 합산, 서버 등록은 유지), challengeToken 만료·교체는 otp/verify와 같은 코드(401 `CHALLENGE_EXPIRED` 등), 400 `ACCOUNT_LOCKED`·`ACCOUNT_SUSPENDED`.
- *   **잠정**(서버 최종 확인 대기).
+ *   서버 확정 계약(서버 커밋 d042547). 생체 성공 뒤 같은 challengeToken의 인증번호는 401 `CHALLENGE_EXPIRED`(반대도 같음).
  * JWS·공개키·claims·challengeId·challengeToken·deviceSecret은 로그에 남기지 않는다(서버 Logbook도 가린다).
  */
 const realBiometricApi: BiometricApi = {

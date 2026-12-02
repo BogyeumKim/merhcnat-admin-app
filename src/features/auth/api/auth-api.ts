@@ -52,7 +52,7 @@ const realAuthApi: AuthApi = {
           deviceRegisteredToOtherAccount: data.deviceRegisteredToOtherAccount,
           challengeToken: data.challengeToken,
           registeredUserIdMasked: data.registeredUserIdMasked,
-          biometric: data.biometric,
+          biometric: data.biometric ?? undefined,
         };
     }
   },

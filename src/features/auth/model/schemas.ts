@@ -120,9 +120,10 @@ const serverMfaRequiredSchema = z.looseObject({
   deviceRegisteredToOtherAccount: z.boolean().optional(),
   /**
    * 메시지 코드 계정 + 기기 비밀키 일치 + 이 기기에 생체 등록일 때만 온다: 인증번호 대신 생체로 확인한다
-   * (`POST /api/auth/biometric/verify`). 없으면 인증번호 시트. 생체가 실패·취소되면 같은 `challengeToken`으로 인증번호를 받는다.
+   * (`POST /api/auth/biometric/verify`). 없거나 `null`이면 인증번호 시트. 생체가 실패·취소되면 같은 `challengeToken`으로 인증번호를 받는다
+   * (서버 커밋 d042547, 시도 하나에 2단계 하나: 한쪽이 성공하면 다른 쪽은 401 `CHALLENGE_EXPIRED`).
    */
-  biometric: biometricChallengeSchema.optional(),
+  biometric: biometricChallengeSchema.nullish(),
 });
 
 /** `PASSWORD_CHANGE_REQUIRED`(로그인·코드 검증 공통): 토큰이 없고 `POST /api/auth/password/temp`로 변경해야 로그인된다. */
