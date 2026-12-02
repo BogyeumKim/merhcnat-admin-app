@@ -138,7 +138,7 @@ export const ko: typeof en = {
       deviceChange: '변경하기',
       close: '닫기',
       chooseMethodTitle: '인증번호 받을 곳을\n골라 주세요',
-      chooseMethodBody: '로그인할 때마다 인증번호로 본인인지 확인해요. 생체 인증을 등록하면 인증번호 대신 쓸 수 있어요.',
+      chooseMethodBody: '로그인할 때마다 인증번호로 본인인지 확인해요.',
       step: '{{current}} / {{total}}단계',
       phoneChanged: '등록된 연락처가 바뀌었나요?',
       back: '받을 곳 다시 고르기',

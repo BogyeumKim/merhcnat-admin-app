@@ -135,7 +135,7 @@ export const en = {
       deviceChange: 'Change',
       close: 'Close',
       chooseMethodTitle: 'Choose where\nto get the code',
-      chooseMethodBody: 'We check it’s you with a code each time you sign in. Register biometrics to use them instead.',
+      chooseMethodBody: 'We check it’s you with a code each time you sign in.',
       step: '{{current}} / {{total}}',
       phoneChanged: 'Did your registered contact change?',
       back: 'Choose another way',
