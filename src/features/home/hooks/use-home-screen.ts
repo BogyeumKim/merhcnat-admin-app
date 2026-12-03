@@ -54,7 +54,7 @@ export function useHomeScreen() {
         }
       : { title: summary?.storeName, subtitle: undefined };
 
-  // 서버 계약 전 카드의 더미 값(정산 달력·미입금/지급보류·매출 리포트, `model/dashboard-preview.ts`). 서버 값으로 바꿀 곳은 여기 한 곳이다.
+  // 서버 계약 전 카드의 값(정산 달력·미입금/지급보류·매출 리포트, 홈 더미 한 벌 `model/home-dummy.ts`). 서버 값으로 바꿀 곳은 여기 한 곳이다.
   // 날짜는 수치를 가져온 시각 기준(요약을 받은 뒤에만 카드를 그리므로 그때는 0이 아니다).
   const preview = dashboardPreview(dataUpdatedAt);
 
@@ -113,7 +113,7 @@ export function useHomeScreen() {
     salesReport: preview.salesReport,
     /** 다음 부가세 확정신고 기한(개인 일반과세자 가정, `model/vat-deadline.ts`). */
     vatDeadline: nextVatDeadline(dataUpdatedAt),
-    /** 기기 시간대 기준 오늘(ISO 날짜). 정산 행의 지난 입금·오늘·예정을 가른다. */
+    /** 기기 시간대 기준 오늘(ISO 날짜, 수치를 가져온 시각 기준). 입금 타일의 오늘/다음 입금과 정산 행의 지난 입금·오늘·예정을 가르는 단 하나의 기준 날짜다. */
     today: todayIsoDate(new Date(dataUpdatedAt)),
     /** 보여줄 캐시도 없이 실패했다(첫 로딩 실패). 로딩 중과 구분해 "다시 시도"를 보여준다. */
     failed: isError && summary === undefined,

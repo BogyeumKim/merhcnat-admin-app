@@ -21,6 +21,7 @@ import { SummaryStatus } from '../components/summary-status';
 import { SummaryTiles } from '../components/summary-tiles';
 import { SupportCard } from '../components/support-card';
 import { TodoCard } from '../components/todo-card';
+import { todayIsoDate } from '../model/format';
 
 /**
  * (백업 2026-12-03, 라우트 미연결) 홈 화면(대시보드: 읽기 전용 한눈 보기 + 할 일·자주 쓰는 기능). RN View/Text로 직접 그린다(2026-12-02 사용자 결정, `@expo/ui` 판은
@@ -80,7 +81,7 @@ export function LegacyHomeScreen() {
                     />
                     <TodoCard items={home.todos} />
                     {home.firstSale ? <FirstSaleCard onRequestPayment={home.openPaymentRequests} /> : null}
-                    <SummaryTiles summary={summary} onDeposit={home.openDeposits} onMonth={home.openMonthSales} />
+                    <SummaryTiles summary={summary} today={todayIsoDate(new Date(home.updatedAt))} onDeposit={home.openDeposits} onMonth={home.openMonthSales} />
                     <QuickActionsCard items={home.quickActions} />
                     <StoreInfoCard store={summary.store} onMore={home.openMerchantInfo} />
                   </>

@@ -6,7 +6,7 @@ import { spacing } from '@/shared/theme';
 import { AppText } from '@/shared/ui/app-text';
 
 import { HomeCard } from './home-card';
-import { formatAmount, formatMonthDay, todayIsoDate } from '../model/format';
+import { formatAmount, formatMonthDay } from '../model/format';
 import { compareSales } from '../model/sales-math';
 import type { HomeSummary } from '../model/schemas';
 
@@ -21,10 +21,17 @@ type Tile = { key: string; testID: string; label: string; value: string; spoken:
  */
 export function SummaryTiles({
   summary,
+  today,
   onDeposit,
   onMonth,
 }: {
   summary: HomeSummary;
+  /**
+   * 기준 날짜(ISO, 화면 훅이 수치를 가져온 시각으로 정한다. 정산 카드와 같은 값). 입금 타일의 "오늘 입금 예정"/"다음 입금"을 가른다.
+   * 여기서 시계를 직접 읽지 않는다: React Compiler가 렌더 중 `todayIsoDate()` 결과를 요약 값이 바뀔 때까지 캐시해, 자정 전에 그린 화면은
+   * 어제 날짜로 "다음 입금"을, 접기·펼치기(칸 수 변경)로 다시 마운트된 화면은 "오늘 입금 예정"을 보였다(펼친·접힌 Duo, 2026-12-04).
+   */
+  today: string;
   onDeposit: () => void;
   onMonth: () => void;
 }) {
@@ -36,7 +43,6 @@ export function SummaryTiles({
 
   const depositDate = summary.nextDepositDate;
   const hasDeposit = summary.nextDepositAmount != null && depositDate != null;
-  const today = todayIsoDate();
   const month = compareSales(summary.monthSales, summary.lastMonthSalesToDate);
 
   const tiles: Tile[] = [

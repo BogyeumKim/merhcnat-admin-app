@@ -87,7 +87,7 @@ export default function HomeScreen() {
                 ),
                 todo: loaded(<TodoCard items={home.todos} />),
                 firstSale: home.firstSale ? <FirstSaleCard onRequestPayment={home.openPaymentRequests} /> : null,
-                tiles: summary ? <SummaryTiles summary={summary} onDeposit={home.openDeposits} onMonth={home.openMonthSales} /> : null,
+                tiles: summary ? <SummaryTiles summary={summary} today={home.today} onDeposit={home.openDeposits} onMonth={home.openMonthSales} /> : null,
                 settlement: loaded(
                   <SettlementWeekCard days={home.settlementWeek} today={home.today} onOpenCalendar={home.openSettlementCalendar} />,
                 ),
