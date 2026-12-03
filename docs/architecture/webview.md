@@ -58,7 +58,7 @@
 | `session.activity` | `{ at }` | 마지막 세션 활동 시각 갱신(`shared/api/session-activity.ts`, 미래 시각은 지금으로 자름) |
 | `nav.state` | `{ path, canGoBack }` (+`id`) | 탭별로 보관(뒤로가기 판단). 첫 수신이 로딩 완료 신호. `nav.back`의 같은 `id`로 `canGoBack: false`면 네이티브 뒤로가기 실행 |
 | `api.blocking` | `{ code: MAINTENANCE \| UPDATE_REQUIRED, data? }` | `ApiError(503/403, code, data)`를 만들어 기존 차단 흐름(`navigateToBlockingScreen` → `routeBlockingError`: 로그인 중이면 스택을 차단 화면 하나로 바꾼 뒤 로컬 로그아웃) |
-| `nav.openNative` | `{ screen: 'settings' \| 'biometric' }` | 허용 목록(`NATIVE_SCREENS`)의 네이티브 화면을 연다(`navigateOnce(router.push(…))`: `settings` → `/settings`, `biometric` → `/settings/biometric`). 모르는 값은 스키마가 버린다 (2026-11-29 추가, `biometric` 2026-12-03 추가, 하위 호환) |
+| `nav.openNative` | `{ screen: 'settings' }` | 허용 목록(`NATIVE_SCREENS`)의 네이티브 화면을 연다(`navigateOnce(router.push('/settings'))`). 모르는 값은 스키마가 버린다 (2026-11-29 추가, 하위 호환. 2026-12-03에 잠깐 넣었던 `biometric`은 같은 날 철회: 생체 인증 진입점은 네이티브 설정 > 보안 하나) |
 | `scope.select` | `{ path }` | 가맹점 범위를 골랐다. `path`는 `"all"` 또는 `"<단계>:<불투명 ID>"`, 영문·숫자·`_`·`-`·`:`만, 128자 이하(`scopePathSchema`, 아니면 버림). 앱은 뜻을 해석하지 않고 메모리에 두고 열린 모든 탭(보낸 탭 포함)에 `scope`로 보낸다. 로그아웃 상태면 무시 (2026-11-29 추가) |
 | `error.report` | `{ code }` | 개발 빌드 로그만(메시지·스택·URL 없음). 운영 오류 리포팅 도구가 생기면 여기서 보낸다 |
 
@@ -74,7 +74,7 @@
 | `tab.reselect` | `{}` | 이미 보고 있는 탭을 다시 누름 |
 | `nav.open` | `{ path }` | 홈 카드가 연 웹 경로(`/transactions/history?period=today` 등, 그 탭 루트 아래). 웹이 준비됐으면 바로, 준비 전이면 `bridge.ready` 처리 끝에. WebView가 아직 없으면 보내지 않고 그 경로를 첫 주소로 연다(아래). 웹이 다시 검증하고, 거부하면 탭 루트에 머문다 (2026-11-29 추가, 웹 구현 전) |
 | `scope` | `{ path }` | 가맹점 범위(`scope.select`와 같은 형식). `bridge.ready`마다 `prefs` 다음에(고른 값이 있을 때만), 그리고 어느 탭이든 `scope.select`를 보내면 브리지가 시작된 모든 탭에 (2026-11-29 추가, 웹 구현 전) |
-| `prefs` | `{ hideAmounts, fontScale(iOS·Android, 0.5–3), colorScheme: 'light' \| 'dark', locale, biometric?: 'on' \| 'off' \| 'reenroll' \| 'unavailable' }` | `bridge.ready`마다 토큰 다음에, 그리고 금액 숨김·테마(OS 다크 모드)·언어(설정)·글꼴 배율·생체 상태가 바뀔 때마다 열린 모든 탭 WebView에. `biometric`(2026-12-03 추가, 선택 필드)은 전체메뉴 행 표시용 이 기기의 생체 인증 로그인 상태: `on` 등록됨 · `off` 쓸 수 있지만 미등록 · `reenroll` 생체 정보 변경으로 해제돼 재등록 대기 · `unavailable` 대상 아님(TOTP)·기기에서 쓸 수 없음. 앱의 `features/auth` `biometric-status` 한 곳에서 계산하고(로그인 완료·등록·해제·포그라운드 복귀 때 갱신, 로그아웃 때 초기화), 계산 전에는 싣지 않는다. 표시용이며 권한 판단에 쓰지 않는다 |
+| `prefs` | `{ hideAmounts, fontScale(iOS·Android, 0.5–3), colorScheme: 'light' \| 'dark', locale }` | `bridge.ready`마다 토큰 다음에, 그리고 금액 숨김·테마(OS 다크 모드)·언어(설정)·글꼴 배율이 바뀔 때마다 열린 모든 탭 WebView에. 생체 상태(`biometric`)는 보내지 않는다(2026-12-03 추가 후 같은 날 철회, 웹 전체메뉴에 생체 행 없음) |
 
 토큰은 URL·쿠키·`injectedJavaScript`·전역 변수로 넣지 않고 로그에 남기지 않는다. 웹은 모듈 클로저 변수에만 둔다.
 
@@ -110,7 +110,7 @@
 
 ## 설정 진입점
 
-설정(비밀번호 변경·푸시·생체 인증 로그인·언어)은 네이티브 화면(`/settings`)이다. 웹 전체메뉴의 "설정" 항목이 `nav.openNative { screen: 'settings' }`를 보내면 앱이 연다(웹 반영됨, iPhone Duo·Galaxy Fold 확인). 홈 상단 바의 임시 톱니 아이콘은 2026-11-29 제거했다. 생체 인증 로그인 설정 화면(`/settings/biometric`)은 `nav.openNative { screen: 'biometric' }`로 바로 연다(2026-12-03, 웹 행은 `prefs.biometric`으로 상태를 표시, 웹 구현은 web 세션).
+설정(비밀번호 변경·푸시·생체 인증 로그인·언어)은 네이티브 화면(`/settings`)이다. 웹 전체메뉴의 "설정" 항목이 `nav.openNative { screen: 'settings' }`를 보내면 앱이 연다(웹 반영됨, iPhone Duo·Galaxy Fold 확인). 홈 상단 바의 임시 톱니 아이콘은 2026-11-29 제거했다. 생체 인증 로그인은 설정 > 보안 행 → `/settings/biometric`에서만 다룬다(2026-12-03 사용자 결정: 레퍼런스 앱들이 모두 설정 안에만 두고 Android 설정 가이드도 관련 설정을 한 화면에 모으므로, 웹 전체메뉴에 따로 두지 않는다).
 
 ## 환경
 

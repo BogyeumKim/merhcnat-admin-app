@@ -34,12 +34,13 @@
 - 모든 계정에서 같은 모양(UI 통일): 토글("생체 인증 로그인"), 상태 줄, 짧은 설명. 켤 수 없으면 토글을 비활성화하고 이유를 보여 준다: TOTP 계정 "Google OTP로 로그인하는 계정은 생체 인증 로그인을 쓸 수 없어요", 생체 미등록 "이 기기에 등록된 지문·얼굴이 없어요…", OS 잠금 "생체 인증이 잠겨 있어요…". 켜져 있으면 이유와 상관없이 끌 수 있다.
 - 켜기: 등록 제안의 [등록하기]와 같다(재인증 없음, "다시 보지 않기"를 고른 사용자도 여기서 켠다). 상태가 `reenroll`이면 바로 등록하지 않고 재등록 안내 시트와 같은 경고 대화상자("생체 정보가 바뀌었어요", 다른 사람의 지문·얼굴이 추가됐을 수 있음)를 먼저 보이고 확인했을 때만 등록한다(레드팀 M-1). 상태 줄도 같은 경고다. 켜기에 비밀번호·인증번호 재입력(step-up)을 붙일지는 사용자 결정 대기. 끄기: **확인 대화상자**(서버 DELETE가 따르므로) → `disableBiometric`. 재인증은 요구하지 않는다.
 - 등록·해제가 진행 중이면(백그라운드 해제 포함) 토글을 막는다(상태 `busy`).
-- 라우트 파일 `src/app/settings/biometric.tsx`(re-export), 화면 `features/auth/screens/biometric-settings-screen.tsx`, 동작 `hooks/use-biometric-settings.ts`(설정 행 `useBiometricSettingsRow` 포함). 웹 전체메뉴는 브리지 `nav.openNative { screen: 'biometric' }`로 이 화면을 연다.
+- **진입점은 네이티브 설정 > 보안 행 하나다**(2026-12-03 사용자 결정). 웹 전체메뉴에는 생체 행을 두지 않고 브리지로 상태·화면 열기를 주고받지 않는다.
+- 라우트 파일 `src/app/settings/biometric.tsx`(re-export), 화면 `features/auth/screens/biometric-settings-screen.tsx`, 동작 `hooks/use-biometric-settings.ts`(설정 행 `useBiometricSettingsRow` 포함). 웹에서 여는 경로는 없다.
 
 ### 상태 하나 (`model/biometric-status.ts`, 2026-12-03)
 
-- 설정 행·설정 화면·웹 브리지 `prefs.biometric`이 같은 메모리 store 하나를 읽는다(화면마다 계산하지 않는다). 값: `on`(이 계정 주인 표식 + "등록됨" + 키) · `off`(대상, 생체 사용 가능, 미등록) · `reenroll`(재등록 대기 표식) · `unavailable`(TOTP 또는 기기에서 생체를 쓸 수 없음). 켤 수 없는 이유(`blocker`: `notEligible`/`noBiometrics`/`lockedOut`)를 함께 둔다.
-- 다른 계정이 남긴 표식·키는 이 계정 상태로 세지 않는다. 로그인 직후에는 상태 맞추기가 끝난 뒤에 처음 계산한다(그 전에 계산하면 이전 계정의 재등록 상태가 잠깐 웹에 갈 수 있었다).
+- 설정 행·설정 화면이 같은 메모리 store 하나를 읽는다(화면마다 계산하지 않는다, 웹에는 보내지 않음). 값: `on`(이 계정 주인 표식 + "등록됨" + 키) · `off`(대상, 생체 사용 가능, 미등록) · `reenroll`(재등록 대기 표식) · `unavailable`(TOTP 또는 기기에서 생체를 쓸 수 없음). 켤 수 없는 이유(`blocker`: `notEligible`/`noBiometrics`/`lockedOut`)를 함께 둔다.
+- 다른 계정이 남긴 표식·키는 이 계정 상태로 세지 않는다. 로그인 직후에는 상태 맞추기가 끝난 뒤에 처음 계산한다(그 전에 계산하면 이전 계정의 재등록 상태가 잠깐 보일 수 있다).
 - 갱신: 로그인 완료(상태 맞추기 뒤), 등록·해제(`enrollBiometric`·`disableBiometric`가 끝날 때), 설정 화면 진입, 앱 포그라운드 복귀(기기 설정에서 지문·얼굴을 바꾸고 돌아온 경우). 로그아웃하면 초기화한다. 값은 로그에 남기지 않는다.
 - **한계: 키가 유효한지는 프롬프트 없이 알 수 없다**(0.17.1 소스 확인). `validateKeyIntegrity`는 사용자 인증이 필요한 키에 서명 시험용 생체 프롬프트를 띄운다(Android `BiometricPrompt`, iOS는 domain state가 바뀐 경우만 프롬프트 없이 실패하고 그 외에는 서명 시험). 그래서 `on`은 "표식과 키가 있다"이고, 생체 정보가 바뀐 뒤 다음 로그인 생체 단계 전까지는 `on`으로 남는다. 무효화는 로그인 생체 단계의 서명 결과(`invalidated`)로 처음 안다.
 - **iOS `AUTHENTICATION_FAILED` 확인(0.17.1 소스)**: 서명 전에 라이브러리가 키 생성 때 UserDefaults에 저장한 생체 domain state와 지금 값을 비교해 바뀌었으면 프롬프트 없이 `BIOMETRY_CURRENT_SET_CHANGED`(→ `invalidated`)를 준다. 저장된 domain state가 없으면(생성 때 `canEvaluatePolicy` 실패 등) 비교를 건너뛰고 `SecKeyCreateSignature`로 가는데, 무효화된 `.biometryCurrentSet` 키는 이때 `errSecAuthFailed` → `AUTHENTICATION_FAILED`로 끝날 수 있다. 앱은 이를 OS 잠금이 아니면 `failed`로 보고 키를 유지한 채 인증번호로 확인하므로, 그 경우 재등록 안내가 나오지 않고 다음 로그인에도 같은 실패가 반복될 수 있다(실기기 미확인). 정상 생체 불일치와 구분할 수 없어 `invalidated`로 바꾸지 않았다.
@@ -51,7 +52,7 @@
 - 등록은 세션이 대상 계정이고 계정 구분값이 있을 때만 진행한다(심층 방어). 성공하면 주인을 이 계정으로 적는다.
 - 키 ID 일치 확인은 아래 "키 ID 일치 확인"(서버 f913f0c).
 - `enrollBiometric`·`disableBiometric`·`reconcileBiometric`은 모듈 수준 큐 하나로 직렬화한다(동시에 돌면 해제가 방금 등록한 키를 지우는 식으로 어긋난다). 큐가 도는 동안 상태 `busy`가 설정 토글을 막는다.
-- 서명 전 claims 검사: `purpose`가 로그인 단계는 `LOGIN`, 등록은 `ENROLL`이 아니면 프롬프트 없이 서명하지 않는다(로그인은 인증번호로, 등록은 실패). `aud`·`azp`의 기대값 상수는 이 저장소 문서·mock에서 확인하지 못해 아직 형식(비어 있지 않음)만 검사한다(서버 세션에 값 확인 필요).
+- 서명 전 claims 검사: `purpose`가 로그인 단계는 `LOGIN`, 등록은 `ENROLL`이 아니면 프롬프트 없이 서명하지 않는다(로그인은 인증번호로, 등록은 실패). `aud`·`azp`는 고정하지 않고 형식(비어 있지 않음)만 검사한다: 서버 설정값(`demo-api`, `app.demo.merchant`)이 임시 이름이다. **TODO: 운영 값이 정해지면 `signChallenge`에서 기대값과 비교한다.**
 
 ### 등록 전 본인 확인 step-up (서버 5845f0f, 2026-12-03 사용자 승인)
 
@@ -97,13 +98,14 @@
 | 2026-12-02 | Play Integrity·App Attest는 당분간 AUDIT, ENFORCE 전환 TODO(서버 커밋 f2d86c9) | 사용자, 서버 |
 | 2026-12-03 | 키 무효화(생체 정보 변경) 뒤 조용히 재등록하지 않는다. 인증번호 로그인 뒤 재등록 안내 시트([다시 등록하기]/[나중에]), [나중에]는 서버 등록 해제 + 표식 삭제('사용 안 함'). 근거: OWASP MASTG-BEST-0037("guide the user to re-authenticate to create a new key"), MASWE-0022, 은행 관행(생체 변경 시 자동으로 끄고 사용자가 다시 켬). 위 2026-12-02 "재등록(대화상자 없이 프롬프트 한 번)"을 대체 | 사용자 요청, 실무 조사 |
 | 2026-12-03 | 설정 > 생체 인증 로그인은 별도 화면(`/settings/biometric`), 설정 목록에는 '사용 중'/'사용 안 함' 탐색 행. 모든 계정에서 보이고 켤 수 없으면 이유 표시. 끌 때 확인 대화상자, 재인증 없음 | 사용자 요청 |
-| 2026-12-03 | 웹 전체메뉴 행에 생체 상태 표시: 토큰 클레임이 아니라 앱 → 웹 `prefs.biometric`(`on`/`off`/`reenroll`/`unavailable`) | main·server·web 세션 합의 |
+| 2026-12-03 | ~~웹 전체메뉴 행에 생체 상태 표시(`prefs.biometric`), `nav.openNative 'biometric'`~~ → **같은 날 철회**: 생체 인증 진입점은 네이티브 설정 > 보안 행 하나. 근거: 레퍼런스 앱(은행·결제 앱)이 모두 생체 로그인 설정을 앱 설정 안에만 두고 메뉴에 따로 두지 않음, Android 설정 가이드(관련 설정을 한 화면에 모으고 같은 설정을 여러 곳에 두지 않음). 웹 세션도 행을 없앰 | 사용자 결정 |
 | 2026-12-03 | 키가 없으면 `MFA_REQUIRED`의 `biometric` 블록을 안내 없이 무시하고 같은 challengeToken으로 인증번호. 재등록은 DELETE 없이 덮어쓰기, 새 deviceSecret 저장 뒤 호출 | 서버 세션 확인 |
 | 2026-12-03 | 레드팀 지적 반영: 로컬 키·표식에 주인 계정 해시, 다른 계정 로그인 시 정리(기기당 한 계정), "다시 보지 않기" 계정별, 등록·해제·상태 맞추기 직렬화, 무효화 시 재등록 대기 먼저 기록, 서명 전 `purpose` 검사, 로그아웃 시 재등록 시트 정리가 해제를 보내지 않음, 설정에서 `reenroll` 다시 켤 때 경고 확인 | 보안 레드팀, main 세션 |
 | 2026-12-03 | deviceSecret 회전: 생체 verify `SUCCESS`도 새 deviceSecret을 준다(인증번호와 같음). 앱 동작 변화 없음(`completeLogin`이 값이 오면 저장), 문서·주석만 정정. Fold에서 연속 생체 로그인 확인 | 서버 2eb8a6c, main 세션 |
 | 2026-12-03 | 생체 등록 step-up: 로그인 토큰 300초 뒤 등록은 인증번호 본인 확인(로그인 인증번호 시트 재사용) 뒤에만. 경고 → step-up → 프롬프트 순서, 취소하면 꺼진 채로 | 사용자 승인, 서버 5845f0f |
 | 2026-12-03 | 키 ID 일치 확인: 서명 전 `biometric.keyId`, 로그인 뒤 `biometricKeyId`를 로컬 keyId(등록 응답 저장)와 비교. 다르면 서명하지 않고 인증번호 / 로컬 키 정리 + 다른 키 안내 시트 | 서버 f913f0c, main 세션 |
-| 보류 | `aud`·`azp` 기대값 검사 | 서버 확인 대기 |
+| 2026-12-03 | 서버 키는 있는데 로컬 키가 없는 경우는 다른 키 안내가 아니라 기존 규칙(일반 등록 제안)을 유지 | main 세션 |
+| TODO | `aud`·`azp` 기대값 검사: 서버 설정값(`demo-api`, `app.demo.merchant`)이 임시 이름이라 운영 값이 정해지면 추가 | 사용자 결정 |
 | 보류 | 키 증명 강제 시점: 기기 무결성과 함께 사용자가 따로 논의 | — |
 
 ## 왜 바꾸는가
