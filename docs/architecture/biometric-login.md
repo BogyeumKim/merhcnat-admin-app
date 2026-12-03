@@ -7,7 +7,7 @@
 
 - **로그인 버튼은 [로그인] 하나**, 항상 아이디·비밀번호. 별도 "생체 인증으로 로그인" 버튼과 실행 시 자동 프롬프트는 없다.
 - 비밀번호가 맞으면 서버는 **항상 `MFA_REQUIRED`**다(등록 기기도 2단계를 거친다, 비밀번호 변경 확인 `PASSWORD_CHANGE_REQUIRED`는 2단계 뒤). `deviceState`는 안내용 정보다.
-  - 메시지 코드 계정 + 기기 비밀키 일치 + 이 기기에 생체 등록: 응답에 `biometric: { challengeId, expiresInSeconds: 120, claims: { nonce, aud, azp, purpose: "LOGIN", dih } }`가 함께 온다 → 생체 프롬프트 안에서 JWS 서명 → `POST /api/auth/biometric/verify { challengeToken, challengeId, jws, deviceSecret }`(기기는 challengeToken이 정함) → `SUCCESS`(deviceSecret 재발급 없음, 기존 값 유지) 또는 `PASSWORD_CHANGE_REQUIRED`.
+  - 메시지 코드 계정 + 기기 비밀키 일치 + 이 기기에 생체 등록: 응답에 `biometric: { challengeId, expiresInSeconds: 120, claims: { nonce, aud, azp, purpose: "LOGIN", dih } }`가 함께 온다 → 생체 프롬프트 안에서 JWS 서명 → `POST /api/auth/biometric/verify { challengeToken, challengeId, jws, deviceSecret }`(기기는 challengeToken이 정함) → `SUCCESS`(새 deviceSecret으로 회전: 인증번호 검증과 같이 성공마다 새 값, 서버 2eb8a6c, `completeLogin`이 저장) 또는 `PASSWORD_CHANGE_REQUIRED`.
   - 그 밖의 메시지 코드 계정: **매 로그인 인증번호**. 인증번호 검증은 성공마다 새 deviceSecret을 주고 앱이 저장한다(같은 기기면 서버 생체 등록은 유지).
   - TOTP 계정: 항상 인증번호, 생체 없음.
 - 생체 프롬프트의 취소 버튼은 **[인증번호로 받기]**. 취소·인식 실패·OS 잠금·생체 사용 불가·401 `BIOMETRIC_INVALID`면 같은 `challengeToken`으로 기존 인증번호 시트를 연다(otp/send → otp/verify, 먼저 성공한 쪽이 토큰을 소진). 사용자가 고른 취소가 아니면 이유 토스트.
@@ -81,6 +81,7 @@
 | 2026-12-03 | 웹 전체메뉴 행에 생체 상태 표시: 토큰 클레임이 아니라 앱 → 웹 `prefs.biometric`(`on`/`off`/`reenroll`/`unavailable`) | main·server·web 세션 합의 |
 | 2026-12-03 | 키가 없으면 `MFA_REQUIRED`의 `biometric` 블록을 안내 없이 무시하고 같은 challengeToken으로 인증번호. 재등록은 DELETE 없이 덮어쓰기, 새 deviceSecret 저장 뒤 호출 | 서버 세션 확인 |
 | 2026-12-03 | 레드팀 지적 반영: 로컬 키·표식에 주인 계정 해시, 다른 계정 로그인 시 정리(기기당 한 계정), "다시 보지 않기" 계정별, 등록·해제·상태 맞추기 직렬화, 무효화 시 재등록 대기 먼저 기록, 서명 전 `purpose` 검사, 로그아웃 시 재등록 시트 정리가 해제를 보내지 않음, 설정에서 `reenroll` 다시 켤 때 경고 확인 | 보안 레드팀, main 세션 |
+| 2026-12-03 | deviceSecret 회전: 생체 verify `SUCCESS`도 새 deviceSecret을 준다(인증번호와 같음). 앱 동작 변화 없음(`completeLogin`이 값이 오면 저장), 문서·주석만 정정. Fold에서 연속 생체 로그인 확인 | 서버 2eb8a6c, main 세션 |
 | 보류 | 켜기 step-up(비밀번호·인증번호 재입력), `aud`·`azp` 기대값 검사 | 사용자 결정·서버 확인 대기 |
 | 보류 | 키 증명 강제 시점: 기기 무결성과 함께 사용자가 따로 논의 | — |
 
