@@ -13,29 +13,30 @@ import { NoticeCard } from '../components/notice-card';
 import { PaymentMethodsCard } from '../components/payment-methods-card';
 import { PrepayBanner } from '../components/prepay-banner';
 import { QuickActionsCard } from '../components/quick-actions-card';
+import { SalesReportCard } from '../components/sales-report-card';
+import { SettlementWeekCard } from '../components/settlement-week-card';
 import { StoreInfoCard } from '../components/store-info-card';
 import { SummaryHero } from '../components/summary-hero';
 import { SummaryStatus } from '../components/summary-status';
 import { SummaryTiles } from '../components/summary-tiles';
 import { SupportCard } from '../components/support-card';
 import { TodoCard } from '../components/todo-card';
+import { VatDeadlineCard } from '../components/vat-deadline-card';
 import { WeekCard } from '../components/week-card';
 import { useHomeScreen } from '../hooks/use-home-screen';
 
 /**
- * 홈 화면(대시보드: 읽기 전용 한눈 보기 + 할 일·자주 쓰는 기능). RN View/Text로 직접 그린다(2026-12-02 사용자 결정, `@expo/ui` 판은
- * `legacy-expo-ui/`에 백업). 모든 계정 유형이 같은 틀이고 문구·데이터만 다르다(`homeScopeOf`). `canvas` 배경 위에 카드를 쌓는다. 순서:
- * 상단 이름표 + 알림 → [오늘 매출(대표) → 확인할 일 → 첫 결제 안내 → 입금 예정·이번 달 타일 → 자주 쓰는 기능 → 내 가맹점]
- * → [최근 7일 막대 → 결제수단별 매출 → 선지급 배너 → 공지/혜택 → 고객센터] → 약관·버전.
- * 넓은 창은 앞 묶음을 왼쪽 칸, 뒤 묶음 + 약관을 오른쪽 칸에 둔다(`HomeColumns`, 칸 수 `dashboardColumns`).
- * 요약을 받은 뒤에는 서버가 선택 블록을 보내든 말든 모든 카드를 같은 자리에 그리고, 값이 없으면 카드 안 빈 상태를 보인다
- * (2026-12-02 사용자 결정 "모든 계정 같은 틀"). 아직 결제가 없으면(`firstSale`) 7일 카드의 빈 상태에 더해 첫 결제 안내 카드를 보인다.
- * 요약 전(로딩·첫 실패)에는 요약에 기대는 카드(대표·타일·가맹점·7일·결제수단·공지) 대신 `SummaryStatus`만 둔다(빈 상태가 로딩 중에 깜박이지 않게).
+ * 홈 화면(판매자 대시보드, 2026-12-03 표준안. 이전 판은 `legacy-20261203/`에 백업). RN View/Text로 직접 그린다.
+ * 모든 계정 유형이 같은 틀이고 문구·데이터만 다르다(`homeScopeOf`). `canvas` 배경 위에 카드를 쌓는다.
  *
- * 스크롤 뷰가 화면의 첫 자식 사슬이다(`collapsable={false}` 래퍼 → `ScrollView`): `NativeTabs`가 이 스크롤 뷰를 찾아 탭 다시 누르기(맨 위로),
- * iOS 자동 인셋(Liquid Glass 탭 바 아래로 스크롤), 스크롤 시 탭 바 최소화를 붙인다. 래퍼가 위 여백(`useScreenTopInset`)을 가져 스크롤 영역이
- * 상태 표시줄 아래에서 잘린다(Android edge-to-edge에서 글자가 시계 아래로 지나가지 않게). 그래서 iOS `automatic`은 아래(탭 바)만 더한다.
- * Android 아래 인셋은 `NativeTabs`가 처리한다. 좌우 safe area(접힌 Duo 카메라 쪽)는 래퍼가 준다.
+ * 배치는 `model/home-layout.ts`의 `HOME_CARDS` 한 표가 정한다(창 크기 분기 없음): 한 칸이면 표 순서(정보 우선순위),
+ * 두 칸(expanded ≥ 840)이면 넓은 칸 2/3에 매출·차트(오늘 매출 → 요약 타일 → 최근 7일 → 결제수단별 → 매출 리포트 → 내 가맹점),
+ * 좁은 칸 1/3에 짧은 카드(확인할 일 → 첫 결제 → 이번 주 정산 → 자주 쓰는 기능 → 선지급 → 부가세 → 공지 → 고객센터 → 약관).
+ * 요약을 받은 뒤에는 값이 있든 없든 모든 카드를 같은 자리에 그리고 빈 상태를 보인다(모든 계정 같은 틀). 첫 결제 안내만 결제가 없을 때의 다음 행동 카드다.
+ * 요약 전(로딩·첫 실패)에는 요약에 기대는 카드 대신 `SummaryStatus`만 둔다(빈 상태가 로딩 중에 깜박이지 않게).
+ *
+ * 스크롤 뷰가 화면의 첫 자식 사슬이다(`collapsable={false}` 래퍼 → `ScrollView`): `NativeTabs`가 이 스크롤 뷰로 탭 다시 누르기(맨 위로),
+ * iOS 자동 인셋, 스크롤 시 탭 바 최소화를 붙인다. 래퍼가 위 여백(`useScreenTopInset`)과 좌우 safe area를 가진다.
  */
 export default function HomeScreen() {
   const { t } = useTranslation();
@@ -46,6 +47,8 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const topInset = useScreenTopInset();
   const maxWidth = CONTENT_WIDTHS[dashboardColumns > 1 ? 'dashboard' : 'form'];
+  // 요약에 기대는 카드는 요약을 받은 뒤에만 그린다.
+  const loaded = <T,>(node: T) => (summary ? node : null);
 
   return (
     <View
@@ -68,39 +71,34 @@ export default function HomeScreen() {
           <View style={{ paddingTop: spacing.md, paddingHorizontal: spacing.md }}>
             <HomeColumns
               columns={dashboardColumns}
-              start={
-                summary ? (
-                  <>
-                    <SummaryHero
-                      summary={summary}
-                      updatedAt={home.updatedAt}
-                      refreshing={home.refreshing}
-                      onRefresh={home.refresh}
-                      onOpen={home.openTodaySales}
-                    />
-                    <TodoCard items={home.todos} />
-                    {home.firstSale ? <FirstSaleCard onRequestPayment={home.openPaymentRequests} /> : null}
-                    <SummaryTiles summary={summary} onDeposit={home.openDeposits} onMonth={home.openMonthSales} />
-                    <QuickActionsCard items={home.quickActions} />
-                    <StoreInfoCard store={summary.store} onMore={home.openMerchantInfo} />
-                  </>
+              cards={{
+                hero: summary ? (
+                  <SummaryHero
+                    summary={summary}
+                    updatedAt={home.updatedAt}
+                    refreshing={home.refreshing}
+                    onRefresh={home.refresh}
+                    onOpen={home.openTodaySales}
+                  />
                 ) : (
                   <SummaryStatus failed={home.failed} onRetry={home.retry} />
-                )
-              }
-              end={
-                <>
-                  {summary ? (
-                    <>
-                      <WeekCard days={home.weekDays} asOf={home.updatedAt} />
-                      <PaymentMethodsCard methods={summary.paymentMethodSales} />
-                    </>
-                  ) : null}
-                  <PrepayBanner />
-                  {summary ? <NoticeCard latestNotice={summary.latestNotice} /> : null}
-                  <SupportCard />
-                </>
-              }
+                ),
+                todo: loaded(<TodoCard items={home.todos} />),
+                firstSale: home.firstSale ? <FirstSaleCard onRequestPayment={home.openPaymentRequests} /> : null,
+                tiles: summary ? <SummaryTiles summary={summary} onDeposit={home.openDeposits} onMonth={home.openMonthSales} /> : null,
+                settlement: loaded(
+                  <SettlementWeekCard days={home.settlementWeek} today={home.today} onOpenCalendar={home.openSettlementCalendar} />,
+                ),
+                quickActions: loaded(<QuickActionsCard items={home.quickActions} />),
+                week: loaded(<WeekCard days={home.weekDays} asOf={home.updatedAt} />),
+                methods: loaded(<PaymentMethodsCard methods={summary?.paymentMethodSales} />),
+                report: loaded(<SalesReportCard report={home.salesReport} onOpen={home.openSalesReport} />),
+                store: loaded(<StoreInfoCard store={summary?.store} onMore={home.openMerchantInfo} />),
+                prepay: <PrepayBanner />,
+                vat: loaded(<VatDeadlineCard deadline={home.vatDeadline} />),
+                notice: loaded(<NoticeCard latestNotice={summary?.latestNotice} />),
+                support: <SupportCard />,
+              }}
               footer={<LegalFooter />}
             />
           </View>
