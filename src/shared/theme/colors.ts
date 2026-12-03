@@ -53,6 +53,10 @@ const palettes = {
     sheetHandle: '#5A647266',
     /** Android 누름 리플(M3 pressed state layer: 위 콘텐츠 색 10%): `ink`에 알파 0x1A. 장식용이라 대비 기준 밖. */
     pressOverlay: '#2D36401A',
+    /** 비활성 컨트롤의 글자·핸들(M3 disabled content: onSurface 38%): `text`에 알파 0x61. 비활성 표시라 대비 기준 밖(WCAG 1.4.3 예외). */
+    disabledContent: '#191E2861',
+    /** 비활성 컨트롤의 테두리·채움(M3 disabled container: onSurface 12%): `text`에 알파 0x1F. */
+    disabledContainer: '#191E281F',
   }),
   dark: Object.freeze({
     scheme: 'dark',
@@ -83,6 +87,8 @@ const palettes = {
     actionText: '#FF8FA3',
     sheetHandle: '#A9B4C866',
     pressOverlay: '#F2F6FF1A',
+    disabledContent: '#F2F6FF61',
+    disabledContainer: '#F2F6FF1F',
   }),
 } as const;
 

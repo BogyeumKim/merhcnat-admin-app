@@ -113,7 +113,8 @@ export function dummyHomeSummary(asOf: number): HomeSummary {
   const { month, lastMonth } = monthToDate(asOf);
   return {
     storeName: '테스트 가맹점',
-    merchantCount: 1284,
+    // 여러 가맹점 계정의 상단 범위 이름표("가맹점 22곳"): 웹 더미 가맹점 목록(전체 22곳)과 같은 수.
+    merchantCount: 22,
     todaySales: TODAY_SALES,
     approvalCount: 38,
     cancellationCount: 2,
