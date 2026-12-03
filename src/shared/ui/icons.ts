@@ -18,6 +18,10 @@ export const icons = {
   chevronUp: Icon.select({ ios: 'chevron.up', android: import('@expo/material-symbols/keyboard_arrow_up.xml') }),
   chevronDown: Icon.select({ ios: 'chevron.down', android: import('@expo/material-symbols/keyboard_arrow_down.xml') }),
   arrowRight: Icon.select({ ios: 'arrow.right', android: import('@expo/material-symbols/arrow_forward.xml') }),
+  /** 누르면 선택 메뉴가 열리는 행의 끝 표시(설정 > 언어). iOS 메뉴 피커의 위아래 chevron, Android M3 드롭다운 화살표. */
+  menuDisclosure: Icon.select({ ios: 'chevron.up.chevron.down', android: import('@expo/material-symbols/arrow_drop_down.xml') }),
+  /** 선택 목록에서 고른 항목 표시(Android 드롭다운 메뉴 항목 끝. iOS 메뉴는 시스템이 체크 표시를 그린다). */
+  selected: Icon.select({ ios: 'checkmark', android: import('@expo/material-symbols/check.xml') }),
 
   // 동작
   /** 시트/화면 닫기(상단 바의 X). 입력 지우기(`clear`)와 다른 의미라 별도 이름. */

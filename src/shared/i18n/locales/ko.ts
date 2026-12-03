@@ -437,6 +437,7 @@ export const ko: typeof en = {
     pushUnavailable: '이 빌드에서 지원하지 않음',
     pushHint: '알림 허용과 차단은 기기 설정에서 바꿀 수 있습니다.',
     openSystem: '기기 설정 열기',
+    general: '일반',
     language: '언어',
     about: '앱 정보',
     version: '버전',

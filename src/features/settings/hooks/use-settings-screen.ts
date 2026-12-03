@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Linking } from 'react-native';
 
-import { setLanguage, useCurrentLanguage, useTranslation, type Language } from '@/shared/i18n';
+import { setLanguage, SUPPORTED_LANGUAGES, useCurrentLanguage, useTranslation } from '@/shared/i18n';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
 
 import { usePushPermission } from './use-push-permission';
@@ -27,6 +27,10 @@ export function useSettingsScreen() {
     pushLabel,
     openSystemSettings: () => void Linking.openSettings(),
     openChangePassword: () => navigateOnce(() => router.push('/settings-password')),
-    changeLanguage: (next: Language) => void setLanguage(next),
+    /** 선택 메뉴가 돌려준 값(문자열)을 지원 언어로 좁혀 바꾼다. */
+    changeLanguage: (next: string) => {
+      const language = SUPPORTED_LANGUAGES.find((supported) => supported === next);
+      if (language) void setLanguage(language);
+    },
   };
 }

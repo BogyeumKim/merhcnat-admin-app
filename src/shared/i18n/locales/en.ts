@@ -434,6 +434,7 @@ export const en = {
     pushUnavailable: 'Not supported in this build',
     pushHint: 'Allowing or blocking notifications is done in your device settings.',
     openSystem: 'Open device settings',
+    general: 'General',
     language: 'Language',
     about: 'About',
     version: 'Version',
