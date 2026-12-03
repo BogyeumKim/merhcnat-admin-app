@@ -24,14 +24,15 @@ import { TodoCard } from '../components/todo-card';
 import { VatDeadlineCard } from '../components/vat-deadline-card';
 import { WeekCard } from '../components/week-card';
 import { useHomeScreen } from '../hooks/use-home-screen';
+import { HOME_PANE_FLEX } from '../model/home-layout';
 
 /**
  * 홈 화면(판매자 대시보드, 2026-12-03 표준안. 이전 판은 `legacy-20261203/`에 백업). RN View/Text로 직접 그린다.
  * 모든 계정 유형이 같은 틀이고 문구·데이터만 다르다(`homeScopeOf`). `canvas` 배경 위에 카드를 쌓는다.
  *
  * 배치는 `model/home-layout.ts`의 `HOME_CARDS` 한 표가 정한다(창 크기 분기 없음): 한 칸이면 표 순서(정보 우선순위),
- * 두 칸(expanded ≥ 840)이면 넓은 칸 2/3에 매출·차트(오늘 매출 → 요약 타일 → 최근 7일 → 결제수단별 → 매출 리포트 → 내 가맹점),
- * 좁은 칸 1/3에 짧은 카드(확인할 일 → 첫 결제 → 이번 주 정산 → 자주 쓰는 기능 → 선지급 → 부가세 → 공지 → 고객센터 → 약관).
+ * 두 칸(넓은 창 ≥ 600, 폭 비율 medium 1:1 · expanded 2:1 = `HOME_PANE_FLEX`)이면 넓은 칸에 매출·차트(오늘 매출 → 요약 타일 → 최근 7일 → 결제수단별 → 매출 리포트 → 내 가맹점),
+ * 좁은 칸에 짧은 카드(확인할 일 → 첫 결제 → 이번 주 정산 → 자주 쓰는 기능 → 선지급 → 부가세 → 공지 → 고객센터 → 약관).
  * 요약을 받은 뒤에는 값이 있든 없든 모든 카드를 같은 자리에 그리고 빈 상태를 보인다(모든 계정 같은 틀). 첫 결제 안내만 결제가 없을 때의 다음 행동 카드다.
  * 요약 전(로딩·첫 실패)에는 요약에 기대는 카드 대신 `SummaryStatus`만 둔다(빈 상태가 로딩 중에 깜박이지 않게).
  *
@@ -42,7 +43,7 @@ export default function HomeScreen() {
   const { t } = useTranslation();
   const home = useHomeScreen();
   const { summary } = home;
-  const { dashboardColumns } = useWindowLayout();
+  const { dashboardColumns, widthClass } = useWindowLayout();
   const colors = useNativeColors();
   const insets = useSafeAreaInsets();
   const topInset = useScreenTopInset();
@@ -71,6 +72,7 @@ export default function HomeScreen() {
           <View style={{ paddingTop: spacing.md, paddingHorizontal: spacing.md }}>
             <HomeColumns
               columns={dashboardColumns}
+              paneFlex={HOME_PANE_FLEX[widthClass]}
               cards={{
                 hero: summary ? (
                   <SummaryHero

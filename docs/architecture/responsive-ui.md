@@ -36,7 +36,7 @@
 
 ### 1-1. 대시보드 칸 수 (2026-11-30 조사·결정, 2026-12-03 갱신)
 
-**2026-12-03 갱신**: 두 칸은 Material expanded(창 폭 ≥ 840)부터, 넓은 칸 2/3 + 좁은 칸 1/3(Android canonical supporting pane 약 70/30, Shopify 관리자 2/3 + 1/3), 전체 최대 폭 1200. medium(600–839, 펼친 Fold 816dp)은 한 칸(528 가운데): 1/3 칸이 약 250dp라 카드가 들어가지 않는다. 카드 배치는 `features/home/model/home-layout.ts` 표 하나(`docs/architecture/home-menu.md` "홈 표준안"). 아래 같은 폭 두 칸 기록은 이전 결정이다.
+**2026-12-03 갱신**: 칸 수 규칙은 그대로(넓은 창 ≥ 600이고 큰 글꼴이 아니면 2칸, 2026-11-30·12-01 사용자 결정). 두 칸의 폭 비율만 창 폭 클래스로 달라진다(배치 데이터 `HOME_PANE_FLEX`, `useWindowLayout().widthClass`): expanded(≥ 840) 넓은 칸 2/3 + 좁은 칸 1/3(Android canonical supporting pane 약 70/30, Shopify 관리자 2/3 + 1/3), medium(600–839, 펼친 Fold 816dp) 1:1(Material은 medium에서 1~2단 허용. 2:1·3:2면 좁은 칸이 약 220–250dp). 전체 최대 폭 1200. 카드 배치는 `features/home/model/home-layout.ts` 표 하나(`docs/architecture/home-menu.md` "홈 표준안"). 같은 날 잠시 "두 칸은 expanded부터"로 바꿨다가 펼친 Fold에서 528 한 칸 양옆이 크게 비어(기기 확인) 되돌렸다.
 
 결론: **최대 2칸**. `useWindowLayout().dashboardColumns`가 넓은 창(`isWide`, 폭 ≥ 600dp)이면서 손쉬운 사용 글꼴이 아닐 때(`!isLargeText`) 2, 그 밖(폰, 글꼴 배율 ≥ 1.6)은 1이다. 두 칸일 때 본문 최대 폭은 `DASHBOARD_MAX_WIDTH`(= `CONTENT_MAX_WIDTH` × 2 = 1056dp): 한 칸이 한 컬럼 화면과 거의 같은 폭이 되고 큰 태블릿·외부 화면에서도 카드가 한없이 넓어지지 않는다.
 

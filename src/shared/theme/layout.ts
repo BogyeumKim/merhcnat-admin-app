@@ -24,11 +24,11 @@ const DASHBOARD_MAX_WIDTH = 1200;
  * 로그인·인증·차단 화면 두 칸(`PlainFormScreen`, 같은 폭 두 칸)의 전체 최대 폭: 한 칸 ≈ 한 컬럼 폼 폭(`CONTENT_MAX_WIDTH`)이 되게 두 배.
  */
 export const FORM_PANES_MAX_WIDTH = CONTENT_MAX_WIDTH * 2;
-/**
- * 대시보드가 두 칸이 되는 최소 창 폭(dp): Material window size class expanded(840). medium(600–839, 펼친 Galaxy Fold 세로 등)은 한 칸이다
- * (2026-12-03 조사: Android canonical supporting pane은 expanded부터 두 칸, medium에서 1/3 칸은 약 250dp로 카드가 들어가지 않는다).
- */
-const DASHBOARD_TWO_COLUMN_MIN_WIDTH = 840;
+/** Material window size class expanded의 최소 창 폭(dp). 600–839는 medium, 그 아래는 compact. */
+const EXPANDED_MIN_WIDTH = 840;
+
+/** Material window size class(창 폭 기준). 칸 수가 아니라 칸 비율 같은 배치 데이터를 고르는 키로 쓴다. */
+export type WindowWidthClass = 'compact' | 'medium' | 'expanded';
 
 /** 본문 컬럼의 최대 폭 종류: 폼·시트·목록(`form`, 한 컬럼)과 대시보드 카드 화면(`dashboard`, 넓은 창에서 두 칸). */
 export type ContentWidth = 'form' | 'dashboard';
@@ -95,12 +95,14 @@ export function useWindowLayout() {
 
   /** 손쉬운 사용 글꼴 크기(`LARGE_TEXT_FONT_SCALE` 이상): 가로로 나란한 버튼은 세로로 쌓고, 시트 위 여백을 없앤다. */
   const isLargeText = fontScale >= LARGE_TEXT_FONT_SCALE;
+  /** 창 폭 클래스: compact(< 600) · medium(600–839, 펼친 Fold 816dp) · expanded(≥ 840, 펼친 Duo 951pt·태블릿 가로). */
+  const widthClass: WindowWidthClass = width >= EXPANDED_MIN_WIDTH ? 'expanded' : isWide ? 'medium' : 'compact';
   /**
-   * 대시보드형 카드 화면(홈)의 칸 수: expanded 창(≥ 840, 펼친 Duo 951pt·태블릿 가로)은 2칸(넓은 칸 2/3 + 좁은 칸 1/3),
-   * medium(600–839, 펼친 Fold 816dp)·폰·손쉬운 사용 글꼴은 1칸. 큰 글꼴에서는 두 칸에 글자가 들어가지 않아(금액·라벨이 꺾임) 한 칸으로 돌아간다.
-   * 폼·시트·목록은 칸 수와 상관없이 늘 한 컬럼이다.
+   * 대시보드형 카드 화면(홈)의 칸 수: 넓은 창(≥ 600, medium·expanded)은 2칸, 폰·손쉬운 사용 글꼴은 1칸.
+   * 큰 글꼴에서는 두 칸에 글자가 들어가지 않아(금액·라벨이 꺾임) 한 칸으로 돌아간다. 두 칸의 폭 비율은 화면의 배치 데이터가
+   * `widthClass`로 고른다(홈: medium 1:1, expanded 2:1). 폼·시트·목록은 칸 수와 상관없이 늘 한 컬럼이다.
    */
-  const dashboardColumns = width >= DASHBOARD_TWO_COLUMN_MIN_WIDTH && !isLargeText ? DASHBOARD_WIDE_COLUMNS : 1;
+  const dashboardColumns = isWide && !isLargeText ? DASHBOARD_WIDE_COLUMNS : 1;
   /**
    * 로그인·인증·차단 화면의 칸 수(`PlainFormScreen`): 대시보드와 같은 넓은 창 규칙에 낮은 창(`isShort`)을 더해 2칸 또는 1칸.
    * 넓어도 높이가 520 미만(휴대폰 가로, 분할 화면)이면 1칸: 두 칸이면 왼쪽 안내와 오른쪽 폼이 각각 따로 스크롤될 만큼 낮다.
@@ -131,6 +133,7 @@ export function useWindowLayout() {
     height,
     fontScale,
     isWide,
+    widthClass,
     isShort,
     isLargeText,
     dashboardColumns,
