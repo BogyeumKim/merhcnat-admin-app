@@ -29,3 +29,4 @@ paths:
 - **토스트는 `shared/ui/toast.ts`(`showErrorToast`/`showSuccessToast`)로만** 띄운다. `sonner-native`를 직접 import하지 않는다. `id`는 필수다: 같은 id는 기존 토스트를 갱신하므로(중복 쌓임 방지) 오류는 `error:<code>`, 성공 확인은 고정 id. 성공 토스트는 저강도 확인에만 쓴다.
 - 토스트/인라인 오류 모두 낭독한다 (`useAnnounce`, 토스트 함수가 호출). 오류는 색만으로 구분하지 않는다 (`FormAlert`의 아이콘·문장).
 - 브랜드 빨강(`brand` `#ff003a`)은 로고/그래픽 전용이다. 버튼, 링크, 틴트는 `action`(대비 4.5:1 이상)을 쓴다.
+- 오류·토스트·안내 문구의 한국어 말투는 해요체다(`errors.*` 포함, `.claude/rules/i18n.md`): "계정이 잠겼어요. 관리자에게 문의해 주세요."
