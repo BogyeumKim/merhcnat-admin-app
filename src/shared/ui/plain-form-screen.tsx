@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useScreenTopInset } from '@/shared/lib/use-screen-top-inset';
-import { CONTENT_WIDTHS, spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
+import { FORM_PANES_MAX_WIDTH, spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
 
 import { NativeFormScroll } from './native-form-scroll';
 import { NativeHost } from './native-host';
@@ -69,8 +69,8 @@ export function PlainFormScreen({ children, footer, aside, asideInset = NO_ASIDE
   );
 }
 
-/** 두 칸 전체 최대 폭: 대시보드와 같은 `DASHBOARD_MAX_WIDTH`(한 칸 ≈ 한 컬럼 폼 폭). 칸 사이는 각 칸의 좌우 여백(lg)이 만든다. */
-const SPLIT_ROW = { width: '100%', maxWidth: CONTENT_WIDTHS.dashboard, alignSelf: 'center' } as const;
+/** 두 칸 전체 최대 폭: `FORM_PANES_MAX_WIDTH`(한 칸 ≈ 한 컬럼 폼 폭). 칸 사이는 각 칸의 좌우 여백(lg)이 만든다. */
+const SPLIT_ROW = { width: '100%', maxWidth: FORM_PANES_MAX_WIDTH, alignSelf: 'center' } as const;
 
 /** 폼 스크롤 안(한 컬럼) 또는 왼쪽 칸 스크롤 안(두 칸)의 `aside`: 위·아래 여백만 더한다. */
 function InlineAside({ children, inset }: PropsWithChildren<{ inset: AsideInset }>) {
