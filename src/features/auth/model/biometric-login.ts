@@ -2,7 +2,7 @@ import { isApiError } from '@/shared/api/errors';
 import { translate } from '@/shared/i18n';
 import { STORAGE_KEYS, storage } from '@/shared/lib/storage';
 
-import { biometricKey, type SignResult } from './biometric-key';
+import { biometricKey, keyIdOf, type SignResult } from './biometric-key';
 import { hasMarker, readKeyId, readOwner, setMarker, writeKeyId, writeOwner } from './biometric-markers';
 import { getBiometricSession, refreshBiometricStatus, setBiometricBusy } from './biometric-status';
 import { loadDeviceSecret } from './device-secret';
@@ -37,10 +37,11 @@ async function clearLocalKey(): Promise<void> {
   await writeKeyId(null);
 }
 
-/** 로컬 생체 흔적을 모두 지운다(키, 두 표식, 주인). 해제·다른 계정 로그인·TOTP 계정. "다시 보지 않기"는 계정별 값이라 두어도 섞이지 않는다. */
+/** 로컬 생체 흔적을 모두 지운다(키, 표식, 주인). 해제·다른 계정 로그인·TOTP 계정. "다시 보지 않기"는 계정별 값이라 두어도 섞이지 않는다. */
 async function wipeLocal(): Promise<void> {
   await clearLocalKey();
   await setMarker('reenrollPending', false);
+  await setMarker('foreignKeyPending', false);
   await writeOwner(null);
 }
 
@@ -137,7 +138,8 @@ export async function verifyWithBiometric(
   if (!deviceSecret || !(await biometricKey.hasKey())) return { kind: 'useCode', reason: 'skipped' };
   // 서버에 등록된 키(앞 8글자, 서버 f913f0c)가 이 기기 키가 아니면 서명하지 않고 같은 challengeToken으로 인증번호를 진행한다(안내 없음).
   // 로그인 뒤 상태 맞추기가 완료 응답의 `biometricKeyId`로 다시 비교해 "이 기기에서 등록하지 않은 생체 키" 안내를 띄운다.
-  if (!(await matchesLocalKeyId(challenge.keyId))) return { kind: 'useCode', reason: 'skipped' };
+  // 확인할 수 없음(`unknown`, 저장소 읽기 실패)도 서명하지 않는다: 인증번호는 언제나 안전한 쪽이다.
+  if ((await compareLocalKeyId(challenge.keyId)) !== 'match') return { kind: 'useCode', reason: 'skipped' };
 
   const signed = await signChallenge(challenge, 'LOGIN', translate('auth.biometricLogin.prompt'), translate('auth.biometricLogin.useCode'));
   switch (signed.status) {
@@ -164,14 +166,31 @@ export async function verifyWithBiometric(
   }
 }
 
+type KeyIdComparison = 'match' | 'mismatch' | 'unknown';
+
 /**
- * 서버가 준 키 ID 앞 8글자가 로컬 키의 저장된 keyId와 맞는가. 비교할 값이 없으면(구버전 서버, keyId를 저장하기 전에 등록한 키) 맞는 것으로 본다:
- * 그때는 기존 규칙(표식·키 존재, 서버 `biometricEnrolled`)을 따른다.
+ * 서버가 준 키 ID 앞 8글자와 로컬 키의 키 ID를 비교한다.
+ * - 서버 값이 없으면(구버전 서버, 서버에 키 없음) `match`: 기존 규칙(표식·키 존재, 서버 `biometricEnrolled`)을 따른다.
+ * - 로컬 값이 없으면(`absent`) 이 기능 전에 등록한 키다: 공개키를 프롬프트 없이 다시 읽어 키 ID를 계산해 채운 뒤 비교한다.
+ *   공개키를 읽지 못하면(iOS가 생체에 묶인 키 조회를 거부할 수 있음) 그 키에 한해 `match`로 본다(이전 동작 유지).
+ * - 로컬 값을 읽지 못하면(`unreadable`, 저장소 오류) `unknown`: 결론 내리지 않는다(로그인은 인증번호, 상태 맞추기는 그대로 둠).
  */
-async function matchesLocalKeyId(serverPrefix: string | undefined): Promise<boolean> {
-  if (!serverPrefix) return true;
-  const local = await readKeyId();
-  return local === null || local.startsWith(serverPrefix);
+async function compareLocalKeyId(serverPrefix: string | undefined): Promise<KeyIdComparison> {
+  if (!serverPrefix) return 'match';
+  const stored = await readKeyId();
+  if (stored.status === 'unreadable') return 'unknown';
+  const local = stored.status === 'present' ? stored.keyId : await backfillLegacyKeyId();
+  if (local === null) return 'match';
+  return local.startsWith(serverPrefix) ? 'match' : 'mismatch';
+}
+
+/** 키 ID를 저장하기 전에 등록한 키: 공개키를 다시 읽어 키 ID를 계산하고 저장한다. 읽지 못하면 `null`. */
+async function backfillLegacyKeyId(): Promise<string | null> {
+  const publicKey = await biometricKey.readPublicKey();
+  if (publicKey === null) return null;
+  const keyId = await keyIdOf(publicKey).catch(() => null);
+  if (keyId) await writeKeyId(keyId);
+  return keyId;
 }
 
 /**
@@ -186,7 +205,9 @@ export type BiometricEnrollResult = 'enrolled' | 'cancelled' | 'lockedOut' | 'un
  * 재등록도 같은 함수다(서버가 기존 공개키를 덮어써 DELETE가 먼저 필요 없다). 기기 비밀키는 인증번호 로그인 때 새로 발급돼
  * `completeLogin`이 이미 저장했으므로 새 값이 간다. 대상 계정(메시지 코드)이고 계정 구분값을 알 때만 진행한다(심층 방어, 서버도 TOTP를 거부).
  * 어떤 결과든 끝나면 상태(`biometric-status`)를 다시 계산한다. 해제와 겹치지 않게 큐로 직렬화한다.
- * 등록 응답의 `keyId`(서버 SHA-256(SPKI DER) hex)를 주인 표식과 함께 저장한다: 서버가 로그인 응답에 keyId를 주면 일치 확인에 쓴다(아직 비교하지 않음).
+ * 키 ID는 새 공개키(SPKI DER)에서 앱이 직접 계산해(SHA-256 hex) 주인 표식과 함께 저장하고, 서버 응답의 `keyId`가 있으면 같아야 한다
+ * (다르면 등록 실패로 보고 로컬 키를 지운다). 저장한 키 ID는 서명 전·로그인 뒤 서버의 앞 8글자와 비교한다(`compareLocalKeyId`).
+ * 시작할 때 이전 키 ID를 먼저 지우고, 새 키 ID를 저장하지 못하면 "등록됨"을 남기지 않는다(실패).
  */
 export const enrollBiometric = (): Promise<BiometricEnrollResult> =>
   serialized(async () => {
@@ -211,10 +232,15 @@ async function enrollWithNewKey(): Promise<BiometricEnrollResult> {
     throw error;
   }
 
+  // 이전 키 ID가 새 키와 섞이지 않게 먼저 지운다(키 생성이 같은 별칭을 교체한다).
+  if (!(await writeKeyId(null))) return 'failed';
   let publicKey: string;
+  let localKeyId: string;
   try {
     publicKey = (await biometricKey.createKey()).publicKeySpki;
+    localKeyId = await keyIdOf(publicKey);
   } catch {
+    await biometricKey.deleteKey().catch(() => undefined);
     return 'unavailable';
   }
 
@@ -224,9 +250,9 @@ async function enrollWithNewKey(): Promise<BiometricEnrollResult> {
     return signed.status === 'invalidated' ? 'failed' : signed.status;
   }
 
-  let keyId: string | null;
+  let serverKeyId: string | null;
   try {
-    ({ keyId } = await biometricApi.enroll({
+    ({ keyId: serverKeyId } = await biometricApi.enroll({
       challengeId: challenge.challengeId,
       publicKey,
       jws: signed.jws,
@@ -237,10 +263,15 @@ async function enrollWithNewKey(): Promise<BiometricEnrollResult> {
     await biometricKey.deleteKey().catch(() => undefined);
     throw error;
   }
+  // 서버가 계산한 키 ID와 다르면 서버에 다른 공개키가 등록된 것이다: 이 키로는 확인할 수 없으니 실패로 보고 로컬을 정리한다.
+  if ((serverKeyId !== null && serverKeyId !== localKeyId) || !(await writeKeyId(localKeyId))) {
+    await clearLocalKey();
+    return 'failed';
+  }
   await writeOwner(account);
-  await writeKeyId(keyId);
   await setMarker('enrolled', true);
   await setMarker('reenrollPending', false);
+  await setMarker('foreignKeyPending', false);
   return 'enrolled';
 }
 
@@ -269,14 +300,23 @@ async function disableNow(): Promise<void> {
  */
 export type BiometricFollowUp = 'none' | 'offer' | 'reenroll' | 'foreignKey';
 
+/** 다른 키 안내가 끝나지 않음(표식): 안내할 수 있으면 다시 안내하고, 생체를 쓸 수 없으면 끈다(서버 해제 성공 때 표식도 지워진다). */
+async function foreignKeyFollowUp(): Promise<BiometricFollowUp> {
+  if (await biometricKey.isAvailable()) return 'foreignKey';
+  await disableNow().catch(() => undefined);
+  return 'none';
+}
+
 /**
  * 로그인 완료 응답의 서버 상태(`biometricEnrolled`, 로그인 유형)와 이 세션 계정(`account`, 아이디 해시)에 로컬 키를 맞추고 다음 할 일을 고른다.
  * - 다른 계정이 남긴 키·표식(주인 해시 불일치): 기기당 한 계정이므로 모두 지우고 처음부터 본다(이전 계정의 재등록 안내·상태가 보이지 않게).
  *   서버도 다른 계정이 기기를 넘겨받으면 이전 계정의 생체 등록과 deviceSecret을 비운다(서버 세션 확인).
  * - 주인 표식이 없는 이전 버전의 흔적: 서버가 이 계정 등록을 인정하면(`enrolled`) 이 계정 것으로 적고, 아니면 지운다.
  * - TOTP 계정(또는 계정을 모름): 생체 로그인 대상이 아니다. 로컬 흔적을 모두 지운다.
- * - 서버·로컬 모두 등록인데 서버 키 ID(완료 응답 `biometricKeyId`, 앞 8글자)가 로컬 키의 저장된 keyId와 다름: 로컬 키를 지우고 다른 키 안내.
- *   [나중에]는 서버 등록 해제, [다시 등록하기]는 등록(본인 확인 규칙 그대로). 비교할 값이 없으면 아래 기존 규칙.
+ * - 서버·로컬 모두 등록인데 서버 키 ID(완료 응답 `biometricKeyId`, 앞 8글자)가 로컬 키 ID와 다름: "다른 키 대기" 표식을 **먼저** 남기고
+ *   로컬 키를 지운 뒤 다른 키 안내. 표식이 있는 동안은 로그인마다 같은 안내를 다시 띄운다("다시 보지 않기"보다 우선, 앱이 중간에 끝나도
+ *   경고가 사라지지 않게). [나중에]는 서버 등록 해제, [다시 등록하기]는 등록(본인 확인 규칙 그대로)이며 둘 다 성공하면 표식을 지운다.
+ *   서버가 이미 등록을 지웠으면(`biometricEnrolled` false) 표식만 지운다. 비교할 값이 없거나 로컬 키 ID를 읽지 못하면 아래 기존 규칙.
  * - 서버·로컬 모두 등록: 그대로(OS 잠금 뒤 OTP 재로그인도 여기: 키를 유지했으므로 재등록 없음).
  * - 어긋남(서버가 지움: 기기 교체·관리자 초기화, 또는 로컬 키 유실): 로컬 키를 지우고 재등록 대기면 재등록 안내, 아니면 제안.
  *   서버 `biometricEnrolled`가 `true`여도 로컬 키가 없거나 재등록 대기면 앱 판단(재등록 안내)을 우선한다.
@@ -294,18 +334,24 @@ async function reconcileNow({ eligible, enrolled, keyId }: Authenticated['biomet
   }
   await adoptOrWipeOtherAccount(account, enrolled);
 
-  const [hasEnrolledMarker, hasKey, reenrollPending] = await Promise.all([
+  const [hasEnrolledMarker, hasKey, reenrollPending, foreignKeyPending] = await Promise.all([
     hasMarker('enrolled'),
     biometricKey.hasKey().catch(() => false),
     hasMarker('reenrollPending'),
+    hasMarker('foreignKeyPending'),
   ]);
+  if (foreignKeyPending) {
+    if (enrolled) {
+      if (hasEnrolledMarker || hasKey) await clearLocalKey();
+      return foreignKeyFollowUp();
+    }
+    await setMarker('foreignKeyPending', false);
+  }
   if (enrolled && hasEnrolledMarker && hasKey) {
-    if (await matchesLocalKeyId(keyId)) return 'none';
+    if ((await compareLocalKeyId(keyId)) !== 'mismatch') return 'none';
+    await setMarker('foreignKeyPending', true);
     await clearLocalKey();
-    if (await biometricKey.isAvailable()) return 'foreignKey';
-    // 안내할 수 없으면 재등록 대기와 같이 끈다(다른 키가 서버에 남지 않게).
-    await disableNow().catch(() => undefined);
-    return 'none';
+    return foreignKeyFollowUp();
   }
   if (hasEnrolledMarker || hasKey) await clearLocalKey();
 
@@ -327,12 +373,13 @@ async function adoptOrWipeOtherAccount(account: string, serverEnrolled: boolean)
     await wipeLocal();
     return;
   }
-  const [hasEnrolledMarker, hasKey, reenrollPending] = await Promise.all([
+  const [hasEnrolledMarker, hasKey, reenrollPending, foreignKeyPending] = await Promise.all([
     hasMarker('enrolled'),
     biometricKey.hasKey().catch(() => false),
     hasMarker('reenrollPending'),
+    hasMarker('foreignKeyPending'),
   ]);
-  if (!hasEnrolledMarker && !hasKey && !reenrollPending) return;
+  if (!hasEnrolledMarker && !hasKey && !reenrollPending && !foreignKeyPending) return;
   if (serverEnrolled) await writeOwner(account);
   else await wipeLocal();
 }

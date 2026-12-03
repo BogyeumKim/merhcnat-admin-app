@@ -7,7 +7,7 @@ import { BIOMETRIC_SECURE_KEYS } from './fresh-install';
  * 생체 로그인 SecureStore 표식(비밀 아님, `BIOMETRIC_SECURE_KEYS`): "등록됨", "재등록 대기", 그리고 둘과 로컬 키의 주인 계정(`owner`).
  * 흐름(`biometric-login.ts`)과 상태 계산(`biometric-status.ts`)이 같이 읽는다.
  */
-export type BiometricFlag = 'enrolled' | 'reenrollPending';
+export type BiometricFlag = 'enrolled' | 'reenrollPending' | 'foreignKeyPending';
 
 const OPTIONS = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 
@@ -47,21 +47,29 @@ export async function writeOwner(account: string | null): Promise<void> {
   }
 }
 
-/** 등록된 키의 서버 keyId(공개 값, 비밀 아님). 없거나 읽지 못하면 `null`. 아직 비교할 서버 값이 없어 저장만 한다. */
-export async function readKeyId(): Promise<string | null> {
+/**
+ * 로컬 키의 키 ID(공개 값, 비밀 아님, 앱이 공개키에서 계산). 서버의 앞 8글자와 비교한다(`biometric-login.ts`).
+ * `absent`(값 없음: 키 ID를 저장하기 전에 등록한 키)와 `unreadable`(SecureStore 읽기 실패)을 구분한다.
+ */
+export type StoredKeyId = { status: 'present'; keyId: string } | { status: 'absent' } | { status: 'unreadable' };
+
+export async function readKeyId(): Promise<StoredKeyId> {
   try {
-    return await SecureStore.getItemAsync(BIOMETRIC_SECURE_KEYS.keyId);
+    const keyId = await SecureStore.getItemAsync(BIOMETRIC_SECURE_KEYS.keyId);
+    return keyId === null ? { status: 'absent' } : { status: 'present', keyId };
   } catch {
-    return null;
+    return { status: 'unreadable' };
   }
 }
 
-export async function writeKeyId(keyId: string | null): Promise<void> {
+/** 저장(또는 `null`이면 삭제)에 성공했는가. 등록은 실패하면 "등록됨"을 남기지 않는다. */
+export async function writeKeyId(keyId: string | null): Promise<boolean> {
   try {
     if (keyId) await SecureStore.setItemAsync(BIOMETRIC_SECURE_KEYS.keyId, keyId, OPTIONS);
     else await SecureStore.deleteItemAsync(BIOMETRIC_SECURE_KEYS.keyId);
+    return true;
   } catch {
-    // 일치 확인용 보조 값이라 실패해도 등록 상태는 표식이 정한다.
+    return false;
   }
 }
 

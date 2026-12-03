@@ -1,13 +1,14 @@
 import { setAccessToken } from '@/shared/api/session-token';
 
 import type { BiometricApi } from './biometric-api';
+import { keyIdOf } from '../model/biometric-key';
 import type { BiometricChallenge } from '../model/schemas';
 import { UserType } from '../model/user-type';
 
 /**
  * 서버가 없을 때(`EXPO_PUBLIC_API_MOCK=1`) 쓰는 개발 전용 대역. JWS 서명은 검증하지 않는다(실제 키·프롬프트·JWS 조립 경로는 그대로 탄다).
  * 등록 여부와 키 ID는 앱 실행 동안만 기억한다. 등록돼 있으면 mock 로그인의 `bio` 계정이 인증번호 대신 생체 단계로 간다(`auth-api.mock.ts`).
- * 키 ID는 실제 공개키 해시가 아니라 형식(소문자 hex 64자)만 맞춘 등록마다 새 더미다. 앞 8글자를 challenge `keyId`·로그인 `biometricKeyId`로 준다.
+ * 키 ID는 서버처럼 받은 공개키(SPKI DER)의 SHA-256 hex로 계산한다. 앞 8글자를 challenge `keyId`·로그인 `biometricKeyId`로 준다.
  */
 let enrolledKeyId: string | null = null;
 
@@ -17,9 +18,6 @@ export const isMockBiometricEnrolled = () => enrolledKeyId !== null;
 export const mockBiometricKeyIdPrefix = () => enrolledKeyId?.slice(0, 8);
 
 const wait = () => new Promise<void>((resolve) => setTimeout(resolve, 450));
-
-const randomHex = (length: number) =>
-  Array.from({ length }, () => Math.floor(Math.random() * 16).toString(16)).join('');
 
 export const mockBiometricChallenge = (purpose: 'ENROLL' | 'LOGIN'): BiometricChallenge => ({
   challengeId: `mock-bio-${Date.now()}`,
@@ -36,9 +34,9 @@ export const mockBiometricApi: BiometricApi = {
     assertMockStepUpForEnroll();
     return mockBiometricChallenge('ENROLL');
   },
-  async enroll() {
+  async enroll({ publicKey }) {
     await wait();
-    enrolledKeyId = randomHex(64);
+    enrolledKeyId = await keyIdOf(publicKey);
     return { keyId: enrolledKeyId };
   },
   async remove() {

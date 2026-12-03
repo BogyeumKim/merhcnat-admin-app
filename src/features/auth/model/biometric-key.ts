@@ -2,12 +2,23 @@ import {
   BiometricStrength,
   createKeys,
   deleteKeys,
+  getPublicKey,
   isSensorAvailable,
   keyExists,
   signWithOptions,
 } from '@sbaiahmed1/react-native-biometrics';
+import { CryptoDigestAlgorithm, digest } from 'expo-crypto';
 
-import { toBase64Url } from './jws';
+import { base64Decode, toBase64Url } from './jws';
+
+/**
+ * 키 ID = 공개키 X.509 SPKI DER의 SHA-256 소문자 hex 64자(서버 f913f0c와 같은 정의). 서버 값만 믿지 않고 앱이 직접 계산한다.
+ * `publicKeySpki`는 base64/base64url 모두 받는다.
+ */
+export async function keyIdOf(publicKeySpki: string): Promise<string> {
+  const hash = new Uint8Array(await digest(CryptoDigestAlgorithm.SHA256, Uint8Array.from(base64Decode(publicKeySpki))));
+  return Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
 
 /**
  * 생체 로그인 키의 앱 쪽 인터페이스. 앱의 다른 코드는 `biometricKey`만 쓴다(백엔드를 바꾸면 이 파일만 고친다).
@@ -130,6 +141,18 @@ export const biometricKey = {
 
   deleteKey: async (): Promise<void> => {
     await deleteKeys(BIOMETRIC_KEY_ALIAS);
+  },
+
+  /**
+   * 지금 키의 공개키(SPKI DER, base64url)를 프롬프트 없이 읽는다. 키 ID를 저장하기 전에 등록한 키의 키 ID를 채울 때 쓴다.
+   * 0.17.1 `getPublicKey`: Android는 항상 읽히고, iOS는 생체에 묶인 키를 Keychain이 거부할 수 있다(`KEY_REQUIRES_AUTHENTICATION`). 읽지 못하면 `null`.
+   */
+  readPublicKey: async (): Promise<string | null> => {
+    try {
+      return toBase64Url((await getPublicKey(BIOMETRIC_KEY_ALIAS)).publicKey);
+    } catch {
+      return null;
+    }
   },
 
   /** 이전 키를 지우고(라이브러리가 같은 별칭을 교체) 새 키를 만든다. 공개키는 X.509 SPKI DER, base64url. 실패(생체 미등록 등)는 예외. */
