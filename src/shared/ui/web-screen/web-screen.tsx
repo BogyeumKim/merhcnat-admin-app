@@ -47,7 +47,9 @@ type Phase = 'loading' | 'ready' | 'error';
  * - 로딩: 웹이 첫 `nav.state`를 보낼 때까지 네이티브 스피너가 웹 위를 덮는다(흰 화면·반쯤 그려진 화면을 보이지 않음). 배경은 웹과 같은 `canvas`.
  * - 오류: 연결 실패(`onError`), 문서 HTTP 오류(`onHttpError`), 시간 초과는 네이티브 오류 + 다시 시도(`key`로 다시 마운트).
  *   웹 프로세스 종료(iOS `onContentProcessDidTerminate`, Android `onRenderProcessGone`)는 빈 화면이 되므로 바로 다시 마운트한다.
- * - 웹 안의 인셋: 위쪽 상태 표시줄·좌우는 여기서 패딩으로 처리한다(웹의 `env(safe-area-inset-*)`는 0이 된다). 아래 탭 바는 탭 레이아웃 흐름 안에 있다.
+ * - 웹 안의 인셋: 위쪽 상태 표시줄·좌우는 여기서 패딩으로 처리한다(웹의 `env(safe-area-inset-*)`는 0이 된다).
+ *   아래쪽: iOS는 WebView가 Liquid Glass 탭 바 뒤까지 깔리고 WKWebView 스크롤 뷰가 하단 safe area(탭 바 + 홈 인디케이터)만큼
+ *   스스로 인셋한다(`contentInsetAdjustmentBehavior`, UIKit 표준). Android는 `NativeTabs`가 화면을 탭 바 위에서 끝낸다.
  * - 글꼴: 시스템 글꼴 배율은 두 플랫폼 모두 브리지 `prefs.fontScale`로 보내고 웹이 루트 글꼴 크기로 적용한다(웹 레이아웃이 배율을 알고 열 수를 정한다).
  *   Android WebView `textZoom`은 100으로 고정한다. 기본값은 시스템 배율을 따라 글자가 두 번 커진다.
  * 토큰은 URL·쿠키·`injectedJavaScript`로 넣지 않는다. 브리지(`post`)로만 보내며, 보내는 쪽(`features/web-tabs`)이 시점을 정한다.
@@ -127,6 +129,9 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
           javaScriptCanOpenWindowsAutomatically={false}
           // iOS 전용 prop: 가장자리 스와이프로 웹 히스토리 뒤로·앞으로(탭 루트에서는 아무 일 없음). Android는 무시한다.
           allowsBackForwardNavigationGestures
+          // iOS 전용 prop(Android는 무시): 기본값 `never`라 탭 바 뒤 마지막 줄이 가려진다. `automatic`이면 UIKit이 safe area(탭 바 높이 포함)로
+          // 하단 인셋을 정한다. `NativeTabs`의 자동 인셋은 화면의 첫 스크롤 뷰만 바꾸고, 지연 마운트된 WKWebView 스크롤 뷰에는 닿지 않는다.
+          contentInsetAdjustmentBehavior="automatic"
           allowsLinkPreview={false}
           webviewDebuggingEnabled={__DEV__}
           incognito={false}

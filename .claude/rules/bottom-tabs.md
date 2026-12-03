@@ -15,4 +15,4 @@ paths:
   - 공용 prop은 `process.env.EXPO_OS === 'android'`일 때만: 배경 `card`, 아이콘·라벨 선택 `ink`/비선택 `secondaryText`, 라벨 크기 `TAB_LABEL_FONT_SIZE`(M3 label-medium 12sp, 선택/비선택 같은 크기, `config/tabs.ts`).
   - **바 높이는 바꾸지 않는다.** `NativeTabs`/react-native-screens에 높이 prop이 없고, Material이 최소 높이(M3 80dp) + 시스템 내비게이션 바 인셋으로 정한다(48dp 터치 영역·큰 글꼴 대응 포함). 아이콘·인디케이터 크기도 expo-router가 노출하지 않는다. 비공개 Material 리소스 덮어쓰기, config plugin, `unstable_nativeProps`, 커스텀 탭 바로 줄이지 않는다.
   - 별도 Compose 탭 바, `js-tabs`, JS 커스텀 탭 바를 만들지 않는다. 항상 `NativeTabs`다.
-- 탭 바는 레이아웃 흐름 안에 있어 화면이 하단 패딩을 따로 줄 필요가 없다 (`TabScreen` 사용).
+- 화면이 하단 패딩을 따로 주지 않는다 (`TabScreen` 사용). Android는 `NativeTabs`가 하단 safe area로 감싸고, iOS는 내용이 Liquid Glass 바 뒤로 흐르며 첫 스크롤 뷰가 자동 인셋된다. WebView는 `WebScreen`의 `contentInsetAdjustmentBehavior="automatic"`으로 같은 결과(`docs/architecture/webview.md` "인셋").
