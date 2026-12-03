@@ -17,7 +17,9 @@ import { useEnrollBiometric } from '../mutations/use-biometric-enrollment';
  */
 export function useBiometricStepUpScreen() {
   const { t } = useTranslation();
-  const flow = useStepUpFlowState();
+  const stored = useStepUpFlowState();
+  // 이 로그인 세션에서 시작한 본인 확인만 쓴다(이전 세션의 늦은 응답이 보이지 않게).
+  const flow = stored && isStepUpCurrent(stored) ? stored : null;
   const runOnce = useRunOnce();
   const close = () => navigateOnce(() => router.back());
   const failed = () => showErrorToast({ id: 'biometric-enroll', title: t('auth.biometricLogin.enrollFailed') });
@@ -47,7 +49,7 @@ export function useBiometricStepUpScreen() {
     flow,
     continuing: enroll.isPending,
     onVerified: () => {
-      if (flow && isStepUpCurrent(flow)) runOnce((done) => enroll.mutate(undefined, { onSettled: done }));
+      if (flow) runOnce((done) => enroll.mutate(undefined, { onSettled: done }));
     },
     cancel: close,
   };

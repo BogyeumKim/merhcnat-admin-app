@@ -52,11 +52,11 @@ export function useBiometricSettings() {
     void refreshBiometricStatus();
   }, []);
 
-  const beginStepUp = useBeginStepUp(() => void openSheet('/biometric-step-up'));
+  const beginStepUp = useBeginStepUp();
   const enroll = useEnrollBiometric({
     onSuccess: (result) => {
       if (result === 'enrolled') showSuccessToast({ id: 'biometric-enrolled', title: t('auth.biometricLogin.enrolled') });
-      else if (result === 'stepUpRequired') void beginStepUp.begin();
+      else if (result === 'stepUpRequired') beginStepUp.begin(() => void openSheet('/biometric-step-up'));
       else if (result !== 'cancelled') showFailed();
     },
     onError: presentError,

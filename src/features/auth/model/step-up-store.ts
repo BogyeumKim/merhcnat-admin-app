@@ -17,8 +17,8 @@ const initialState: { flow: StepUpFlow | null; nextId: number } = { flow: null, 
 const useStepUpStore = create(
   combine(initialState, (set) => ({
     actions: {
-      start: (methods: ChallengeOption[]) =>
-        set((state) => ({ flow: { methods, flowId: state.nextId, generation: getSessionGeneration() }, nextId: state.nextId + 1 })),
+      start: (methods: ChallengeOption[], generation: number) =>
+        set((state) => ({ flow: { methods, flowId: state.nextId, generation }, nextId: state.nextId + 1 })),
       clear: () => set({ flow: null }),
     },
   })),
@@ -26,7 +26,11 @@ const useStepUpStore = create(
 
 export const useStepUpFlowState = () => useStepUpStore((state) => state.flow);
 
-export const startStepUpFlow = (methods: ChallengeOption[]) => useStepUpStore.getState().actions.start(methods);
+/**
+ * `generation`: step-up 시작 **요청을 보낼 때** 읽은 세션 세대. 응답 시점에 읽으면, 로그아웃 뒤 다른 계정이 로그인한 세션(로그인은 세대를
+ * 올리지 않음)에 이전 계정의 늦은 응답이 붙을 수 있다. 호출자는 응답 때 세대가 바뀌었으면 이 함수를 부르지 않는다.
+ */
+export const startStepUpFlow = (methods: ChallengeOption[], generation: number) => useStepUpStore.getState().actions.start(methods, generation);
 
 export const clearStepUpFlow = () => useStepUpStore.getState().actions.clear();
 

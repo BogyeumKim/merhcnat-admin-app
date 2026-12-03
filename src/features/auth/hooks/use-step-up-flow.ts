@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import type { ApiError } from '@/shared/api/errors';
+import { getSessionGeneration } from '@/shared/api/session-token';
 import { useTranslation } from '@/shared/i18n';
 import { useErrorPresenter } from '@/shared/lib/use-error-presenter';
 import { useRunOnce } from '@/shared/lib/use-run-once';
@@ -45,20 +46,28 @@ export function useStepUpFlow({ methods, onVerified, onCancel, ownsSheetDetents 
   const presentError = useErrorPresenter({ onInline: ({ code }) => setErrorCode(code) });
   const clearError = () => setErrorCode(null);
 
-  const restart = useStartStepUp({
-    onSuccess: (next) => {
-      if (next.length === 0) {
-        showErrorToast({ id: 'step-up-no-contact', title: t('auth.stepUp.noContact') });
+  const restart = useStartStepUp();
+
+  /** `STEP_UP_EXPIRED`: 처음부터 다시. 세대는 요청 때 읽고, 결과는 이 화면이 남아 있고 같은 세션일 때만 쓴다(호출 옵션 콜백). */
+  const startOver = () => {
+    const generation = getSessionGeneration();
+    restart.mutate(undefined, {
+      onSuccess: (next) => {
+        if (generation !== getSessionGeneration()) return;
+        if (next.length === 0) {
+          showErrorToast({ id: 'step-up-no-contact', title: t('auth.stepUp.noContact') });
+          onCancel();
+          return;
+        }
+        startStepUpFlow(next, generation);
+      },
+      onError: (error) => {
+        if (generation !== getSessionGeneration()) return;
+        presentError(error);
         onCancel();
-        return;
-      }
-      startStepUpFlow(next);
-    },
-    onError: (error) => {
-      presentError(error);
-      onCancel();
-    },
-  });
+      },
+    });
+  };
 
   const handleError = (error: ApiError) => {
     if (error.code === 'STEP_UP_SEND_LIMIT_EXCEEDED') {
@@ -68,7 +77,7 @@ export function useStepUpFlow({ methods, onVerified, onCancel, ownsSheetDetents 
     }
     if (error.code === 'STEP_UP_EXPIRED') {
       showErrorToast({ id: `error:${error.code}`, title: t(`errors.${error.code}`) });
-      restart.mutate();
+      startOver();
       return;
     }
     presentError(error);

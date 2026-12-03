@@ -27,7 +27,9 @@ import { useEnrollBiometric } from '../mutations/use-biometric-enrollment';
 export function useBiometricOffer() {
   const { t } = useTranslation();
   const kind = useBiometricOfferKind();
-  const stepUp = useStepUpFlowState();
+  const flow = useStepUpFlowState();
+  // 이 로그인 세션에서 시작한 본인 확인만 그린다(이전 세션의 늦은 응답이 남아 있어도 보이지 않게).
+  const stepUp = flow && isStepUpCurrent(flow) ? flow : null;
   const runOnce = useRunOnce();
   /** 등록에 성공했거나 진행 중: 닫혀도 끄지 않는다(진행 중인 등록과 서버 해제가 겹치지 않게). */
   const keepRef = useRef(false);
@@ -37,7 +39,7 @@ export function useBiometricOffer() {
     showErrorToast({ id: 'biometric-enroll', title: t('auth.biometricLogin.enrollFailed') });
   };
   const presentError = useErrorPresenter({ onInline: failed });
-  const beginStepUp = useBeginStepUp(() => undefined);
+  const beginStepUp = useBeginStepUp();
 
   const handleResult = (result: BiometricEnrollResult, afterStepUp: boolean) => {
     switch (result) {
@@ -56,7 +58,8 @@ export function useBiometricOffer() {
           close();
           return;
         }
-        void beginStepUp.begin();
+        // 본인 확인 상태가 store에 들어오면 이 시트가 본인 확인 화면으로 바뀐다(따로 할 화면 동작 없음).
+        beginStepUp.begin(() => undefined);
         return;
       case 'lockedOut':
       case 'unavailable':
@@ -71,10 +74,6 @@ export function useBiometricOffer() {
     onMutate: () => {
       keepRef.current = true;
     },
-    onError: (error) => {
-      keepRef.current = false;
-      presentError(error);
-    },
   });
 
   // 스와이프·뒤로가기로 닫혀도 같다: 화면이 사라지면 본인 확인 상태와 후속 작업이 끝난다.
@@ -86,8 +85,19 @@ export function useBiometricOffer() {
     [kind],
   );
 
+  /** 본인 확인 뒤에는 서버·네트워크 오류로 끝나도 시트를 닫는다(설정의 본인 확인 시트와 같게). 그 전에는 시트를 두어 다시 고르게 한다. */
   const register = (afterStepUp: boolean) =>
-    runOnce((done) => enroll.mutate(undefined, { onSuccess: (result) => handleResult(result, afterStepUp), onSettled: done }));
+    runOnce((done) =>
+      enroll.mutate(undefined, {
+        onSuccess: (result) => handleResult(result, afterStepUp),
+        onError: (error) => {
+          keepRef.current = false;
+          presentError(error);
+          if (afterStepUp) close();
+        },
+        onSettled: done,
+      }),
+    );
 
   return {
     kind,
@@ -97,7 +107,7 @@ export function useBiometricOffer() {
     register: () => register(false),
     /** 본인 확인 성공: 그 로그인 세션이 이어질 때만 바로 등록한다. */
     onStepUpVerified: () => {
-      if (stepUp && isStepUpCurrent(stepUp)) register(true);
+      if (stepUp) register(true);
     },
     later: close,
     never: () => {
