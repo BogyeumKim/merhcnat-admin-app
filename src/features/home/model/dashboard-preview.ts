@@ -6,8 +6,11 @@ import { dummyDashboardPreview } from './home-dummy';
  * 카드는 이 모양의 값만 받으므로, 바꿀 곳은 화면 훅(`useHomeScreen`) 한 곳이다.
  */
 
-/** 이번 주 평일 하루의 입금. `amount`가 `null`이면 그날 입금이 없다. */
-export type SettlementDay = { date: string; amount: number | null };
+/**
+ * 이번 주 평일 하루의 입금. `amount`가 `null`이면 그날 입금이 없다.
+ * `paid`: 입금이 확인됐다(서버의 입금 완료 상태). 오늘 건도 확인 전에는 "오늘 입금 예정", 확인 뒤에만 "오늘 입금 완료"(국내 금융 앱 관행, 웹과 같은 기준).
+ */
+export type SettlementDay = { date: string; amount: number | null; paid: boolean };
 
 export type SalesReport = {
   /** 이번 주 월요일 0시부터 지금까지의 매출. */

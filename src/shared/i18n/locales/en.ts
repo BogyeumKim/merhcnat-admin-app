@@ -342,7 +342,7 @@ export const en = {
     legalEft: 'Electronic finance terms',
     scopeAll: 'All stores',
     merchantCount: '{{count}} stores',
-    depositToday: "Today's payout",
+    depositToday: 'Payout due today',
     depositOn: 'Payout on {{date}}',
     monthSince: 'Since {{date}}',
     monthCompare: {
@@ -377,7 +377,8 @@ export const en = {
     settlementTotal: 'Total this week {{amount}}',
     settlementStatus: {
       done: 'Paid',
-      today: 'Paid today',
+      paidToday: 'Paid today',
+      dueToday: 'Due today',
       upcoming: 'Scheduled',
       none: 'No payout',
     },

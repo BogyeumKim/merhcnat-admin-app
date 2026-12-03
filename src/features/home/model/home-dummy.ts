@@ -9,25 +9,29 @@ import type { HomeSummary } from './schemas';
  * 카드끼리 숫자가 맞도록 같은 표에서 계산한다:
  * - 오늘 매출 = 최근 7일의 마지막 날 = 결제수단별 합계(125만, 승인 38건·취소 2건).
  * - 매출 리포트 "이번 주" = 이번 주 월요일부터 오늘까지 일별 매출의 합, "지난주 같은 기간" = 7일 전 같은 구간의 합.
- *   금요일(2026-12-04)에는 435만 · 359만으로 웹 매출 리포트 더미와 같다. 시간대별 막대도 "이번 주" 합계를 나눈 값이다.
+ *   금요일(2026-12-04)에는 435만 · 359.5만(+21%)으로 웹 더미와 같다. 시간대별 막대도 "이번 주" 합계를 나눈 값이다.
  * - 이번 달 = 1일부터 오늘까지 일별 매출의 합(12/4: 370만), 지난달 같은 날까지도 같은 표에서 계산한다.
  * - 다음 정산 = 오늘 이후 첫 입금일(이번 주 정산 목록의 같은 날, 같은 금액). 보류 1건은 웹 정산 더미와 같다.
  * 날짜는 기기 시간대의 오늘을 기준으로 매번 만든다(어느 날 열어도 "오늘"·"이번 주"가 실제 달력과 맞다).
  * 서버가 언어에 맞춰 보낼 표시 문구(결제수단 이름, 정산 주기, 계좌, 결제 서비스)는 현재 UI 언어의 i18n 문구(`home.dummy.*`)로 만든다.
  * 상호·공지 제목은 서버 콘텐츠라 번역하지 않는다. 언어를 바꾸면 쿼리 키(언어 포함)가 바뀌어 다시 만든다.
- * 금액은 예시임을 알 수 있는 1만 원 단위 값만 쓰고, 가맹점·사람을 가리키는 값(실제 상호·사업자번호·계좌)은 넣지 않는다.
+ * 금액은 예시임을 알 수 있는 둥근 값(웹 더미와 같은 값)만 쓰고, 가맹점·사람을 가리키는 값(실제 상호·사업자번호·계좌)은 넣지 않는다.
  * 서버 연결은 `api/home-data-source.ts`의 스위치 하나로 바꾼다(이 파일은 그때 지운다).
  */
 
-/** 최근 14일 매출(원, 오래된 순, 마지막이 오늘). 지난주 같은 기간 비교에 14일이 필요하다. */
+/**
+ * 최근 14일 매출(원, 오래된 순, 마지막이 오늘). 지난주 같은 기간 비교에 14일이 필요하다.
+ * 웹 더미(리포트·거래·정산 공용, 기준일 2026-12-04 금)와 같은 값: 이번 주 11/30–12/4 = 65·69·65·111·125만(합 435만),
+ * 지난주 같은 기간 11/23–11/27 합 359.5만(+21%), 최근 7일 595만, 이번 달 370만.
+ */
 const DAILY_SALES: readonly number[] = [
-  900_000, 610_000, 650_000, 700_000, 640_000, 760_000, 840_000, 920_000, 680_000, 650_000, 700_000, 610_000, 1_140_000, 1_250_000,
+  900_000, 610_000, 650_000, 700_000, 640_000, 760_000, 845_000, 920_000, 680_000, 650_000, 690_000, 650_000, 1_110_000, 1_250_000,
 ];
 const TODAY_SALES = DAILY_SALES[DAILY_SALES.length - 1] ?? 0;
 
 /**
  * 요일별 입금액(원, 일요일부터. D+1 영업일 정산에서 수수료를 뺀 값: 월요일은 금·토·일 매출이 한꺼번에 들어온다). 주말은 입금 없음.
- * 이번 주 합계 542만, 금요일 입금 111만(목요일 매출 114만).
+ * 이번 주 합계 542만, 금요일 입금 111만(목요일 매출 111만). 웹 정산 더미와 같은 값.
  */
 const DEPOSIT_BY_WEEKDAY: readonly (number | null)[] = [null, 2_390_000, 640_000, 680_000, 600_000, 1_110_000, null];
 
@@ -98,9 +102,9 @@ function nextDeposit(asOf: number): SettlementDay {
   for (let offset = 0; offset < 7; offset += 1) {
     const date = daysAgo(asOf, -offset);
     const amount = depositOn(date);
-    if (amount != null) return { date, amount };
+    if (amount != null) return { date, amount, paid: false };
   }
-  return { date: todayIsoDate(new Date(asOf)), amount: null };
+  return { date: todayIsoDate(new Date(asOf)), amount: null, paid: false };
 }
 
 /** 더미 요약(`GET /api/home/summary`와 같은 모양). */
@@ -143,7 +147,8 @@ export function dummyDashboardPreview(asOf: number): DashboardPreview {
   const thisWeek = sumDays(0, span);
   return {
     payoutHoldCount: 1,
-    settlementWeek: businessDaysOfWeek(asOf).map((date) => ({ date, amount: depositOn(date) })),
+    // 지난 날은 입금 완료, 오늘·앞날은 예정(오늘 건은 아직 입금 확인 전: "오늘 입금 예정").
+    settlementWeek: businessDaysOfWeek(asOf).map((date) => ({ date, amount: depositOn(date), paid: date < todayIsoDate(new Date(asOf)) })),
     salesReport: { thisWeek, lastWeekToDate: sumDays(7, span), hourly: split(thisWeek, HOURLY_WEIGHTS) },
   };
 }

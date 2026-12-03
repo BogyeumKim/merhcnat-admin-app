@@ -13,12 +13,16 @@ import { formatAmount, formatDayLabel, formatDayLabelLong } from '../model/forma
 /** 값이 없는 칸의 표시. 스크린 리더는 "정보 없음"을 읽는다(내 가맹점·7일 카드와 같음). */
 const NO_VALUE = '-';
 
-type Status = 'done' | 'today' | 'upcoming' | 'none';
+type Status = 'done' | 'paidToday' | 'dueToday' | 'upcoming' | 'none';
 
+/**
+ * 상태는 입금 확인 여부(`paid`)와 날짜로 정한다. 오늘 건은 확인 전 "오늘 입금 예정", 확인 뒤 "오늘 입금 완료"
+ * (날짜만으로 "오늘 입금"이라 하면 아직 들어오지 않은 돈을 들어온 것처럼 읽힌다. 국내 금융 앱 관행, 웹과 같은 기준, 2026-12-04).
+ */
 function statusOf(day: SettlementDay, today: string): Status {
   if (day.amount == null) return 'none';
-  if (day.date < today) return 'done';
-  return day.date === today ? 'today' : 'upcoming';
+  if (day.date === today) return day.paid ? 'paidToday' : 'dueToday';
+  return day.paid ? 'done' : 'upcoming';
 }
 
 type Props = {
@@ -33,7 +37,7 @@ type Props = {
 /**
  * "이번 주 정산" = 정산 달력 미니뷰(토스페이먼츠·캐시노트의 입금 예정 목록): 이번 주 월–금 다섯 행 [날짜 / 상태 | 금액]과 이번 주 합계.
  * 달력 격자 대신 행 목록인 이유: 요일 이름이 1/7 칸에 들어가야 하는 격자는 가장 큰 글꼴에서 글자가 세로로 쪼개진다(7일 카드와 같은 판단).
- * 오늘 입금은 옅은 action 바탕 이름표로 한 번만 강조한다. 뜻은 색이 아니라 상태 문구("입금 완료·오늘 입금·입금 예정")로 전한다.
+ * 오늘 입금은 옅은 action 바탕 이름표로 한 번만 강조한다. 뜻은 색이 아니라 상태 문구("입금 완료·오늘 입금 예정·오늘 입금 완료·입금 예정")로 전한다.
  * 빈 상태(이번 주 입금이 하나도 없음): 같은 다섯 행에 금액 "-", 합계 자리에 "이번 주 입금 예정이 없어요"(카드 높이 유지).
  */
 export function SettlementWeekCard({ days, today, onOpenCalendar }: Props) {
@@ -68,7 +72,7 @@ function SettlementRow({ day, status, hidden }: { day: SettlementDay; status: St
   const statusText = t(`home.settlementStatus.${status}`);
   const shown = day.amount == null ? NO_VALUE : hidden ? t('home.hiddenAmount') : t('home.amount', { amount: formatAmount(day.amount) });
   const spoken = day.amount == null ? t('home.noValue') : hidden ? t('home.hiddenAmountA11y') : shown;
-  const isToday = status === 'today';
+  const isToday = status === 'paidToday' || status === 'dueToday';
 
   return (
     <View

@@ -381,7 +381,8 @@ export const ko: typeof en = {
     settlementTotal: '이번 주 입금 합계 {{amount}}',
     settlementStatus: {
       done: '입금 완료',
-      today: '오늘 입금',
+      paidToday: '오늘 입금 완료',
+      dueToday: '오늘 입금 예정',
       upcoming: '입금 예정',
       none: '입금 없음',
     },
