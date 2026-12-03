@@ -354,7 +354,7 @@ export const ko: typeof en = {
       down: '지난달 같은 날보다 {{percent}}% 적어요',
       same: '지난달 같은 날과 비슷해요',
     },
-    weekInsight: '최근 7일 중 {{day}} 매출이 가장 많았어요',
+    weekInsight: '지난 {{days}}일 중 {{day}} 매출이 가장 많았어요',
     storeStatus: '상태',
     todoTitle: '확인할 일',
     todoEmpty: '확인할 일이 없어요',

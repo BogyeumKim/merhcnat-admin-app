@@ -69,7 +69,7 @@ export function WeekCard({ days, asOf }: Props) {
         <View style={{ gap: spacing.xxs }}>
           {peak ? (
             <AppText variant="subhead" tone="secondary">
-              {t('home.weekInsight', { day: formatWeekdayLong(peak.date) })}
+              {t('home.weekInsight', { days: averageDays, day: formatWeekdayLong(peak.date) })}
             </AppText>
           ) : null}
           <AppText variant="caption" tone="secondary" tabular>

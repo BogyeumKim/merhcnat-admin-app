@@ -89,7 +89,7 @@ export function WeekCard({ days, asOf }: Props) {
       <Column spacing={spacing.xxs} style={{ width: '100%' }}>
         {peak ? (
           <NativeText variant="subhead" tone="secondary">
-            {t('home.weekInsight', { day: formatWeekdayLong(peak.date) })}
+            {t('home.weekInsight', { days: averageDays, day: formatWeekdayLong(peak.date) })}
           </NativeText>
         ) : null}
         <NativeText variant="caption" tone="secondary" tabular>

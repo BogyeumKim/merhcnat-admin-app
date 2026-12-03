@@ -1,10 +1,10 @@
 import { Column } from '@expo/ui';
-import * as Application from 'expo-application';
 import { Stack } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 
 import { useBiometricSettingsRow } from '@/features/auth';
 import { SUPPORTED_LANGUAGES, useTranslation, type Language } from '@/shared/i18n';
+import { appVersionLabel } from '@/shared/lib/app-version';
 import { spacing } from '@/shared/theme';
 import { InfoRows } from '@/shared/ui/info-rows';
 import { NativeText } from '@/shared/ui/native-text';
@@ -69,7 +69,7 @@ export default function SettingsScreen() {
           />
         </Section>
         <Section title={t('settings.about')}>
-          <InfoRows variant="settings" rows={[{ label: t('settings.version'), value: Application.nativeApplicationVersion ?? '-' }]} />
+          <InfoRows variant="settings" rows={[{ label: t('settings.version'), value: appVersionLabel() }]} />
         </Section>
       </TabScreen>
     </>

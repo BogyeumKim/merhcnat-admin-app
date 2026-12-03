@@ -54,15 +54,13 @@ export function TodoCard({ items }: { items: readonly TodoItem[] }) {
               onPress={item.onPress}
               style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm + spacing.xs, paddingVertical: ROW_PADDING }}>
               <IconBadge icon={item.icon} tone={item.tone} />
-              {/* 문구 | 건수. 한 줄에 들어가지 않으면 건수가 문구 아래 줄로 내려간다. */}
-              <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.sm + spacing.xs }}>
-                <AppText variant="body" style={{ flexGrow: 1 }}>
-                  {item.label}
-                </AppText>
-                <AppText variant="headline" tabular>
-                  {count}
-                </AppText>
-              </View>
+              {/* 문구 | 건수(목록 행 표준): 건수는 늘 오른쪽 끝·세로 가운데, 길면 문구만 줄바꿈한다(접힌 Duo 영어에서 건수가 아래 줄로 내려갔다). */}
+              <AppText variant="body" style={{ flex: 1 }}>
+                {item.label}
+              </AppText>
+              <AppText variant="headline" tabular>
+                {count}
+              </AppText>
               <AppIcon name={icons.chevronRight} size={18} color={colors.secondaryText} />
             </AppPressable>
           </Fragment>

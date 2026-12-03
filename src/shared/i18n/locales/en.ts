@@ -350,7 +350,7 @@ export const en = {
       down: '{{percent}}% less than this time last month',
       same: 'About the same as this time last month',
     },
-    weekInsight: '{{day}} had the highest sales in the last 7 days',
+    weekInsight: '{{day}} had the highest sales of the prior {{days}} days',
     storeStatus: 'Status',
     todoTitle: 'To do',
     todoEmpty: 'Nothing to check',

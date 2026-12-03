@@ -9,6 +9,7 @@ import { icons } from './icons';
 import { LIST_ROW_GAP, LIST_ROW_PADDING } from './list-row-metrics';
 import { MenuRow } from './menu-row';
 import type { MenuRowOption } from './menu-row.types';
+import { NativeSwitch } from './native-switch';
 import { NativeText } from './native-text';
 import type { NativeTextTone } from './native-text.types';
 import { pressableA11y } from './pressable-a11y';
@@ -18,6 +19,7 @@ import { pressableA11y } from './pressable-a11y';
  * `tone`: 값 글자 색(강조가 필요한 값). 기본은 본문색(`status`) 또는 보조색(`settings`).
  * `onPress`: 하위 화면·다른 앱으로 가는 탐색 행(오른쪽 값 + 쉐브론). 스크린 리더는 "라벨, 값, 버튼"으로 읽는다.
  * `menu`: 누르면 그 자리에 선택 메뉴가 열리는 행(설정 > 언어, `MenuRow`). 끝 표시는 위아래 chevron(iOS)·드롭다운 화살표(Android).
+ * `toggle`: 라벨 + 스위치 행(`NativeSwitch`, 행 전체가 스위치). 값 글자는 쓰지 않는다(스위치가 상태).
  */
 type InfoRow = {
   label: string;
@@ -25,6 +27,7 @@ type InfoRow = {
   tone?: NativeTextTone;
   onPress?: () => void;
   menu?: { options: readonly MenuRowOption[]; selected: string; onSelect: (value: string) => void };
+  toggle?: { value: boolean; onValueChange: (value: boolean) => void; disabled?: boolean };
   testID?: string;
 };
 
@@ -35,6 +38,8 @@ type InfoRow = {
 type InfoRowsVariant = 'status' | 'settings';
 
 const CHEVRON = 14;
+/** 스위치 행의 위아래 여백: 스위치 자체가 글자 줄보다 높아(Android 48dp 터치 영역, iOS 31pt) 글자 행보다 줄인다. */
+const TOGGLE_PADDING = spacing.xs;
 
 /**
  * 라벨/값 행을 둥근 그룹 하나에 헤어라인으로 나눠 담는다. 라벨은 왼쪽, 값은 오른쪽 끝.
@@ -51,7 +56,17 @@ export function InfoRows({ rows, variant = 'status' }: { rows: readonly InfoRow[
       {rows.map((row, index) => (
         <Column key={row.label} style={{ width: '100%' }}>
           {index > 0 ? <Divider color={colors.hairline} /> : null}
-          {row.menu ? (
+          {row.toggle ? (
+            <Column style={{ width: '100%', paddingVertical: TOGGLE_PADDING }}>
+              <NativeSwitch
+                testID={row.testID}
+                label={row.label}
+                value={row.toggle.value}
+                disabled={row.toggle.disabled}
+                onValueChange={row.toggle.onValueChange}
+              />
+            </Column>
+          ) : row.menu ? (
             <MenuRow
               testID={row.testID}
               label={row.label}
