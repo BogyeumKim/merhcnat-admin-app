@@ -11,7 +11,7 @@ import { isSignedInNow, signOutLocally } from './session-store';
  *    (401 `SESSION_EXPIRED`와 같은 경로). 판단의 주체는 서버이며, 이전 사용자의 화면이 다시 보이지 않게 하는 보안 조치다.
  * 2. 아직 로그인 상태면 알림 권한이 바뀌었을 때만 서버에 다시 반영한다(권한 요청 없음).
  * 3. 생체 상태(`biometric-status`)를 다시 읽는다: 기기 설정에서 지문·얼굴을 지우거나 추가하고 돌아오면 가용성이 바뀐다
- *    (설정 화면·웹 `prefs.biometric`이 따라간다. 키 무효화 자체는 프롬프트 없이 알 수 없어 다음 로그인 생체 단계에서 감지된다).
+ *    (열려 있는 설정 화면·행이 따라간다. 키 무효화 자체는 프롬프트 없이 알 수 없어 다음 로그인 생체 단계에서 감지된다).
  */
 export function handleAppForeground() {
   if (!isSignedInNow()) return;

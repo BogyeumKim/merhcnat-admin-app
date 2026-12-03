@@ -11,7 +11,7 @@ import type { Language } from '@/shared/i18n';
 export const BRIDGE_VERSION = 1;
 
 /** 웹이 열어 달라고 할 수 있는 네이티브 화면(허용 목록). 모르는 값은 스키마가 버린다. */
-export const NATIVE_SCREENS = ['settings', 'biometric'] as const;
+export const NATIVE_SCREENS = ['settings'] as const;
 export type NativeScreen = (typeof NATIVE_SCREENS)[number];
 
 /** 가맹점 범위 값의 최대 길이(웹과 같은 한도). */
@@ -102,12 +102,6 @@ type AppPayloads = {
     fontScale?: number;
     colorScheme?: 'light' | 'dark' | null;
     locale?: Language;
-    /**
-     * 이 기기의 생체 인증 로그인 상태(전체메뉴 행 표시용, 앱이 로그인 뒤 계산한 값). 계산 전에는 보내지 않는다.
-     * `on` 등록됨 · `off` 쓸 수 있지만 미등록 · `reenroll` 생체 정보 변경으로 해제돼 재등록 대기 · `unavailable` 대상 아님(TOTP)·기기에서 쓸 수 없음.
-     * 표시용일 뿐 권한 판단에 쓰지 않는다.
-     */
-    biometric?: 'on' | 'off' | 'reenroll' | 'unavailable';
   };
 };
 

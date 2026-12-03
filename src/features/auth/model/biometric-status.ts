@@ -7,8 +7,8 @@ import { biometricKey, type BiometricAvailability } from './biometric-key';
 import { hasMarker, readOwner } from './biometric-markers';
 
 /**
- * 이 기기의 생체 인증 로그인 상태(메모리 전용, 로그인 세션 동안). 설정 행·`/settings/biometric` 화면·웹 브리지 `prefs.biometric`이
- * 모두 이 값 하나를 읽는다(화면마다 따로 계산하지 않는다).
+ * 이 기기의 생체 인증 로그인 상태(메모리 전용, 로그인 세션 동안). 설정 > 보안 행과 `/settings/biometric` 화면이 이 값 하나를 읽는다
+ * (화면마다 따로 계산하지 않는다). 생체 인증 진입점은 네이티브 설정 하나뿐이라 웹에는 보내지 않는다(2026-12-03 사용자 결정).
  * - `on`: 이 계정이 이 기기에 등록함(주인 표식 일치 + "등록됨" 표식 + 키). 키가 실제로 유효한지는 프롬프트 없이 알 수 없어
  *   표식·키 존재로 판단한다(`biometric-key.ts`).
  * - `off`: 대상 계정이고 생체를 쓸 수 있지만 등록하지 않음.

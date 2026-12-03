@@ -28,7 +28,7 @@ export function useBiometricSettingsRow() {
 }
 
 /**
- * `/settings/biometric` 화면의 동작. 상태는 `biometric-status` 한 곳에서 읽는다(설정 행·웹 `prefs.biometric`과 같은 값).
+ * `/settings/biometric` 화면의 동작. 상태는 `biometric-status` 한 곳에서 읽는다(설정 행과 같은 값).
  * - 켜기: 등록 제안의 [등록하기]와 같다("다시 보지 않기"를 고른 사용자도 여기서 켠다). 로그인 뒤 300초가 지나 서버가 본인 확인을
  *   요구하면(`stepUpRequired`) 본인 확인 시트(`/biometric-step-up`, 로그인 인증번호 시트 부품)를 띄우고, 확인되면 그 시트가 바로 등록한다.
  *   재등록 대기(`reenroll`, 생체 정보 변경)면 바로 등록하지 않고 재등록 안내 시트와 같은 경고(다른 사람의 지문·얼굴이 추가됐을 수 있음)를
