@@ -38,6 +38,7 @@ import { HOME_PANE_FLEX } from '../model/home-layout';
  *
  * 스크롤 뷰가 화면의 첫 자식 사슬이다(`collapsable={false}` 래퍼 → `ScrollView`): `NativeTabs`가 이 스크롤 뷰로 탭 다시 누르기(맨 위로),
  * iOS 자동 인셋, 스크롤 시 탭 바 최소화를 붙인다. 래퍼가 위 여백(`useScreenTopInset`)과 좌우 safe area를 가진다.
+ * 상태 표시줄 영역은 스크롤 뷰 뒤(위)의 보호 막이 페이지 배경색으로 덮는다(edge-to-edge 표준).
  */
 export default function HomeScreen() {
   const { t } = useTranslation();
@@ -106,6 +107,16 @@ export default function HomeScreen() {
           </View>
         </View>
       </ScrollView>
+      {/*
+        상태 표시줄 보호 막(Android edge-to-edge "system bar protection", M3 상단 영역의 불투명 surface): 위 여백과 같은 높이를
+        페이지 배경색으로 덮어, 스크롤된 카드가 투명한 상태 표시줄의 시계·아이콘 아래로 비치지 않게 한다(펼친 Fold 실측: 래퍼 패딩만으로는
+        카드가 상태 표시줄 영역에 그려졌다). 스크롤 뷰보다 뒤에 두어 위에 그려지고, 터치·스크린 리더에서는 빠진다.
+        iOS도 같은 구조다(헤더 없는 화면이라 큰 제목 내비게이션 바의 스크롤 가장자리처럼 단색 띠).
+      */}
+      <View
+        importantForAccessibility="no-hide-descendants"
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: topInset, backgroundColor: colors.canvas, pointerEvents: 'none' }}
+      />
     </View>
   );
 }
