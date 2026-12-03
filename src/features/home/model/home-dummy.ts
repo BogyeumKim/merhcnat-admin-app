@@ -1,3 +1,5 @@
+import { translate } from '@/shared/i18n';
+
 import type { DashboardPreview, SettlementDay } from './dashboard-preview';
 import { todayIsoDate } from './format';
 import type { HomeSummary } from './schemas';
@@ -11,6 +13,8 @@ import type { HomeSummary } from './schemas';
  * - 이번 달 = 1일부터 오늘까지 일별 매출의 합(12/4: 370만), 지난달 같은 날까지도 같은 표에서 계산한다.
  * - 다음 정산 = 오늘 이후 첫 입금일(이번 주 정산 목록의 같은 날, 같은 금액). 보류 1건은 웹 정산 더미와 같다.
  * 날짜는 기기 시간대의 오늘을 기준으로 매번 만든다(어느 날 열어도 "오늘"·"이번 주"가 실제 달력과 맞다).
+ * 서버가 언어에 맞춰 보낼 표시 문구(결제수단 이름, 정산 주기, 계좌, 결제 서비스)는 현재 UI 언어의 i18n 문구(`home.dummy.*`)로 만든다.
+ * 상호·공지 제목은 서버 콘텐츠라 번역하지 않는다. 언어를 바꾸면 쿼리 키(언어 포함)가 바뀌어 다시 만든다.
  * 금액은 예시임을 알 수 있는 1만 원 단위 값만 쓰고, 가맹점·사람을 가리키는 값(실제 상호·사업자번호·계좌)은 넣지 않는다.
  * 서버 연결은 `api/home-data-source.ts`의 스위치 하나로 바꾼다(이 파일은 그때 지운다).
  */
@@ -119,16 +123,16 @@ export function dummyHomeSummary(asOf: number): HomeSummary {
     pendingCancelRequestCount: 1,
     weeklySales: DAILY_SALES.slice(-7).map((amount, index) => ({ date: daysAgo(asOf, 6 - index), amount })),
     paymentMethodSales: [
-      { name: '신용·체크카드', amount: 1_030_000 },
-      { name: '간편결제', amount: 170_000 },
-      { name: '문자·카카오톡 결제', amount: TODAY_SALES - 1_030_000 - 170_000 },
+      { name: translate('home.dummy.methodCard'), amount: 1_030_000 },
+      { name: translate('home.dummy.methodEasyPay'), amount: 170_000 },
+      { name: translate('home.dummy.methodMessaging'), amount: TODAY_SALES - 1_030_000 - 170_000 },
     ],
     store: {
       normal: true,
       bizNo: '000-00-*****',
-      settlementCycle: 'D+1 영업일',
-      settlementAccount: '샘플은행 ••0000',
-      services: '카드결제 · 키인결제 · SMS결제',
+      settlementCycle: translate('home.dummy.settlementCycle'),
+      settlementAccount: translate('home.dummy.settlementAccount'),
+      services: translate('home.dummy.services'),
     },
   };
 }

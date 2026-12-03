@@ -1,4 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+
+import { useCurrentLanguage } from '@/shared/i18n';
 
 import { homeQueryKeys } from './query-keys';
 import { loadHomeSummary } from '../api/home-data-source';
@@ -8,5 +10,12 @@ const HOME_SUMMARY_STALE_MS = 60 * 1000;
 
 /** 홈 수치 데이터(출처는 `HOME_DATA_SOURCE`: 더미 또는 서버). 갱신 중이거나 갱신이 실패해도 캐시된 데이터를 화면에 유지한다. */
 export function useHomeSummaryData() {
-  return useQuery({ queryKey: homeQueryKeys.summary(), queryFn: loadHomeSummary, staleTime: HOME_SUMMARY_STALE_MS });
+  const language = useCurrentLanguage();
+  // 언어를 바꾸는 동안 이전 언어의 수치를 유지한다(불러오는 중 카드로 깜박이지 않게).
+  return useQuery({
+    queryKey: homeQueryKeys.summary(language),
+    queryFn: loadHomeSummary,
+    staleTime: HOME_SUMMARY_STALE_MS,
+    placeholderData: keepPreviousData,
+  });
 }

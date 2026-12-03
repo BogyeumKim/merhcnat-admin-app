@@ -41,7 +41,7 @@ export function LegacyWeekCard({ days, asOf }: Props) {
   const { t } = useTranslation();
   const colors = useNativeColors();
   const hidden = useAmountsHidden();
-  const { average, peak, max, empty } = summarizeWeek(days);
+  const { average, averageDays, peak, max, empty } = summarizeWeek(days);
   const todayIndex = days.length - 1;
 
   return (
@@ -51,7 +51,7 @@ export function LegacyWeekCard({ days, asOf }: Props) {
         trailing={
           empty
             ? undefined
-            : t('home.weekAverage', { amount: hidden ? t('home.hiddenAmount') : t('home.amount', { amount: formatAmount(average) }) })
+            : t('home.weekAverage', { days: averageDays, amount: hidden ? t('home.hiddenAmount') : t('home.amount', { amount: formatAmount(average) }) })
         }
       />
       <View style={{ gap: spacing.sm }}>

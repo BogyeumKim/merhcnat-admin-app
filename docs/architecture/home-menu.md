@@ -56,7 +56,7 @@
 - 동작은 `features/home/hooks/use-home-screen.ts`, 화면은 렌더링만. 쿼리 키는 `queries/query-keys.ts`(`homeQueryKeys.summary()`), `staleTime` 1분 + 앱 포그라운드 복귀 시 refetch.
 - 첫 로딩 중에는 "불러오는 중" 카드, 캐시 없이 실패하면 "다시 시도" 카드. 캐시가 있는 상태의 새로고침(⟳) 실패는 수치를 유지하고 `presentationOf`가 `toast`인 오류만 `error:<code>` 토스트로 알린다. 새로고침 중에는 기준 시각 대신 "새로고침 중".
 - `WeekCard`는 가로 막대 목록이다(아래 "홈 표준안"). 이전 세로 막대 판은 `legacy-20261203/legacy-week-card.tsx`.
-- 설정(2026-12-04 행 통일): 모든 항목이 같은 설정 목록 행(`InfoRows variant="settings"`: 라벨은 본문색, 현재 값은 보조색 보조 텍스트, 행 전체가 눌림)이다. 그룹은 알림(푸시 상태 `checking`/`granted`/`denied`/`unavailable` + "기기 설정 열기" 행) · 계정("비밀번호 변경" 행) · 보안(생체 인증 로그인 탐색 행) · 일반(언어) · 앱 정보(버전, `expo-application` 네이티브 버전). 목록 안에 버튼·입력란 모양을 섞지 않는다(이전: 외곽선 알약 `NativeButton` 두 개, Android에서 반 폭 분홍 `ExposedDropdownMenuBox` 언어 피커). 언어 행은 누르면 행에 붙은 네이티브 선택 메뉴(`MenuRow`: iOS SwiftUI `Menu` + inline `Picker`의 시스템 체크, Android M3 `DropdownMenu` + 체크 아이콘)가 열린다(Material 3 목록 + 메뉴, iOS HIG pop-up button). 생체 인증 화면의 스위치는 `NativeSwitch`(Android M3 `SwitchColors`에 브랜드 토큰).
+- 설정(2026-12-04 행 통일): 모든 항목이 같은 설정 목록 행(`InfoRows variant="settings"`: 라벨은 본문색, 현재 값은 보조색 보조 텍스트, 행 전체가 눌림)이다. Android는 설정 본문 끝에 아래 safe area(제스처 막대)를 더한다(`TabScreen`, 마지막 Version 행이 막대에 붙었다). 언어 메뉴(Android)는 행 끝 ▾에 붙어 값 쪽에서 열린다(`@expo/ui` 58.0.29 `DropdownMenu`에 offset·정렬 옵션이 없어 기준점 위치로 맞춤). 그룹은 알림(푸시 상태 `checking`/`granted`/`denied`/`unavailable` + "기기 설정 열기" 행) · 계정("비밀번호 변경" 행) · 보안(생체 인증 로그인 탐색 행) · 일반(언어) · 앱 정보(버전, `expo-application` 네이티브 버전). 목록 안에 버튼·입력란 모양을 섞지 않는다(이전: 외곽선 알약 `NativeButton` 두 개, Android에서 반 폭 분홍 `ExposedDropdownMenuBox` 언어 피커). 언어 행은 누르면 행에 붙은 네이티브 선택 메뉴(`MenuRow`: iOS SwiftUI `Menu` + inline `Picker`의 시스템 체크, Android M3 `DropdownMenu` + 체크 아이콘)가 열린다(Material 3 목록 + 메뉴, iOS HIG pop-up button). 생체 인증 화면의 스위치는 `NativeSwitch`(Android M3 `SwitchColors`에 브랜드 토큰).
 
 ## 홈 표준안 (2026-12-03, 판매자 대시보드)
 
@@ -71,13 +71,15 @@
 │ 오늘 매출(대표)                     │ │ 확인할 일        │
 │ 입금 예정 · 이번 달 매출 타일        │ │ (첫 결제 안내)   │
 │ 최근 7일(가로 막대 목록)             │ │ 이번 주 정산     │
-│ 오늘 결제수단별 매출                 │ │ 자주 쓰는 기능   │
-│ 매출 리포트(전주 대비 + 시간대)      │ │ 정산금 미리 받기 │
-│ 내 가맹점                           │ │ 부가세 신고      │
-└─────────────────────────────────────┘ │ 공지/혜택        │
+│ 매출 리포트(전주 대비 + 시간대)      │ │ 자주 쓰는 기능   │
+│ 내 가맹점                           │ │ 오늘 결제수단별  │
+└─────────────────────────────────────┘ │ 정산금 미리 받기 │
+                                        │ 부가세 신고      │
+                                        │ 공지/혜택        │
                                         │ 고객센터         │
                                         │ 약관·버전        │
                                         └──────────────────┘
+(2026-12-04: 결제수단별을 좁은 칸으로. 더미로 모든 카드가 찬 펼친 Fold·Duo에서 좁은 칸이 약관 아래로 크게 비었다.)
 한 칸(폰·큰 글꼴): 오늘 매출 → 확인할 일 → (첫 결제 안내) → 타일 → 이번 주 정산 → 자주 쓰는 기능 → 최근 7일 → 결제수단별
       → 매출 리포트 → 내 가맹점 → 선지급 → 부가세 → 공지 → 고객센터 → 약관
 ```
@@ -105,3 +107,6 @@
   - `EXPO_PUBLIC_API_MOCK=1`의 요약도 같은 더미를 쓴다(더미가 두 벌이 되지 않게).
 - **릴리스 전 확인**: `HOME_DATA_SOURCE`를 `'server'`로 바꾸고, 서버가 새 카드 필드를 주면 `dashboardPreview`를 서버 값으로 바꾼 뒤 `home-dummy.ts`를 지운다.
 - **기준 날짜는 하나**: "오늘"은 화면 훅이 수치를 가져온 시각(`dataUpdatedAt`)으로 정한 `home.today` 하나다. 카드는 렌더 중 시계를 읽지 않는다: React Compiler가 `todayIsoDate()` 결과를 입력이 바뀔 때까지 캐시해, 같은 ₩3,480,000 입금 타일이 펼친 Duo(자정 전 날짜 유지)에서는 "Next payout", 접힌 Duo(칸 수가 바뀌어 다시 마운트, 새 날짜)에서는 "Today's payout"으로 달랐다(2026-12-04).
+- **더미 표시 문구도 i18n(2026-12-04)**: 서버가 언어에 맞춰 보낼 문구(결제수단 이름, 정산 주기, 정산 계좌, 결제 서비스)는 더미에서 `home.dummy.*` 키로 현재 언어 문구를 만든다(영어 화면에 한국어가 섞였다, 펼친 Fold). 상호·공지 제목은 서버 콘텐츠라 그대로. 요청에 `Accept-Language`가 실리므로 쿼리 키에 언어를 넣었다(`homeQueryKeys.summary(language)`, 언어를 바꾸면 다시 가져오고 그동안 이전 값 유지 `keepPreviousData`).
+- **최근 7일 평균 라벨(2026-12-04)**: 평균은 진행 중인 오늘을 뺀 완료된 날들(6일)의 평균이고, 라벨에 날 수를 밝힌다("지난 6일 평균", "Prior 6-day avg"). 부분 하루를 섞은 7일 평균은 아침에 평균을 끌어내려 쓰지 않는다(Stripe·Shopify도 진행 중 구간을 따로 표시).
+

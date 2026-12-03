@@ -39,7 +39,7 @@ export function WeekCard({ days, asOf }: Props) {
   const { t } = useTranslation();
   const colors = useNativeColors();
   const hidden = useAmountsHidden();
-  const { average, peak, max } = summarizeWeek(days);
+  const { average, averageDays, peak, max } = summarizeWeek(days);
   const todayIndex = days.length - 1;
   // 손쉬운 사용 글꼴에서는 칸이 좁아 "오늘"이 두 줄로 꺾인다: 그때는 오늘도 요일 한 글자로(굵게) 쓴다. 오늘은 막대 색으로도 구분된다.
   const { isLargeText } = useWindowLayout();
@@ -48,7 +48,7 @@ export function WeekCard({ days, asOf }: Props) {
     <HomeCard gap={spacing.md}>
       <CardTitle
         title={t('home.weekTitle')}
-        trailing={t('home.weekAverage', { amount: hidden ? t('home.hiddenAmount') : t('home.amount', { amount: formatAmount(average) }) })}
+        trailing={t('home.weekAverage', { days: averageDays, amount: hidden ? t('home.hiddenAmount') : t('home.amount', { amount: formatAmount(average) }) })}
       />
       <Column spacing={spacing.sm} style={{ width: '100%' }}>
         <Row alignment="end" spacing={BAR_GAP} style={{ width: '100%', height: CHART_HEIGHT }}>

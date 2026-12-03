@@ -7,10 +7,11 @@ import type { MenuRowProps } from './menu-row.types';
  * iOS `menu-row.ios.tsx`(SwiftUI `Menu` + inline `Picker`, 시스템 체크 표시), Android `menu-row.android.tsx`(Material 3 `DropdownMenu`).
  * 이 기본 파일은 플랫폼 중립 폴백(대상 플랫폼이 iOS/Android뿐이라 쓰이지 않는다): 행만 그린다.
  */
-export function MenuRow({ children, testID }: MenuRowProps) {
+export function MenuRow({ children, accessory, testID }: MenuRowProps) {
   return (
     <Row testID={testID} alignment="center" style={{ width: '100%' }}>
       {children}
+      {accessory}
     </Row>
   );
 }

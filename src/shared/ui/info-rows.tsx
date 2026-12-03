@@ -58,8 +58,11 @@ export function InfoRows({ rows, variant = 'status' }: { rows: readonly InfoRow[
               value={row.value ?? ''}
               options={row.menu.options}
               selected={row.menu.selected}
-              onSelect={row.menu.onSelect}>
-              <RowContent row={row} variant={variant} accessory={icons.menuDisclosure} />
+              onSelect={row.menu.onSelect}
+              accessory={<Accessory icon={icons.menuDisclosure} />}>
+              <Column modifiers={FILL_ROW}>
+                <LabelValue row={row} variant={variant} />
+              </Column>
             </MenuRow>
           ) : row.onPress ? (
             <Row
@@ -84,16 +87,20 @@ export function InfoRows({ rows, variant = 'status' }: { rows: readonly InfoRow[
 
 /** 누르는 행의 안쪽: 라벨/값(남는 폭) + 끝 표시 아이콘(장식, 이름은 행이 가진다). */
 function RowContent({ row, variant, accessory }: { row: InfoRow; variant: InfoRowsVariant; accessory: typeof icons.chevronRight }) {
-  const colors = useNativeColors();
-
   return (
     <>
       <Column modifiers={FILL_ROW}>
         <LabelValue row={row} variant={variant} />
       </Column>
-      <Icon name={accessory} size={CHEVRON} color={colors.secondaryText} />
+      <Accessory icon={accessory} />
     </>
   );
+}
+
+/** 행 끝 표시 아이콘(쉐브론·메뉴 표시, 장식). */
+function Accessory({ icon }: { icon: typeof icons.chevronRight }) {
+  const colors = useNativeColors();
+  return <Icon name={icon} size={CHEVRON} color={colors.secondaryText} />;
 }
 
 /** 라벨(왼쪽)과 값(오른쪽 끝). 한 줄에 들어가지 않으면 라벨 아래에 값을 쌓는다. 값이 없으면 라벨만. */

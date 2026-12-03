@@ -14,7 +14,7 @@ const INLINE = [pickerStyle('inline')];
  * 항목은 inline `Picker`라 고른 항목에 시스템 체크 표시가 붙는다. VoiceOver는 "언어, 한국어, 팝업 버튼"으로 읽는다.
  * 라벨 행은 universal `Row`지만 `Menu`(SwiftUI 컨테이너) 아래라 퍼센트 폭이 풀리지 않으므로 `frame(maxWidth: .infinity)`로 채운다.
  */
-export function MenuRow({ label, value, options, selected, onSelect, testID, children }: MenuRowProps) {
+export function MenuRow({ label, value, options, selected, onSelect, testID, children, accessory }: MenuRowProps) {
   return (
     <Menu
       testID={testID}
@@ -22,6 +22,7 @@ export function MenuRow({ label, value, options, selected, onSelect, testID, chi
       label={
         <Row alignment="center" spacing={LIST_ROW_GAP} modifiers={ROW_LABEL} style={{ paddingVertical: LIST_ROW_PADDING }}>
           {children}
+          {accessory}
         </Row>
       }>
       <Picker selection={selected} onSelectionChange={(next) => onSelect(String(next))} modifiers={INLINE}>

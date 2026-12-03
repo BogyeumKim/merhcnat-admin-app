@@ -12,7 +12,7 @@ export function summarizeWeek(days: readonly Day[]) {
   const average = past.length > 0 ? Math.round(past.reduce((sum, day) => sum + day.amount, 0) / past.length) : 0;
   const peak = past.reduce<Day | null>((best, day) => (day.amount > (best?.amount ?? 0) ? day : best), null);
   const max = Math.max(1, ...days.map((day) => day.amount));
-  return { average, peak, max, empty: days.every((day) => day.amount <= 0) };
+  return { average, averageDays: past.length, peak, max, empty: days.every((day) => day.amount <= 0) };
 }
 
 /**

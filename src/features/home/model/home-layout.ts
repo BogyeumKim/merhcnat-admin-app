@@ -8,7 +8,9 @@ import type { WindowWidthClass } from '@/shared/theme';
  * - **`pane` = 두 칸(넓은 창 ≥ 600, 손쉬운 사용 글꼴 아님)에서의 자리.** `main`(넓은 칸)은 매출·차트 카드, `side`(좁은 칸)는 짧은 할 일·정산·안내 카드
  *   (Android canonical supporting pane, Shopify 관리자 홈의 2/3 + 1/3). 칸 안 순서는 배열 순서를 그대로 따른다. 폭 비율은 아래 `HOME_PANE_FLEX`.
  * - 카드는 칸에 고정한다: 높이로 자동 분배(masonry)하지 않는다. 그래야 계정·데이터 상태와 상관없이 늘 같은 자리에 보인다.
- * - 두 칸이 끝나는 높이가 비슷하도록 나눴고(2026-12-03 카드 높이 추정), 좁은 칸 끝은 늘 내용이 있는 고객센터 + 약관이다.
+ * - 두 칸이 끝나는 높이가 비슷하도록 나눴고, 좁은 칸 끝은 늘 내용이 있는 고객센터 + 약관이다.
+ *   2026-12-04: 더미 한 벌로 모든 카드가 채워진 펼친 Fold(1:1)·Duo(2/3 + 1/3) 캡처에서 좁은 칸이 약관 아래로 크게 비어(넓은 칸이 김)
+ *   "오늘 결제수단별 매출"(짧은 구성비 위젯, Shopify 사이드바의 채널별 매출처럼)을 좁은 칸으로 옮겼다. 한 칸 순서는 그대로다.
  */
 export const HOME_CARDS = [
   { id: 'hero', pane: 'main' },
@@ -18,7 +20,7 @@ export const HOME_CARDS = [
   { id: 'settlement', pane: 'side' },
   { id: 'quickActions', pane: 'side' },
   { id: 'week', pane: 'main' },
-  { id: 'methods', pane: 'main' },
+  { id: 'methods', pane: 'side' },
   { id: 'report', pane: 'main' },
   { id: 'store', pane: 'main' },
   { id: 'prepay', pane: 'side' },
