@@ -49,16 +49,35 @@
 - **기기당 한 계정이 생체를 쓴다.** 로컬 키·"등록됨"·"재등록 대기"에 주인 계정 표식(`biometric.owner`, SecureStore)을 함께 둔다. 값은 로그인 아이디(서버 응답 `userId` 우선, 없으면 입력값)에 고정 접두사를 붙인 SHA-256 hex다. 아이디 원문을 남기지 않기 위한 것이며, 아이디는 추측 가능한 값이라 해시로 숨기는 정도는 제한적이다. "다시 보지 않기"(kv-store)도 `'1'` 대신 이 해시를 저장해 계정별로 적용된다.
 - 로그인 완료 상태 맞추기(`reconcileBiometric`)가 주인을 먼저 본다: 다른 계정 것이면 키·표식·주인을 모두 지운다(이전 계정의 재등록 안내·상태가 보이지 않음). 주인이 없는 이전 버전 흔적은 서버가 이 계정 등록을 인정할 때(`biometricEnrolled`)만 이 계정 것으로 적고 아니면 지운다. 서버도 다른 계정이 기기를 넘겨받아 OTP 로그인을 마치면 이전 계정 행의 생체 컬럼과 deviceSecret을 비운다(서버 세션 확인, `registerDevice` ①).
 - 등록은 세션이 대상 계정이고 계정 구분값이 있을 때만 진행한다(심층 방어). 성공하면 주인을 이 계정으로 적는다.
-- 등록 응답의 `keyId`는 저장하지 않는다: 로그인 응답에 `keyId`가 없어 비교할 곳이 없다. 서버가 로그인 응답(`biometric` challenge 또는 `SUCCESS`)에 등록 `keyId`를 주면 로컬 키와 서버 등록의 일치를 확인하는 데 쓸 수 있다(서버 필드 제안, 구현하지 않음).
+- 키 ID 일치 확인은 아래 "키 ID 일치 확인"(서버 f913f0c).
 - `enrollBiometric`·`disableBiometric`·`reconcileBiometric`은 모듈 수준 큐 하나로 직렬화한다(동시에 돌면 해제가 방금 등록한 키를 지우는 식으로 어긋난다). 큐가 도는 동안 상태 `busy`가 설정 토글을 막는다.
 - 서명 전 claims 검사: `purpose`가 로그인 단계는 `LOGIN`, 등록은 `ENROLL`이 아니면 프롬프트 없이 서명하지 않는다(로그인은 인증번호로, 등록은 실패). `aud`·`azp`의 기대값 상수는 이 저장소 문서·mock에서 확인하지 못해 아직 형식(비어 있지 않음)만 검사한다(서버 세션에 값 확인 필요).
+
+### 등록 전 본인 확인 step-up (서버 5845f0f, 2026-12-03 사용자 승인)
+
+- 등록 챌린지(`POST /api/users/me/biometric/challenge`)는 로그인 토큰 `iat`로부터 300초가 지났고 step-up 성공 표시도 없으면 400 `STEP_UP_REQUIRED`다. 로그인 직후 제안·재등록 시트는 보통 300초 안이라 바로 등록된다.
+- API(모두 Bearer, 오류 모두 400): `POST /api/users/me/step-up`(본문 없음) → `{ channels, expiresInSeconds: 300 }`(`channels`는 로그인 `MFA_REQUIRED.channels`와 같은 형식, 같은 파서) · `POST /api/users/me/step-up/otp/send { channel }` → `{ channel, maskedDestination, expiresInSeconds: 180, resendAfterSeconds }` · `POST /api/users/me/step-up/otp/verify { otp }` → `{ verified: true, expiresInSeconds: 300 }`(이 안에 등록 챌린지를 요청, 성공 표시는 한 번 쓰면 사라짐).
+- 오류: `UNSUPPORTED_LOGIN_TYPE`(시작), `STEP_UP_EXPIRED`(처음부터 다시: 앱이 새로 시작해 받을 곳 선택으로), `OTP_CHANNEL_INVALID`, `STEP_UP_SEND_LIMIT_EXCEEDED`("다시 로그인한 뒤 시도해 주세요" 토스트 + 닫기), `STEP_UP_OTP_EXPIRED`(다시 받기), `STEP_UP_OTP_INVALID`(로그인과 같은 문구, 남은 횟수 표시 없음), `ACCOUNT_LOCKED`(로그인과 같은 5회 카운터, 기존 잠김 화면 흐름, 이후 요청은 401 `SESSION_EXPIRED`).
+- 흐름: 등록 챌린지 → `STEP_UP_REQUIRED`(`enrollBiometric` 결과 `stepUpRequired`, 키를 만들기 전이라 정리할 것 없음) → step-up 시작 → 받을 곳 선택 → 발송 → 검증 → 등록(챌린지 다시 요청 → 생체 프롬프트). 새 화면을 만들지 않고 로그인 인증번호 시트의 부품(`MethodChoice`, `CodeEntry`, 시트 높이 `useCodeSheetDetents`, 발송 상태 `toSentCode`)을 쓰는 `StepUpFlow`(`components/step-up-flow.tsx` + `hooks/use-step-up-flow.ts`)가 그린다. 머리 문구 "생체 인증을 켜려면 본인 확인이 필요해요".
+  - 등록 제안·재등록·다른 키 시트: 같은 시트가 본인 확인 화면으로 바뀐다(시트가 그대로라 후속 작업·공지 대기·닫힘 처리가 그대로). 본인 확인 뒤에는 등록이 어떻게 끝나든 닫는다. 취소(X·스와이프)는 [나중에]와 같다(재등록·다른 키는 서버 해제).
+  - 설정 화면: `/biometric-step-up` 시트(로그인 인증 시트와 같은 옵션)를 연다. 확인되면 그 시트가 바로 등록하고 닫힌다. 취소하면 토글은 꺼진 채로 남는다. 재등록 대기면 경고 → 본인 확인 → 프롬프트 순서.
+- 상태: 수단 목록만 메모리 store(`model/step-up-store.ts`, 시작한 세션 세대 포함)에 두고, 인증번호는 mutation 변수에만 둔다(`gcTime: 0`). 시트가 닫히거나 로그아웃하면 지운다. 확인 결과가 로그아웃 뒤에 오면 등록으로 잇지 않는다(세션 세대 확인). 등록은 기존 직렬화 큐를 그대로 탄다. 인증번호·수신처는 로그에 남기지 않는다.
+- 이전 결정 "등록 때 비밀번호 재입력 없음"(2026-12-02)은 그대로다: 300초 안이면 재인증 없이 등록하고, 지나면 비밀번호가 아니라 인증번호로 본인을 확인한다.
+- mock(`EXPO_PUBLIC_API_MOCK`): 로그인 토큰을 받고 5분이 지나면 등록 챌린지가 `STEP_UP_REQUIRED`. 코드 000000 정상, 999999 입력 시간 지남, 그 외 오류(5번째 잠김), 발송 5회 한도(`api/step-up-api.mock.ts`).
+
+### 키 ID 일치 확인 (서버 f913f0c, 2026-12-03)
+
+- 키 ID = 공개키 SPKI DER의 SHA-256 소문자 hex 64자. 등록 성공 응답의 `keyId`(전체)를 주인 표식과 함께 SecureStore `biometric.keyId`에 저장한다(재설치 삭제 목록 포함, 키를 지울 때 함께 지움). 형식이 다르면 저장하지 않는다.
+- `MFA_REQUIRED.biometric.keyId`(앞 8글자, 블록이 있으면 항상): 서명 전에 로컬 keyId 앞 8글자와 비교해 다르면 서명하지 않고 같은 challengeToken으로 인증번호(안내 없음, `skipped`).
+- 로그인 완료 `biometricKeyId`(앞 8글자, 인증번호·생체·임시비밀번호 세 경로, 키가 없으면 생략): 로컬 키·"등록됨"이 있는데 다르면 로컬 키를 지우고 **다른 키 안내 시트**(등록 제안 시트의 변형 `foreignKey`, "이 기기에서 등록하지 않은 생체 인증 키가 있어요", [다시 등록하기]/[나중에])를 띄운다. [나중에]·닫음은 서버 DELETE, [다시 등록하기]는 등록(본인 확인 규칙 그대로). 생체를 지금 쓸 수 없으면 안내 없이 끈다.
+- `biometricKeyId`가 없거나(구버전 서버·서버 키 없음) 로컬에 저장된 keyId가 없으면(이 기능 전에 등록한 키) 비교하지 않고 기존 상태 맞추기 규칙을 따른다. 스키마는 모두 선택 필드이고 형식이 어긋나면 값을 버린다.
 
 ## 앱 구현 위치
 
 - 키 인터페이스 `features/auth/model/biometric-key.ts`(`isAvailable`, `createKey` → `{ publicKeySpki }`(SPKI DER base64url), `sign` → `signed`(DER)/`cancelled`/`invalidated`/`lockedOut`/`unavailable`/`failed`, `hasKey`, `deleteKey`). 백엔드는 라이브러리(직접 만든 모듈은 `parked/biometric-key-native` 브랜치). 라이브러리 소스로 확인한 키 속성과 오류 코드 대응은 파일 주석에 있다.
 - **라이브러리 iOS 기기 암호 폴백 확인(0.17.1 소스)**: `.deviceOwnerAuthentication`(암호 허용)은 `#if targetEnvironment(simulator)` 블록 안에서만 쓰인다. 시뮬레이터에는 Secure Enclave가 없어 서명 전에 `LAContext.evaluatePolicy`를 직접 띄우는데, 정책을 키 접근 제어에서 `deriveLAPolicy`로 고르며 `CFEqual` 비교가 맞지 않으면 `.deviceOwnerAuthentication`으로 떨어진다(시뮬레이터에서 "암호 입력" 버튼이 보이고 불일치 뒤에도 서명된 원인). 실기기 경로는 `SecKeyCreateSignature` 하나이고, Secure Enclave 키의 접근 제어가 `[.biometryCurrentSet, .privateKeyUsage]`(`allowDeviceCredentials: false` → `.userPresence` 아님)라 OS가 생체만 받는다. 그러므로 **실기기에서는 암호 폴백이 생기지 않는다**(실기기 실측은 아직). 시뮬레이터로는 생체 잠금·생체 전용 강제를 검증할 수 없다.
 - 서명: JWS compact ES256. challenge `claims`를 해석 없이 복사하고 `iat`(초)만 더한다(서버 허용 ±300초, 만료는 서버 120초, `exp`·`kid` 넣지 않음). DER 서명 → r‖s 64바이트 base64url. 조립 `model/jws.ts`(`npm run check:jws`).
-- 흐름 `model/biometric-login.ts`(`verifyWithBiometric`, `enrollBiometric`, `disableBiometric`, `reconcileBiometric`), 표식 `model/biometric-markers.ts`, 상태 `model/biometric-status.ts`, 로그인 단계 `mutations/use-biometric-verify.ts` + `hooks/use-sign-in.ts`, 로그인 후 제안·재등록 안내 `model/biometric-follow-up.ts`, 서버 호출 `api/biometric-api.ts` + `model/schemas.ts`(`biometricChallengeSchema`, `MFA_REQUIRED`의 `biometric`), 제안 시트(재등록 변형 포함) `screens/biometric-offer-screen.tsx` + `hooks/use-biometric-offer.ts`, 설정 화면 `screens/biometric-settings-screen.tsx` + `hooks/use-biometric-settings.ts`. 개발 mock 계정 `bio`.
+- 흐름 `model/biometric-login.ts`(`verifyWithBiometric`, `enrollBiometric`, `disableBiometric`, `reconcileBiometric`), 표식 `model/biometric-markers.ts`, 상태 `model/biometric-status.ts`, 로그인 단계 `mutations/use-biometric-verify.ts` + `hooks/use-sign-in.ts`, 로그인 후 제안·재등록 안내 `model/biometric-follow-up.ts`, 서버 호출 `api/biometric-api.ts` + `model/schemas.ts`(`biometricChallengeSchema`, `MFA_REQUIRED`의 `biometric`), 제안 시트(재등록 변형 포함) `screens/biometric-offer-screen.tsx` + `hooks/use-biometric-offer.ts`, 설정 화면 `screens/biometric-settings-screen.tsx` + `hooks/use-biometric-settings.ts`, 등록 전 본인 확인 `api/step-up-api.ts`(+ mock) · `mutations/use-step-up.ts` · `model/step-up-store.ts` · `hooks/use-step-up-flow.ts` · `hooks/use-begin-step-up.ts` · `components/step-up-flow.tsx` · 설정용 시트 `screens/biometric-step-up-screen.tsx`(`/biometric-step-up`). 개발 mock 계정 `bio`.
 
 ## 결정 기록
 
@@ -82,7 +101,9 @@
 | 2026-12-03 | 키가 없으면 `MFA_REQUIRED`의 `biometric` 블록을 안내 없이 무시하고 같은 challengeToken으로 인증번호. 재등록은 DELETE 없이 덮어쓰기, 새 deviceSecret 저장 뒤 호출 | 서버 세션 확인 |
 | 2026-12-03 | 레드팀 지적 반영: 로컬 키·표식에 주인 계정 해시, 다른 계정 로그인 시 정리(기기당 한 계정), "다시 보지 않기" 계정별, 등록·해제·상태 맞추기 직렬화, 무효화 시 재등록 대기 먼저 기록, 서명 전 `purpose` 검사, 로그아웃 시 재등록 시트 정리가 해제를 보내지 않음, 설정에서 `reenroll` 다시 켤 때 경고 확인 | 보안 레드팀, main 세션 |
 | 2026-12-03 | deviceSecret 회전: 생체 verify `SUCCESS`도 새 deviceSecret을 준다(인증번호와 같음). 앱 동작 변화 없음(`completeLogin`이 값이 오면 저장), 문서·주석만 정정. Fold에서 연속 생체 로그인 확인 | 서버 2eb8a6c, main 세션 |
-| 보류 | 켜기 step-up(비밀번호·인증번호 재입력), `aud`·`azp` 기대값 검사 | 사용자 결정·서버 확인 대기 |
+| 2026-12-03 | 생체 등록 step-up: 로그인 토큰 300초 뒤 등록은 인증번호 본인 확인(로그인 인증번호 시트 재사용) 뒤에만. 경고 → step-up → 프롬프트 순서, 취소하면 꺼진 채로 | 사용자 승인, 서버 5845f0f |
+| 2026-12-03 | 키 ID 일치 확인: 서명 전 `biometric.keyId`, 로그인 뒤 `biometricKeyId`를 로컬 keyId(등록 응답 저장)와 비교. 다르면 서명하지 않고 인증번호 / 로컬 키 정리 + 다른 키 안내 시트 | 서버 f913f0c, main 세션 |
+| 보류 | `aud`·`azp` 기대값 검사 | 서버 확인 대기 |
 | 보류 | 키 증명 강제 시점: 기기 무결성과 함께 사용자가 따로 논의 | — |
 
 ## 왜 바꾸는가
@@ -184,6 +205,7 @@ UPDATE user_info SET bio_key_id = ?, bio_public_key = ?, bio_attestation = ?, bi
 ### 비밀번호 재입력 없음 (사용자 결정)
 
 등록 때 비밀번호를 다시 묻지 않는다. 사용자는 방금 비밀번호 + OTP 또는 등록 기기로 로그인했다(서버 권고와 다름, 사용자 결정 우선).
+2026-12-03부터 로그인 300초 뒤의 등록은 인증번호 본인 확인(step-up)을 거친다(위 "등록 전 본인 확인").
 
 - **남는 위험:** 액세스 토큰을 훔친 공격자가 그 세션 안에서 챌린지를 받아 자기 키를 등록할 수 있다.
 - **이미 있는 완화:** 챌린지가 세션 jti에 묶임(다른 세션·로그아웃 뒤 불가), 조건부 UPDATE가 `deviceSecret` 해시를 요구(공격자는 Keychain/Keystore의 기기 비밀키도 있어야 함), 감사 로그(`BIO_ENROLL`).
