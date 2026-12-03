@@ -13,9 +13,11 @@ import { showErrorToast } from '@/shared/ui/toast';
 
 import type { QuickAction } from '../components/quick-actions-card';
 import type { TodoItem } from '../components/todo-card';
-import { formatAmount } from '../model/format';
+import { dashboardPreview } from '../model/dashboard-preview';
+import { formatAmount, todayIsoDate } from '../model/format';
 import { homeScopeOf } from '../model/home-scope';
 import { awaitsFirstSale, emptyWeek } from '../model/sales-math';
+import { nextVatDeadline } from '../model/vat-deadline';
 import { useHomeSummaryData } from '../queries/use-home-summary-data';
 
 /**
@@ -52,6 +54,10 @@ export function useHomeScreen() {
         }
       : { title: summary?.storeName, subtitle: undefined };
 
+  // 서버 계약 전 카드의 더미 값(정산 달력·미입금/지급보류·매출 리포트, `model/dashboard-preview.ts`). 서버 값으로 바꿀 곳은 여기 한 곳이다.
+  // 날짜는 수치를 가져온 시각 기준(요약을 받은 뒤에만 카드를 그리므로 그때는 0이 아니다).
+  const preview = dashboardPreview(dataUpdatedAt);
+
   // "확인할 일": 0이 아닌 항목만. 모두 0이거나 서버가 보내지 않으면 빈 목록(카드는 빈 상태 문구).
   const todos: TodoItem[] = [
     {
@@ -69,6 +75,14 @@ export function useHomeScreen() {
       label: t('home.todoCancelRequests'),
       count: summary?.pendingCancelRequestCount ?? 0,
       onPress: () => openWebTab(WEB_PATHS.cancelRequests),
+    },
+    {
+      key: 'payout-holds',
+      icon: icons.payoutHold,
+      tone: 'danger' as const,
+      label: t('home.todoPayoutHolds'),
+      count: preview.payoutHoldCount,
+      onPress: () => openWebTab(WEB_PATHS.payoutHolds),
     },
   ].filter((item) => item.count > 0);
 
@@ -93,6 +107,14 @@ export function useHomeScreen() {
     /** 최근 7일 막대에 쓸 날들. 서버가 보내지 않으면 기준 시각으로 끝나는 0원 7일(빈 틀, 카드가 빈 상태 문구를 보인다). */
     weekDays: summary?.weeklySales?.length ? summary.weeklySales : emptyWeek(dataUpdatedAt),
     openPaymentRequests,
+    /** 이번 주 월–금 입금(정산 달력 미니뷰, 더미). */
+    settlementWeek: preview.settlementWeek,
+    /** 매출 리포트 미리보기(더미). */
+    salesReport: preview.salesReport,
+    /** 다음 부가세 확정신고 기한(개인 일반과세자 가정, `model/vat-deadline.ts`). */
+    vatDeadline: nextVatDeadline(dataUpdatedAt),
+    /** 기기 시간대 기준 오늘(ISO 날짜). 정산 행의 지난 입금·오늘·예정을 가른다. */
+    today: todayIsoDate(new Date(dataUpdatedAt)),
     /** 보여줄 캐시도 없이 실패했다(첫 로딩 실패). 로딩 중과 구분해 "다시 시도"를 보여준다. */
     failed: isError && summary === undefined,
     refreshing: isRefetching,
@@ -105,6 +127,8 @@ export function useHomeScreen() {
     // 입금 예정 → 정산 탭(합의한 세부 웹 경로가 없어 탭 루트만 연다).
     openDeposits: () => navigateOnce(() => router.navigate('/settlement')),
     openMerchantInfo: () => openWebTab(WEB_PATHS.merchantInfo),
+    openSettlementCalendar: () => openWebTab(WEB_PATHS.settlementCalendar),
+    openSalesReport: () => openWebTab(WEB_PATHS.salesReport),
     openNotices: () => openMenuItem('notices'),
   };
 }

@@ -54,6 +54,10 @@ export const icons = {
   }),
   /** 선지급(정산금 미리 받기) 배너 배지. 지폐 = 돈을 받는다는 뜻. */
   advancePayout: Icon.select({ ios: 'banknote', android: import('@expo/material-symbols/payments.xml') }),
+  /** 홈 확인할 일: 미입금·지급보류(정산이 멈춘 건). */
+  payoutHold: Icon.select({ ios: 'pause.circle', android: import('@expo/material-symbols/pause_circle.xml') }),
+  /** 홈 부가세 신고 기한 안내. */
+  taxDeadline: Icon.select({ ios: 'calendar.badge.clock', android: import('@expo/material-symbols/event.xml') }),
   /** 처리 중인 취소 요청("확인할 일" 행). 되돌리기 화살표 = 결제 취소. */
   cancelRequest: Icon.select({ ios: 'arrow.uturn.backward', android: import('@expo/material-symbols/undo.xml') }),
 

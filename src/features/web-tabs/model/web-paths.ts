@@ -18,6 +18,12 @@ export const WEB_PATHS = {
   cashReceipts: '/transactions/cash-receipts',
   /** 웹에는 결제 요청을 한데 모은 경로가 없다(문자·카카오톡이 따로). 결제 요청 묶음이 있는 거래 탭 첫 화면을 연다. */
   paymentRequests: '/transactions',
+  /** 정산 탭의 정산 달력(입금 예정일별 금액). 웹 세션 확정 경로(2026-12-03). */
+  settlementCalendar: '/settlement/calendar',
+  /** 미입금·지급보류 목록(홈 "확인할 일"). 웹 세션 확정 경로(2026-12-03). */
+  payoutHolds: '/settlement/payout-holds',
+  /** 매출 리포트(전주 대비·시간대·요일). 웹 세션 확정 경로(2026-12-03). */
+  salesReport: '/transactions/sales-report',
   merchantInfo: '/menu/merchant-info',
   notices: '/menu/notices',
   notice: (id: string) => `/menu/notices/${encodeURIComponent(id)}`,
