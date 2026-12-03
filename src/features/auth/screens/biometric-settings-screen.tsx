@@ -1,8 +1,9 @@
-import { Column, Switch } from '@expo/ui';
+import { Column } from '@expo/ui';
 import { Stack } from 'expo-router';
 
 import { useTranslation } from '@/shared/i18n';
 import { spacing } from '@/shared/theme';
+import { NativeSwitch } from '@/shared/ui/native-switch';
 import { NativeText } from '@/shared/ui/native-text';
 import { TabScreen } from '@/shared/ui/tab-screen';
 
@@ -21,7 +22,7 @@ export default function BiometricSettingsScreen() {
       <Stack.Screen options={{ headerShown: true, title: t('settings.biometricLogin') }} />
       <TabScreen>
         <Column spacing={spacing.sm} style={{ width: '100%' }}>
-          <Switch
+          <NativeSwitch
             testID="settings-biometric-toggle"
             label={t('settings.biometricLogin')}
             value={biometric.enabled}
