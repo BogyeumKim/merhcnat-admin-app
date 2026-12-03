@@ -9,7 +9,7 @@
 - **홈**: 매출 요약 카드 등(아래 "현재 구현"). 상단 바: 알림만. 설정 진입점은 웹 전체메뉴 "설정"(`nav.openNative`) 하나다(임시 홈 톱니는 2026-11-29 제거).
 - **전체메뉴**: 웹이 그린다(메뉴 정의는 웹 `entities/menu/model/catalog.ts`, 로그아웃은 브리지 `auth.signOutRequest` → 앱 확인 대화상자). 네이티브 전체메뉴 화면(`menu-screen`, 카테고리 행)은 삭제했다.
 - 네이티브 `features/menu`에는 카탈로그(`MENU_CATALOG`, `/feature/[id]`의 id 검사)·`openMenuItem`·`/feature/[id]` 임시 화면만 남았다. 혜택·선지급·알림(공지 placeholder)은 화면이 생기기 전까지 임시 화면으로 연다.
-- 홈 카드 → 웹 탭 경로(`openWebTab(WEB_PATHS.x)`, 브리지 `nav.open`, 전달 방식은 `webview.md` "홈 카드 → 웹 경로"): 오늘 매출 → 거래 `/transactions/history?period=today`, 확인할 일: 결제 실패 → `/transactions/failed?period=today`, 처리 중인 취소 요청 → `/transactions/cancel-requests`(웹 nav 경로는 `period` 쿼리만 받아 상태 필터 없이 목록 전체가 열린다), 자주 쓰는 기능: 결제 요청 → 거래 탭 첫 화면 `/transactions`(웹에 문자·카카오톡을 합친 경로가 없음), 현금영수증 → `/transactions/cash-receipts`, 내 가맹점 > → `/menu/merchant-info`, 최신 공지 → `/menu/notices/<id>`, FAQ → `/menu/faq`. 이번 달 매출·입금 예정은 탭 루트만 연다. 웹 라우트 값은 `features/web-tabs/model/web-paths.ts` 한 곳(웹 카탈로그 `entities/menu/model/catalog.ts`의 page id와 맞춘다).
+- 홈 카드 → 웹 탭 경로(`openWebTab(WEB_PATHS.x)`, 브리지 `nav.open`, 전달 방식은 `webview.md` "홈 카드 → 웹 경로"): 오늘 매출 → 거래 `/transactions/history?period=today`, 확인할 일: 결제 실패 → `/transactions/failed?period=today`, 처리 중인 취소 요청 → `/transactions/cancel-requests`(웹 nav 경로는 `period` 쿼리만 받아 상태 필터 없이 목록 전체가 열린다), 자주 쓰는 기능: 결제 요청 → 거래 탭 첫 화면 `/transactions`(웹에 문자·카카오톡을 합친 경로가 없음), 현금영수증 → `/transactions/cash-receipts`, 내 가맹점 > → `/menu/merchant-info`, 최신 공지 → `/menu/notices/<id>`, FAQ → `/menu/faq`, 확인할 일: 미입금·지급보류 → `/settlement/payout-holds`, 이번 주 정산 > 정산 달력 → `/settlement/calendar`, 매출 리포트 > 리포트 → `/transactions/sales-report`(세 경로는 2026-12-03 웹 세션 확정, 쿼리 없음). 이번 달 매출·입금 예정은 탭 루트만 연다. 웹 라우트 값은 `features/web-tabs/model/web-paths.ts` 한 곳(웹 카탈로그 `entities/menu/model/catalog.ts`의 page id와 맞춘다).
 
 ## 단일 출처
 
@@ -55,5 +55,38 @@
 - 넓은 창 두 칸에서 약관·버전(`LegalFooter`)은 `HomeColumns`의 `footer`로 오른쪽 칸 끝에 둔다(한 칸이면 맨 아래). 두 칸 아래 전체 폭에 두면 긴 칸 밑에 붙어 짧은 칸 쪽에 빈 띠가 생긴다. 칸 높이를 재지 않고 배치만으로 정한다.
 - 동작은 `features/home/hooks/use-home-screen.ts`, 화면은 렌더링만. 쿼리 키는 `queries/query-keys.ts`(`homeQueryKeys.summary()`), `staleTime` 1분 + 앱 포그라운드 복귀 시 refetch.
 - 첫 로딩 중에는 "불러오는 중" 카드, 캐시 없이 실패하면 "다시 시도" 카드. 캐시가 있는 상태의 새로고침(⟳) 실패는 수치를 유지하고 `presentationOf`가 `toast`인 오류만 `error:<code>` 토스트로 알린다. 새로고침 중에는 기준 시각 대신 "새로고침 중".
-- `WeekCard` 막대·요일 칸은 폭을 계산하지 않고 `flex: 1`로 카드 폭을 똑같이 나눈다(막대 위 모서리 6, 아래 2).
+- `WeekCard`는 가로 막대 목록이다(아래 "홈 표준안"). 이전 세로 막대 판은 `legacy-20261203/legacy-week-card.tsx`.
 - 설정: 푸시 상태는 `checking`/`granted`/`denied`/`unavailable`(`expo-notifications` 없는 빌드), 언어는 `@expo/ui` `Picker`(메뉴), 버전은 `expo-application`의 네이티브 버전(홈 하단과 같은 값).
+
+## 홈 표준안 (2026-12-03, 판매자 대시보드)
+
+이전 RN 홈은 `features/home/legacy-20261203/`(`legacy-*` 이름, 라우트·import 없음, 타입체크·린트만 유지)에 백업했다. 레퍼런스: 토스페이먼츠 상점관리자, KG이니시스, 카카오페이 사장님플러스, 캐시노트, Shopify·Square·Stripe 홈.
+
+- **배치는 표 하나**: `features/home/model/home-layout.ts`의 `HOME_CARDS`. 배열 순서 = 한 칸(폰·medium·손쉬운 사용 글꼴)의 정보 우선순위, `pane` = 두 칸에서의 자리. `HomeColumns`는 이 표를 그대로 그린다(창 크기·데이터로 분기하지 않음, masonry 없음). 계정·데이터 상태와 상관없이 같은 자리.
+- **칸 수·폭**: `dashboardColumns`는 Material expanded(창 폭 ≥ 840)이고 손쉬운 사용 글꼴이 아니면 2, 그 밖(medium 600–839 = 펼친 Fold 816dp 포함, 폰, 큰 글꼴)은 1(528 가운데). 두 칸은 넓은 칸 2/3 + 좁은 칸 1/3(supporting pane: Android canonical layout 70/30, Shopify 관리자 2/3 + 1/3), 전체 최대 폭 `DASHBOARD_MAX_WIDTH` 1200(로그인 두 칸은 `FORM_PANES_MAX_WIDTH` 1056 그대로).
+
+```
+넓은 창(≥ 840, 최대 1200)
+┌──────────── 넓은 칸 2/3 ────────────┐ ┌── 좁은 칸 1/3 ──┐
+│ 오늘 매출(대표)                     │ │ 확인할 일        │
+│ 입금 예정 · 이번 달 매출 타일        │ │ (첫 결제 안내)   │
+│ 최근 7일(가로 막대 목록)             │ │ 이번 주 정산     │
+│ 오늘 결제수단별 매출                 │ │ 자주 쓰는 기능   │
+│ 매출 리포트(전주 대비 + 시간대)      │ │ 정산금 미리 받기 │
+│ 내 가맹점                           │ │ 부가세 신고      │
+└─────────────────────────────────────┘ │ 공지/혜택        │
+                                        │ 고객센터         │
+                                        │ 약관·버전        │
+                                        └──────────────────┘
+한 칸: 오늘 매출 → 확인할 일 → (첫 결제 안내) → 타일 → 이번 주 정산 → 자주 쓰는 기능 → 최근 7일 → 결제수단별
+      → 매출 리포트 → 내 가맹점 → 선지급 → 부가세 → 공지 → 고객센터 → 약관
+```
+
+- 이전 한 칸 순서와 비교: "내 가맹점"이 최근 7일 앞에서 매출 리포트 뒤로 내려갔고(두 칸에서 넓은 칸 끝을 매출 카드 뒤에 두기 위해), 새 카드가 들어갔다. 나머지 순서는 같다.
+- **새 카드(서버 계약 전 더미, `docs/pending-decisions.md` 11)**: 값은 `model/dashboard-preview.ts`(둥근 예시 금액, 날짜는 기준 시각의 이번 주)와 `model/vat-deadline.ts`. 화면 훅 `useHomeScreen` 한 곳에서 카드로 넘긴다.
+  - 확인할 일 "미입금·지급보류 N건"(danger 배지, `icons.payoutHold`) → 웹 `/settlement/payout-holds`.
+  - 이번 주 정산(`SettlementWeekCard`, 정산 달력 미니뷰): 제목 + "정산 달력 >"(웹 `/settlement/calendar`), 이번 주 입금 합계, 월–금 다섯 행 [날짜 / 상태 | 금액]. 상태는 글자(입금 완료·오늘 입금·입금 예정·입금 없음), 오늘만 옅은 action 이름표. 달력 격자 대신 행 목록인 이유는 7일 카드와 같다(1/7 칸 요일 이름이 큰 글꼴에서 쪼개짐). 빈 상태: 같은 다섯 행 + 금액 "-" + "이번 주 입금 예정이 없어요".
+  - 부가세 신고(`VatDeadlineCard`): 배지 + 제목 + "2기 확정신고 · 1월 25일까지" + D-n(큰 숫자, 색으로 다그치지 않음). 누를 곳 없는 안내 카드(신고 자료 웹 경로 없음). 빈 상태 "신고 일정 정보가 없어요".
+  - 매출 리포트 미리보기(`SalesReportCard`): 제목 + "리포트 >"(웹 `/transactions/sales-report`), 이번 주·지난주 같은 기간 두 행 비교 막대(이번 주만 action), 증감 한 줄, 2시간 단위 12칸 시간대 미니 막대(가장 많은 칸만 action, 축 이름은 0·12·24시 세 개, 스크린 리더는 요약 문장 하나) + "12~14시에 가장 많이 팔렸어요". 빈 상태: 같은 틀, 금액 "-", 최소 높이 막대, "아직 표시할 매출이 없어요".
+- **최근 7일 = 가로 막대 목록**(작업자 브랜치 6a21feb 시안을 가져옴): 하루 한 행, 오늘이 맨 위, [날짜(요일) | 금액] + 비례 막대, 행마다 스크린 리더 한 요소. 근거는 `docs/decisions.md` 2026-12-02 같은 날짜 행(이 브랜치에는 그 행이 없어 2026-12-03 행에 요약).
+- 공통: 모든 금액은 금액 숨기기를 따르고(스크린 리더 "금액 숨김"), 숫자는 `tabular`, 색은 토큰(`action`·`separator`·`actionSurface` 등)만 써 다크 모드는 토큰이 맡는다. 문구는 ko/en(`home.settlement*`, `home.vat*`, `home.report*`, `home.todoPayoutHolds`).

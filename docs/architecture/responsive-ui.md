@@ -34,7 +34,9 @@
 - 키보드: 폼 칸은 한 컬럼과 같은 `NativeFormScroll`. Android도 전체 화면 폼(`fullWindow`)은 낮은 창(< `PINNED_FOOTER_MIN_HEIGHT`)에서 `footer`를 스크롤 끝에 둔다: 펼친 Fold(616dp)에서 고정 버튼 + 키보드가 남긴 스크롤 높이가 입력란 하나보다 작아 포커스된 비밀번호 칸이 절반 가려졌다(2026-12-01 실측, 한 컬럼이던 이전에도 같은 높이). 시트는 Android 고정 유지.
 - 확인: 펼친 Fold(816×616dp) 로그인·키보드·점검·잠김·비밀번호 변경·자동 로그아웃(한 컬럼)·글꼴 1.3(2칸)·2.0(1칸), 창을 폰 크기로 줄이면(`wm size`) 이전과 같은 한 컬럼. 펼친 Duo 로그인·키보드·잠김·자동 로그아웃(한 컬럼), 접힌 Duo 한 컬럼. 에뮬레이터는 `adb emu fold`를 지원하지 않아 실제 Fold 접기·펼치기는 미확인.
 
-### 1-1. 대시보드 칸 수 (2026-11-30 조사·결정)
+### 1-1. 대시보드 칸 수 (2026-11-30 조사·결정, 2026-12-03 갱신)
+
+**2026-12-03 갱신**: 두 칸은 Material expanded(창 폭 ≥ 840)부터, 넓은 칸 2/3 + 좁은 칸 1/3(Android canonical supporting pane 약 70/30, Shopify 관리자 2/3 + 1/3), 전체 최대 폭 1200. medium(600–839, 펼친 Fold 816dp)은 한 칸(528 가운데): 1/3 칸이 약 250dp라 카드가 들어가지 않는다. 카드 배치는 `features/home/model/home-layout.ts` 표 하나(`docs/architecture/home-menu.md` "홈 표준안"). 아래 같은 폭 두 칸 기록은 이전 결정이다.
 
 결론: **최대 2칸**. `useWindowLayout().dashboardColumns`가 넓은 창(`isWide`, 폭 ≥ 600dp)이면서 손쉬운 사용 글꼴이 아닐 때(`!isLargeText`) 2, 그 밖(폰, 글꼴 배율 ≥ 1.6)은 1이다. 두 칸일 때 본문 최대 폭은 `DASHBOARD_MAX_WIDTH`(= `CONTENT_MAX_WIDTH` × 2 = 1056dp): 한 칸이 한 컬럼 화면과 거의 같은 폭이 되고 큰 태블릿·외부 화면에서도 카드가 한없이 넓어지지 않는다.
 
