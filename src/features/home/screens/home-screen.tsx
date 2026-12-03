@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTranslation } from '@/shared/i18n';
 import { useScreenTopInset } from '@/shared/lib/use-screen-top-inset';
+import { useTabBarInset } from '@/shared/lib/use-tab-bar-inset';
 import { CONTENT_WIDTHS, spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
 
 import { FirstSaleCard } from '../components/first-sale-card';
@@ -48,6 +49,7 @@ export default function HomeScreen() {
   const colors = useNativeColors();
   const insets = useSafeAreaInsets();
   const topInset = useScreenTopInset();
+  const tabBarInset = useTabBarInset();
   const maxWidth = CONTENT_WIDTHS[dashboardColumns > 1 ? 'dashboard' : 'form'];
   // 요약에 기대는 카드는 요약을 받은 뒤에만 그린다.
   const loaded = <T,>(node: T) => (summary ? node : null);
@@ -62,7 +64,8 @@ export default function HomeScreen() {
         paddingLeft: insets.left,
         paddingRight: insets.right,
       }}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ flex: 1 }}>
+      {/* 아래 여백: iOS는 `automatic`이 탭 바만큼 인셋(`tabBarInset` 0), Android는 탭 바 + 내비게이션 인셋(react-native-screens#4664 우회). */}
+      <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: tabBarInset }}>
         <View style={{ width: '100%', maxWidth, alignSelf: 'center' }}>
           <HomeHeader
             title={home.header.title}

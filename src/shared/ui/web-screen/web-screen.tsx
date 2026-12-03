@@ -5,6 +5,7 @@ import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 
 import { useScreenTopInset } from '@/shared/lib/use-screen-top-inset';
+import { useTabBarInset } from '@/shared/lib/use-tab-bar-inset';
 import { useNativeColors } from '@/shared/theme';
 
 import { parseWebMessage, serializeAppMessage, type AppMessage, type WebMessage } from './bridge-messages';
@@ -49,7 +50,8 @@ type Phase = 'loading' | 'ready' | 'error';
  *   웹 프로세스 종료(iOS `onContentProcessDidTerminate`, Android `onRenderProcessGone`)는 빈 화면이 되므로 바로 다시 마운트한다.
  * - 웹 안의 인셋: 위쪽 상태 표시줄·좌우는 여기서 패딩으로 처리한다(웹의 `env(safe-area-inset-*)`는 0이 된다).
  *   아래쪽: iOS는 WebView가 Liquid Glass 탭 바 뒤까지 깔리고 WKWebView 스크롤 뷰가 하단 safe area(탭 바 + 홈 인디케이터)만큼
- *   스스로 인셋한다(`contentInsetAdjustmentBehavior`, UIKit 표준). Android는 `NativeTabs`가 화면을 탭 바 위에서 끝낸다.
+ *   스스로 인셋한다(`contentInsetAdjustmentBehavior`, UIKit 표준). Android는 컨테이너 아래 패딩 `useTabBarInset()`(탭 바 + 내비게이션 인셋)으로
+ *   WebView가 탭 바 위에서 끝난다(expo-router 자동 감싸기는 react-native-screens#4664로 0을 받아 끔, `core/navigation/app-tabs`).
  * - 글꼴: 시스템 글꼴 배율은 두 플랫폼 모두 브리지 `prefs.fontScale`로 보내고 웹이 루트 글꼴 크기로 적용한다(웹 레이아웃이 배율을 알고 열 수를 정한다).
  *   Android WebView `textZoom`은 100으로 고정한다. 기본값은 시스템 배율을 따라 글자가 두 번 커진다.
  * 토큰은 URL·쿠키·`injectedJavaScript`로 넣지 않는다. 브리지(`post`)로만 보내며, 보내는 쪽(`features/web-tabs`)이 시점을 정한다.
@@ -66,6 +68,7 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
   const colors = useNativeColors();
   const insets = useSafeAreaInsets();
   const topInset = useScreenTopInset();
+  const tabBarInset = useTabBarInset();
 
   useImperativeHandle(ref, () => ({
     post: (message) => {
@@ -115,7 +118,15 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.canvas, paddingTop: topInset, paddingLeft: insets.left, paddingRight: insets.right }}>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.canvas,
+        paddingTop: topInset,
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
+        paddingBottom: tabBarInset,
+      }}>
       {/* 상태 화면(`absoluteFill`)이 패딩 안쪽(상태 표시줄 아래)만 덮도록 한 층을 더 둔다. */}
       <View style={{ flex: 1 }}>
         {/* 타입 인자: 패키지 타입의 기본 `P = undefined`가 strict 모드에서 props를 `never`로 만든다(14.0.1). */}

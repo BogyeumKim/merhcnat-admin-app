@@ -13,6 +13,13 @@ import { TAB_ITEMS, TAB_LABEL_FONT_SIZE } from '../config/tabs';
  *  선택 아이콘 뒤 M3 활성 인디케이터는 중립 `tonal`, 누름 리플은 `pressOverlay`로 맞춘다. 라벨은 항상 보인다(M3 label-medium).
  *  바 높이는 prop이 아니다(Material 최소 높이 + 시스템 내비게이션 인셋): `.claude/rules/bottom-tabs.md`.
  */
+/**
+ * Android는 탭 화면의 아래 여백을 화면이 직접 준다(`useTabBarInset`): expo-router의 자동 감싸기(`SafeAreaView`)가 react-native-screens 4.30.1
+ * 버그로 탭 바 높이를 0으로 받아 마지막 줄이 탭 바에 가려졌다(펼친 Fold 전체메뉴, react-native-screens#4664). iOS는 이 값이 스크롤 뷰 자동 인셋을
+ * 끄므로 켜 둔다(`false`).
+ */
+const ANDROID_OWN_BOTTOM_INSET = process.env.EXPO_OS === 'android';
+
 export default function AppTabs() {
   const { t } = useTranslation();
   const colors = useNativeColors();
@@ -37,7 +44,12 @@ export default function AppTabs() {
       {...androidAppearance}
     >
       {TAB_ITEMS.map(({ name, labelKey, sf, md, web }) => (
-        <NativeTabs.Trigger key={name} name={name} disableScrollToTop={web} disablePopToTop={web}>
+        <NativeTabs.Trigger
+          key={name}
+          name={name}
+          disableScrollToTop={web}
+          disablePopToTop={web}
+          disableAutomaticContentInsets={ANDROID_OWN_BOTTOM_INSET}>
           <NativeTabs.Trigger.Label>{t(labelKey)}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf={sf} md={md} />
         </NativeTabs.Trigger>
