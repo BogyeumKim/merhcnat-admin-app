@@ -56,7 +56,7 @@
 - 동작은 `features/home/hooks/use-home-screen.ts`, 화면은 렌더링만. 쿼리 키는 `queries/query-keys.ts`(`homeQueryKeys.summary()`), `staleTime` 1분 + 앱 포그라운드 복귀 시 refetch.
 - 첫 로딩 중에는 "불러오는 중" 카드, 캐시 없이 실패하면 "다시 시도" 카드. 캐시가 있는 상태의 새로고침(⟳) 실패는 수치를 유지하고 `presentationOf`가 `toast`인 오류만 `error:<code>` 토스트로 알린다. 새로고침 중에는 기준 시각 대신 "새로고침 중".
 - `WeekCard`는 가로 막대 목록이다(아래 "홈 표준안"). 이전 세로 막대 판은 `legacy-20261203/legacy-week-card.tsx`.
-- 설정: 푸시 상태는 `checking`/`granted`/`denied`/`unavailable`(`expo-notifications` 없는 빌드), 언어는 `@expo/ui` `Picker`(메뉴), 버전은 `expo-application`의 네이티브 버전(홈 하단과 같은 값).
+- 설정(2026-12-04 행 통일): 모든 항목이 같은 설정 목록 행(`InfoRows variant="settings"`: 라벨은 본문색, 현재 값은 보조색 보조 텍스트, 행 전체가 눌림)이다. 그룹은 알림(푸시 상태 `checking`/`granted`/`denied`/`unavailable` + "기기 설정 열기" 행) · 계정("비밀번호 변경" 행) · 보안(생체 인증 로그인 탐색 행) · 일반(언어) · 앱 정보(버전, `expo-application` 네이티브 버전). 목록 안에 버튼·입력란 모양을 섞지 않는다(이전: 외곽선 알약 `NativeButton` 두 개, Android에서 반 폭 분홍 `ExposedDropdownMenuBox` 언어 피커). 언어 행은 누르면 행에 붙은 네이티브 선택 메뉴(`MenuRow`: iOS SwiftUI `Menu` + inline `Picker`의 시스템 체크, Android M3 `DropdownMenu` + 체크 아이콘)가 열린다(Material 3 목록 + 메뉴, iOS HIG pop-up button). 생체 인증 화면의 스위치는 `NativeSwitch`(Android M3 `SwitchColors`에 브랜드 토큰).
 
 ## 홈 표준안 (2026-12-03, 판매자 대시보드)
 
@@ -83,10 +83,25 @@
 ```
 
 - 이전 한 칸 순서와 비교: "내 가맹점"이 최근 7일 앞에서 매출 리포트 뒤로 내려갔고(두 칸에서 넓은 칸 끝을 매출 카드 뒤에 두기 위해), 새 카드가 들어갔다. 나머지 순서는 같다.
-- **새 카드(서버 계약 전 더미, `docs/pending-decisions.md` 11)**: 값은 `model/dashboard-preview.ts`(둥근 예시 금액, 날짜는 기준 시각의 이번 주)와 `model/vat-deadline.ts`. 화면 훅 `useHomeScreen` 한 곳에서 카드로 넘긴다.
+- **새 카드(서버 계약 전 더미, `docs/pending-decisions.md` 11)**: 값은 홈 더미 한 벌 `model/home-dummy.ts`(`dashboardPreview`가 위임, 아래 "홈 데이터 출처")와 `model/vat-deadline.ts`. 화면 훅 `useHomeScreen` 한 곳에서 카드로 넘긴다.
   - 확인할 일 "미입금·지급보류 N건"(danger 배지, `icons.payoutHold`) → 웹 `/settlement/payout-holds`.
   - 이번 주 정산(`SettlementWeekCard`, 정산 달력 미니뷰): 제목 + "정산 달력 >"(웹 `/settlement/calendar`), 이번 주 입금 합계, 월–금 다섯 행 [날짜 / 상태 | 금액]. 상태는 글자(입금 완료·오늘 입금·입금 예정·입금 없음), 오늘만 옅은 action 이름표. 달력 격자 대신 행 목록인 이유는 7일 카드와 같다(1/7 칸 요일 이름이 큰 글꼴에서 쪼개짐). 빈 상태: 같은 다섯 행 + 금액 "-" + "이번 주 입금 예정이 없어요".
   - 부가세 신고(`VatDeadlineCard`): 배지 + 제목 + "2기 확정신고 · 1월 25일까지" + D-n(큰 숫자, 색으로 다그치지 않음). 누를 곳 없는 안내 카드(신고 자료 웹 경로 없음). 빈 상태 "신고 일정 정보가 없어요".
   - 매출 리포트 미리보기(`SalesReportCard`): 제목 + "리포트 >"(웹 `/transactions/sales-report`), 이번 주·지난주 같은 기간 두 행 비교 막대(이번 주만 action), 증감 한 줄, 2시간 단위 12칸 시간대 미니 막대(가장 많은 칸만 action, 축 이름은 0·12·24시 세 개, 스크린 리더는 요약 문장 하나) + "12~14시에 가장 많이 팔렸어요". 빈 상태: 같은 틀, 금액 "-", 최소 높이 막대, "아직 표시할 매출이 없어요".
 - **최근 7일 = 가로 막대 목록**(작업자 브랜치 6a21feb 시안을 가져옴): 하루 한 행, 오늘이 맨 위, [날짜(요일) | 금액] + 비례 막대, 행마다 스크린 리더 한 요소. 근거는 `docs/decisions.md` 2026-12-02 같은 날짜 행(이 브랜치에는 그 행이 없어 2026-12-03 행에 요약).
 - 공통: 모든 금액은 금액 숨기기를 따르고(스크린 리더 "금액 숨김"), 숫자는 `tabular`, 색은 토큰(`action`·`separator`·`actionSurface` 등)만 써 다크 모드는 토큰이 맡는다. 문구는 ko/en(`home.settlement*`, `home.vat*`, `home.report*`, `home.todoPayoutHolds`).
+
+## 홈 데이터 출처와 더미 한 벌 (2026-12-04)
+
+사용자 결정: 서버 데이터 대신 더미로 화면을 완성하고, 실제 API 연결은 마지막 단계에 한다. 기기 캡처에서 개발 서버 값(오늘 매출·다음 정산)과 더미 카드(이번 주 정산·매출 리포트)가 섞여 숫자가 서로 맞지 않았다(최근 7일·내 가맹점은 서버가 보내지 않아 "-").
+
+- **스위치 하나**: `features/home/api/home-data-source.ts`의 `HOME_DATA_SOURCE`(`'dummy'` | `'server'`, 지금 `'dummy'`). 쿼리(`useHomeSummaryData`)는 `loadHomeSummary`만 부른다. 서버 연결 코드(`fetchHomeSummary`, `GET /api/home/summary`)는 그대로 있다. 서버 계약 전 카드(이번 주 정산·지급 보류·매출 리포트)는 출처와 상관없이 더미다.
+- **더미 한 벌**: `features/home/model/home-dummy.ts`(`dummyHomeSummary`, `dummyDashboardPreview`). 같은 표에서 계산해 카드끼리 맞는다. 날짜는 기기 시간대의 오늘 기준.
+  - 오늘 매출 125만(승인 38·취소 2) = 최근 7일의 오늘 막대 = 결제수단별 합계. 어제 이 시간 109만(+15%).
+  - 최근 14일 일별 매출 표에서 "이번 주"(월요일~오늘 합)와 "지난주 같은 기간"(7일 전 같은 구간 합)을 계산한다. 금요일(2026-12-04)에는 435만 · 359만으로 웹 매출 리포트 더미와 같다. 시간대별 12칸은 이번 주 합계를 나눈 값(합이 정확히 같음).
+  - 정산은 요일별 입금표(D+1 영업일, 월요일은 금·토·일분): 이번 주 정산 목록과 "다음 입금"(오늘 이후 첫 입금일)이 같은 표를 읽는다. 금요일에는 12/4 111만이 두 곳에 같다. 주말이면 다음 입금은 다음 월요일.
+  - 이번 달 2,843만(지난달 같은 날까지 2,680만), 확인할 일: 결제 실패 1·취소 요청 1·지급 보류 1, 공지 "12월 정산 일정 안내", 내 가맹점(테스트 가맹점, 사업자번호 `000-00-*****`, D+1 영업일, 샘플은행 ••0000).
+  - 한계: 이번 달 2,843만은 사용자가 정한 기준 값이라 월초(12/4)의 일별 합(약 370만)과는 맞지 않는다. 일별 표와 요일별 입금표의 관계도 금요일 기준으로만 정확하다(다른 요일에도 카드 사이 값은 서로 맞는다).
+  - `EXPO_PUBLIC_API_MOCK=1`의 요약도 같은 더미를 쓴다(더미가 두 벌이 되지 않게).
+- **릴리스 전 확인**: `HOME_DATA_SOURCE`를 `'server'`로 바꾸고, 서버가 새 카드 필드를 주면 `dashboardPreview`를 서버 값으로 바꾼 뒤 `home-dummy.ts`를 지운다.
+- **기준 날짜는 하나**: "오늘"은 화면 훅이 수치를 가져온 시각(`dataUpdatedAt`)으로 정한 `home.today` 하나다. 카드는 렌더 중 시계를 읽지 않는다: React Compiler가 `todayIsoDate()` 결과를 입력이 바뀔 때까지 캐시해, 같은 ₩3,480,000 입금 타일이 펼친 Duo(자정 전 날짜 유지)에서는 "Next payout", 접힌 Duo(칸 수가 바뀌어 다시 마운트, 새 날짜)에서는 "Today's payout"으로 달랐다(2026-12-04).
