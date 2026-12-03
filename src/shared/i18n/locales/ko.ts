@@ -65,6 +65,11 @@ export const ko: typeof en = {
     BIOMETRIC_INVALID: '생체 인증을 확인하지 못했어요. 인증번호로 확인해 주세요.',
     BIOMETRIC_KEY_INVALID: '생체 인증을 등록하지 못했어요. 다시 시도해 주세요.',
     BIOMETRIC_CHALLENGE_INVALID: '요청 시간이 지났어요. 다시 시도해 주세요.',
+    STEP_UP_REQUIRED: '생체 인증을 켜려면 본인 확인이 필요해요.',
+    STEP_UP_EXPIRED: '본인 확인 시간이 지났어요. 인증번호 받을 곳을 다시 골라 주세요.',
+    STEP_UP_OTP_EXPIRED: '입력 시간 3분이 지났어요. 인증번호를 다시 받아 주세요.',
+    STEP_UP_OTP_INVALID: '인증번호가 올바르지 않습니다.',
+    STEP_UP_SEND_LIMIT_EXCEEDED: '인증번호를 너무 많이 요청했어요. 다시 로그인한 뒤 시도해 주세요.',
     OTP_SEND_LIMIT_EXCEEDED: '인증번호를 너무 많이 요청했어요. 처음부터 다시 로그인해 주세요.',
     OTP_RESEND_TOO_SOON: '잠시 후에 인증번호를 다시 받을 수 있습니다.',
     OTP_CHANNEL_INVALID: '선택한 인증 방법을 사용할 수 없습니다. 다른 방법을 선택해 주세요.',
@@ -208,6 +213,12 @@ export const ko: typeof en = {
     biometric: {
       prompt: '본인 확인',
     },
+    stepUp: {
+      chooseMethodTitle: '생체 인증을 켜려면\n본인 확인이 필요해요',
+      emailOnlyTitle: '생체 인증을 켜려면\n이메일로 본인 확인이 필요해요',
+      chooseMethodBody: '인증번호로 본인인지 확인한 뒤 바로 생체 인증을 등록해요.',
+      noContact: '본인 확인에 쓸 연락처가 없어요. 고객센터로 문의해 주세요.',
+    },
     biometricLogin: {
       prompt: '생체 인증으로 로그인',
       promptSubtitle: '지문이나 얼굴로 본인을 확인해 주세요',
@@ -228,6 +239,10 @@ export const ko: typeof en = {
         register: '등록하기',
         later: '나중에',
         never: '다시 보지 않기',
+      },
+      foreignKey: {
+        title: '이 기기에서 등록하지 않은\n생체 인증 키가 있어요',
+        body: '이 계정에 등록된 생체 인증 키가 이 기기의 키와 달라요. 이 기기에서 생체 인증으로 로그인하려면 다시 등록해 주세요. 나중에를 누르면 등록된 키를 해제해요.',
       },
       reenroll: {
         title: '생체 정보가 바뀌었어요',

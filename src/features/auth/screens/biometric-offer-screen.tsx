@@ -12,17 +12,21 @@ import { SheetGrabber } from '@/shared/ui/sheet-grabber';
 import { SheetSurface } from '@/shared/ui/sheet-surface';
 import { StatusHeader } from '@/shared/ui/status-header';
 
+import { StepUpFlow } from '../components/step-up-flow';
 import { useBiometricOffer } from '../hooks/use-biometric-offer';
 
 /** 변형별 문구 키. 재등록 안내는 [다시 보지 않기]가 없다(끄고 나면 다시 묻지 않으므로). */
 const COPY = {
   offer: { title: 'auth.biometricLogin.offer.title', body: 'auth.biometricLogin.offer.body', register: 'auth.biometricLogin.offer.register' },
   reenroll: { title: 'auth.biometricLogin.reenroll.title', body: 'auth.biometricLogin.reenroll.body', register: 'auth.biometricLogin.reenroll.register' },
+  foreignKey: { title: 'auth.biometricLogin.foreignKey.title', body: 'auth.biometricLogin.foreignKey.body', register: 'auth.biometricLogin.reenroll.register' },
 } as const;
 
 /**
  * 로그인 직후 생체 인증 등록 제안(내용 높이 바텀 시트). [등록하기] · [나중에] · [다시 보지 않기].
  * 키 무효화 뒤에는 같은 시트의 재등록 안내 변형("생체 정보가 바뀌었어요", [다시 등록하기] · [나중에]).
+ * 서버에 등록된 키가 이 기기 키가 아니면 다른 키 안내 변형("이 기기에서 등록하지 않은 생체 키가 있어요").
+ * 서버가 본인 확인을 요구하면 같은 시트가 본인 확인 화면(`StepUpFlow`, 로그인 인증번호 시트 부품)으로 바뀐다.
  * 아래로 끌어 닫으면 [나중에]와 같다. 동작은 `useBiometricOffer`에 있다.
  */
 export default function BiometricOfferScreen() {
@@ -30,6 +34,18 @@ export default function BiometricOfferScreen() {
   const insets = useSafeAreaInsets();
   const offer = useBiometricOffer();
   const copy = COPY[offer.kind];
+
+  if (offer.stepUp) {
+    return (
+      <StepUpFlow
+        key={offer.stepUp.flowId}
+        methods={offer.stepUp.methods}
+        onVerified={offer.onStepUpVerified}
+        onCancel={offer.later}
+        continuing={offer.pending}
+      />
+    );
+  }
 
   return (
     <SheetSurface dismissible>
@@ -40,7 +56,7 @@ export default function BiometricOfferScreen() {
           <ContentColumn spacing={spacing.lg} paddingTop={spacing.lg} paddingBottom={insets.bottom + spacing.md}>
             <StatusHeader
               icon={icons.shieldLock}
-              tone={offer.kind === 'reenroll' ? 'warning' : 'action'}
+              tone={offer.kind === 'offer' ? 'action' : 'warning'}
               title={t(copy.title)}
               body={t(copy.body)}
             />

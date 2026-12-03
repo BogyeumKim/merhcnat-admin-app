@@ -62,6 +62,11 @@ export const en = {
     BIOMETRIC_INVALID: 'We couldn’t verify your biometrics. Please verify with a code.',
     BIOMETRIC_KEY_INVALID: 'We couldn’t register biometrics. Please try again.',
     BIOMETRIC_CHALLENGE_INVALID: 'The request expired. Please try again.',
+    STEP_UP_REQUIRED: 'Verify it’s you to turn on biometrics.',
+    STEP_UP_EXPIRED: 'The verification timed out. Choose where to get a code again.',
+    STEP_UP_OTP_EXPIRED: 'The 3 minutes are over. Request a new code.',
+    STEP_UP_OTP_INVALID: 'The code is incorrect.',
+    STEP_UP_SEND_LIMIT_EXCEEDED: 'Too many code requests. Please sign in again and try again.',
     OTP_SEND_LIMIT_EXCEEDED: 'Too many code requests. Please sign in again from the start.',
     OTP_RESEND_TOO_SOON: 'You can request a new code in a moment.',
     OTP_CHANNEL_INVALID: 'That method is not available. Choose another one.',
@@ -205,6 +210,12 @@ export const en = {
     biometric: {
       prompt: "Confirm it's you",
     },
+    stepUp: {
+      chooseMethodTitle: 'Verify it’s you\nto turn on biometrics',
+      emailOnlyTitle: 'Verify it’s you by email\nto turn on biometrics',
+      chooseMethodBody: 'We’ll confirm it’s you with a code, then register your biometrics right away.',
+      noContact: 'There’s no contact to send a code to. Please contact support.',
+    },
     biometricLogin: {
       prompt: 'Sign in with biometrics',
       promptSubtitle: 'Verify it’s you with your fingerprint or face',
@@ -225,6 +236,10 @@ export const en = {
         register: 'Register',
         later: 'Not now',
         never: 'Don’t ask again',
+      },
+      foreignKey: {
+        title: 'A biometric key wasn’t\nregistered on this device',
+        body: 'The biometric key registered to this account doesn’t match this device. Register again to sign in with biometrics here. Choosing Not now removes the registered key.',
       },
       reenroll: {
         title: 'Your biometrics changed',

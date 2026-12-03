@@ -38,6 +38,16 @@ const ERROR_CODES = [
   'BIOMETRIC_KEY_INVALID',
   /** 생체 등록 챌린지 없음·만료·재사용(로그인은 유지되므로 400). */
   'BIOMETRIC_CHALLENGE_INVALID',
+  /** 생체 등록 챌린지: 로그인 토큰 발급 뒤 300초가 지났고 step-up 성공 표시도 없음(400). 본인 확인(step-up) 뒤 다시 요청한다. */
+  'STEP_UP_REQUIRED',
+  /** step-up 세션 없음·만료(400): step-up 시작(`POST /api/users/me/step-up`)부터 다시. */
+  'STEP_UP_EXPIRED',
+  /** step-up 인증번호 입력 시간이 지남(400): 다시 발송. */
+  'STEP_UP_OTP_EXPIRED',
+  /** step-up 인증번호 틀림(400, `data.remainingAttempts`는 쓰지 않음). 로그인과 같은 5회 카운터(5번째는 `ACCOUNT_LOCKED`). */
+  'STEP_UP_OTP_INVALID',
+  /** step-up 발송 한도 초과(400): 다시 로그인한 뒤 시도한다. */
+  'STEP_UP_SEND_LIMIT_EXCEEDED',
   /** 비밀번호 변경: 현재 비밀번호가 틀림(5회 잠금에 포함), 새 비밀번호가 규칙을 어김, 또는 최근에 쓴 비밀번호. */
   'CURRENT_PASSWORD_INVALID',
   'PASSWORD_POLICY_VIOLATION',

@@ -108,6 +108,8 @@ export function RootNavigator() {
         <Stack.Screen name="notice-popup" options={noticeSheetOptions(background, floatingSheet)} />
         <Stack.Screen name="notice-required" options={REQUIRED_NOTICE} />
         <Stack.Screen name="biometric-offer" options={noticeSheetOptions(background, floatingSheet)} />
+        {/* 설정에서 생체 인증을 켤 때의 본인 확인(인증번호) 시트. 로그인 인증 시트와 같은 모양·높이(단계별 detent는 `StepUpFlow`가 정한다). */}
+        <Stack.Screen name="biometric-step-up" options={verifySheetOptions(background, prefersFullSheet, fullSheetDetent, floatingSheet)} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="sign-in" />

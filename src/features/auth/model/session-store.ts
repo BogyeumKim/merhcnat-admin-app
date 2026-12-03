@@ -11,6 +11,7 @@ import { authFlowActions } from './auth-flow-store';
 import { resetBiometricFollowUp, startBiometricFollowUp } from './biometric-follow-up';
 import { resetBiometricGate } from './biometric-gate';
 import type { Authenticated } from './schemas';
+import { clearStepUpFlow } from './step-up-store';
 import { clearTempPasswordToken } from './temp-password-vault';
 import type { UserType } from './user-type';
 
@@ -109,6 +110,7 @@ export function signOutLocally(reason: SessionEndReason | null = null) {
   setAccessToken(null);
   authFlowActions().clear();
   clearTempPasswordToken();
+  clearStepUpFlow();
   resetBiometricGate();
   resetBiometricFollowUp();
   useSessionStore.getState().actions.clear(reason);

@@ -19,7 +19,11 @@ export async function completeLogin(data: ServerLoginSuccess, adoptIssuedToken: 
     status: 'AUTHENTICATED',
     userType: data.userType,
     userId: data.userId,
-    biometric: { eligible: data.loginType === MESSAGE_LOGIN_TYPE, enrolled: data.biometricEnrolled ?? false },
+    biometric: {
+      eligible: data.loginType === MESSAGE_LOGIN_TYPE,
+      enrolled: data.biometricEnrolled ?? false,
+      keyId: data.biometricKeyId,
+    },
   };
 }
 

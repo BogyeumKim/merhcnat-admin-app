@@ -13,10 +13,11 @@ import type { Authenticated } from './schemas';
  * - `idle`: 할 일 없음(또는 끝남). 로그인 후 공지 팝업은 이 상태가 될 때까지 기다린다(시트·프롬프트가 겹치지 않게).
  * - `checking`: 서버 상태와 로컬 키를 맞추는 중.
  * - `offer`: 등록 제안 시트를 띄울 차례(`useBiometricOfferLauncher`). `kind`가 `reenroll`이면 같은 시트의 재등록 안내 변형이다
- *   (키 무효화 뒤: "생체 정보가 바뀌었어요" + [다시 등록하기]/[나중에]). `generation`은 시트를 정한 로그인 세션 세대다.
+ *   (키 무효화 뒤: "생체 정보가 바뀌었어요" + [다시 등록하기]/[나중에]), `foreignKey`면 다른 키 안내 변형이다(서버에 등록된 키가
+ *   이 기기 키가 아님: "이 기기에서 등록하지 않은 생체 키가 있어요"). `generation`은 시트를 정한 로그인 세션 세대다.
  */
 type FollowUp = { step: 'idle' } | { step: 'checking' } | { step: 'offer'; kind: BiometricOfferKind; generation: number };
-export type BiometricOfferKind = 'offer' | 'reenroll';
+export type BiometricOfferKind = 'offer' | 'reenroll' | 'foreignKey';
 
 const initialState: { followUp: FollowUp } = { followUp: { step: 'idle' } };
 
@@ -54,7 +55,8 @@ export function startBiometricFollowUp(state: Authenticated['biometric'], userId
 }
 
 /**
- * 등록 제안 시트가 닫힘(어떤 버튼·스와이프든). `turnOff`: 재등록 안내에서 다시 등록하지 않고 닫음([나중에], 스와이프, 프롬프트 실패).
+ * 등록 제안 시트가 닫힘(어떤 버튼·스와이프든). `turnOff`: 재등록·다른 키 안내에서 다시 등록하지 않고 닫음([나중에], 스와이프, 프롬프트 실패,
+ * 본인 확인 취소).
  * 이때 서버 등록을 해제하고 표식을 지워 상태를 '사용 안 함'으로 맞춘다(백그라운드, 실패하면 재등록 대기가 남아 다음 로그인에 다시 안내).
  * 로그아웃으로 시트가 사라진 경우(후속 작업이 이미 초기화됐거나 세션 세대가 바뀜)에는 해제를 보내지 않는다.
  */

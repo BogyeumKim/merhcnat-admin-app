@@ -22,6 +22,16 @@ const serverChannelsSchema = z.array(
 );
 const deviceStateSchema = z.enum(['NONE', 'MATCH', 'CHANGED']);
 
+/**
+ * 등록된 생체 키 ID의 앞 8글자(키 ID = SHA-256(SPKI DER) 소문자 hex 64자, 서버 f913f0c). 로컬 키와 비교만 한다.
+ * 형식이 어긋나면 값을 버린다(비교하지 않음, 구버전 서버 호환과 같다).
+ */
+const keyIdPrefixSchema = z
+  .string()
+  .regex(/^[0-9a-f]{8}$/)
+  .optional()
+  .catch(undefined);
+
 const userTypeSchema = z.custom<UserType>(isUserType, { message: 'Unsupported user type' });
 
 /**
@@ -39,6 +49,8 @@ export const biometricChallengeSchema = z.looseObject({
     purpose: z.string().min(1),
     dih: z.string().min(1),
   }),
+  /** 서버에 등록된 키 ID 앞 8글자. 서명 전에 로컬 키와 비교해 다르면 서명하지 않고 인증번호로 간다. */
+  keyId: keyIdPrefixSchema,
 });
 
 /** 로그인 완료: 액세스 토큰이 메모리에 있고 계정 유형을 알고 있다. */
@@ -51,7 +63,8 @@ export const authenticatedSchema = z.object({
    * 생체 로그인 상태(로그인 완료 시점의 서버 값). `eligible`: 메시지 코드 계정(`loginType` 1)이라 생체 로그인 대상,
    * `enrolled`: 서버에 이 기기의 생체 키가 등록돼 있음. 앱은 로컬 키를 이 값에 맞춘다(`biometric-login.ts`).
    */
-  biometric: z.object({ eligible: z.boolean(), enrolled: z.boolean() }),
+  /** `keyId`: 서버에 등록된 키 ID 앞 8글자(`biometricKeyId`). 없으면 비교하지 않는다. */
+  biometric: z.object({ eligible: z.boolean(), enrolled: z.boolean(), keyId: z.string().optional() }),
 });
 
 /** 서버 `loginType`: 1 = 메시지 코드(카카오·문자·이메일 OTP, 생체 로그인 대상), 0 = TOTP(매 로그인 코드, 생체 제외). */
@@ -88,7 +101,7 @@ export const challengeRequiredSchema = z.object({
 
 /**
  * 로그인 단계 API(login·otp/verify·password/temp)의 200 본문. 분기는 본문 `step`으로 한다(status는 모두 200).
- * `SUCCESS` = 로그인 완료(`accessToken`, `deviceSecret`은 이번에 기기를 등록했을 때만 한 번).
+ * `SUCCESS` = 로그인 완료(`accessToken`, `deviceSecret`은 2단계(인증번호·생체)를 통과할 때마다 새 값으로 회전, 서버 2eb8a6c).
  * 앱이 쓰지 않는 필드(`loginType`, `deviceState`, `passwordChangedAt` 등)는 검증하지 않고 통과시킨다.
  * 비밀번호 변경 요구 플래그 두 개(필수·건너뛰기 가능)도 그중 하나다: 서버는 `SUCCESS`에서 항상 `false`로 보낸다(2026-11-29 확정).
  * 임시·만료 비밀번호는 토큰 없이 `PASSWORD_CHANGE_REQUIRED`로만 오므로 앱은 이 두 필드로 분기하지 않는다.
@@ -97,7 +110,10 @@ export const serverLoginSuccessSchema = z.looseObject({
   step: z.literal('SUCCESS'),
   userType: userTypeSchema,
   accessToken: issuedAccessTokenSchema,
-  /** 이 기기를 등록했을 때만 한 번 온다: SecureStore에 보관(`device-secret`). */
+  /**
+   * 새 기기 비밀키. 인증번호·생체 확인 성공(`SUCCESS`)마다 새 값으로 회전한다(서버 2eb8a6c, 생체 verify도 포함).
+   * 오면 `completeLogin`이 SecureStore에 덮어쓴다(`device-secret`). 이전 서버 호환으로 선택 필드다.
+   */
   deviceSecret: z.string().min(1).optional(),
   /** 계약상 함께 온다. 로그·화면 출력 없이 세션 메모리에만 둔다. */
   userId: z.string().min(1).optional(),
@@ -105,6 +121,8 @@ export const serverLoginSuccessSchema = z.looseObject({
   loginType: z.number().int().nullish(),
   /** 이 기기에 서버 생체 키가 등록돼 있는지. 없으면(이전 서버) 미등록으로 본다. */
   biometricEnrolled: z.boolean().optional(),
+  /** 서버에 등록된 키 ID 앞 8글자(인증번호·생체·임시비밀번호 세 경로 공통, 키가 없으면 생략). 로그인 뒤 로컬 키와 비교한다. */
+  biometricKeyId: keyIdPrefixSchema,
 });
 
 /** `MFA_REQUIRED` = 비밀번호는 통과했으나 코드가 아직 필요하다. 로그인이 아니며 토큰이 없다. */
@@ -148,10 +166,25 @@ export const serverLoginStepSchema = z.discriminatedUnion('step', [
 /** `POST /api/auth/otp/verify`: 로그인 완료 또는 임시비밀번호 변경 필요. */
 export const serverVerifyStepSchema = z.discriminatedUnion('step', [serverLoginSuccessSchema, serverPasswordChangeRequiredSchema]);
 
+/**
+ * 생체 등록 step-up(서버 5845f0f, 모두 Bearer): 등록 챌린지가 400 `STEP_UP_REQUIRED`(토큰 발급 후 300초 경과 + step-up 표시 없음)면
+ * 로그인 인증번호와 같은 수단으로 본인 확인을 한다. `channels`는 로그인 `MFA_REQUIRED.channels`와 같은 형식이다.
+ */
+export const stepUpStartSchema = z.looseObject({
+  channels: serverChannelsSchema,
+  expiresInSeconds: z.number().positive(),
+});
+
+/** step-up 인증번호 검증 성공: 이 시간 안에 등록 챌린지를 요청해야 한다(성공 표시는 한 번 쓰면 사라진다). */
+export const stepUpVerifiedSchema = z.looseObject({
+  verified: z.literal(true),
+  expiresInSeconds: z.number().positive(),
+});
+
 /** `PUT /api/users/me/password`의 200 본문: 세션을 교체한 새 토큰. */
 export const serverPasswordChangedSchema = z.looseObject({ accessToken: issuedAccessTokenSchema });
 
-/** `POST /api/auth/otp/send`의 200 본문. 서버가 마스킹한 수신처가 앱이 보는 유일한 값이다(`maskedPhone`은 이전 이름). */
+/** `POST /api/auth/otp/send`(와 step-up 발송 `POST /api/users/me/step-up/otp/send`)의 200 본문. 서버가 마스킹한 수신처가 앱이 보는 유일한 값이다(`maskedPhone`은 이전 이름). */
 export const serverSendCodeSchema = z.looseObject({
   expiresInSeconds: z.number().positive(),
   resendAfterSeconds: z.number().nonnegative(),

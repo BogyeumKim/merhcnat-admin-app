@@ -10,8 +10,11 @@ import { biometricChallengeSchema, serverVerifyStepSchema, type BiometricChallen
 export type BiometricApi = {
   /** 등록 챌린지(Bearer). 이 세션(jti)·이 기기에서만 쓸 수 있다. */
   requestEnrollChallenge(): Promise<BiometricChallenge>;
-  /** 새 공개키 등록(재등록은 덮어씀). `jws`는 챌린지 claims를 새 키로 서명한 소유 증명. */
-  enroll(input: { challengeId: string; publicKey: string; jws: string; deviceSecret: string; platform: DeviceInfo['platform'] }): Promise<void>;
+  /**
+   * 새 공개키 등록(재등록은 덮어씀). `jws`는 챌린지 claims를 새 키로 서명한 소유 증명.
+   * 돌려주는 `keyId`는 서버가 계산한 SHA-256(SPKI DER) 소문자 hex 64자(없거나 형식이 다르면 `null`).
+   */
+  enroll(input: { challengeId: string; publicKey: string; jws: string; deviceSecret: string; platform: DeviceInfo['platform'] }): Promise<{ keyId: string | null }>;
   /** 서버 등록 해제(멱등). */
   remove(): Promise<void>;
   /**
@@ -21,7 +24,15 @@ export type BiometricApi = {
   verify(input: { challengeToken: string; challengeId: string; jws: string; deviceSecret: string; signal?: AbortSignal }): Promise<VerifyApiResult>;
 };
 
-const enrolledSchema = z.looseObject({ enrolled: z.literal(true) });
+/** keyId 형식: SHA-256 소문자 hex 64자. 어긋나면 등록 성공은 그대로 두고 keyId만 버린다. */
+const enrolledSchema = z.looseObject({
+  enrolled: z.literal(true),
+  keyId: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .nullish()
+    .catch(null),
+});
 const removedSchema = z.looseObject({ enrolled: z.literal(false) });
 
 /**
@@ -41,7 +52,8 @@ const realBiometricApi: BiometricApi = {
   requestEnrollChallenge: () => apiJson('/api/users/me/biometric/challenge', biometricChallengeSchema, { method: 'POST' }),
 
   enroll: async (input) => {
-    await apiJson('/api/users/me/biometric', enrolledSchema, { method: 'POST', body: input });
+    const data = await apiJson('/api/users/me/biometric', enrolledSchema, { method: 'POST', body: input });
+    return { keyId: data.keyId ?? null };
   },
 
   remove: async () => {

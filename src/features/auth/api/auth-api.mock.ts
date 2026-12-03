@@ -2,7 +2,7 @@ import { ApiError } from '@/shared/api/errors';
 import { getSessionGeneration, notifyUnauthorized, setAccessToken } from '@/shared/api/session-token';
 
 import type { AuthApi } from './auth-api.types';
-import { isMockBiometricEnrolled, mockBiometricChallenge } from './biometric-api.mock';
+import { isMockBiometricEnrolled, mockBiometricChallenge, mockBiometricKeyIdPrefix } from './biometric-api.mock';
 import { maskUserId } from '../model/mask-user-id';
 import type { Authenticated, ChallengeOption, DeviceState, LoginApiResult } from '../model/schemas';
 import { UserType } from '../model/user-type';
@@ -22,7 +22,8 @@ import { UserType } from '../model/user-type';
  *   changed    타입 1, 다른 기기 -> 기기 변경 안내, 방법 선택 후 코드
  *   totp       타입 0(인증 앱), 등록된 기기 -> 코드 입력(타입 0은 항상 코드 필요)
  *   totpnew    타입 0, 새 기기 -> 기기 안내 후 코드
- *   bio        타입 1, 등록된 기기, 매 로그인 2단계 -> 생체 등록 전에는 인증번호, 등록 뒤에는 생체 확인(실패·취소 시 인증번호)
+ *   bio        타입 1, 등록된 기기, 매 로그인 2단계 -> 생체 등록 전에는 인증번호, 등록 뒤에는 생체 확인(실패·취소 시 인증번호).
+ *              로그인 5분 뒤 생체를 켜면 본인 확인(step-up, `step-up-api.mock.ts`)을 먼저 거친다.
  *   lockotp    타입 1 -> 코드 5회 오류: 400 ACCOUNT_LOCKED(관리자가 해제할 때까지, 재시도 불가). 인증 시트가 닫히고
  *              로그인 화면 위에 잠김 안내. 이후 로그인·발송·검증 모두 ACCOUNT_LOCKED(앱을 다시 시작하면 풀림)
  *   locked     -> 로그인 시 400 ACCOUNT_LOCKED
@@ -66,7 +67,11 @@ const ACCOUNTS: Record<string, MockAccount> = {
 const authenticated = (userType: UserType, loginType: 0 | 1 = 1): Authenticated => ({
   status: 'AUTHENTICATED',
   userType,
-  biometric: { eligible: loginType === 1, enrolled: loginType === 1 && isMockBiometricEnrolled() },
+  biometric: {
+    eligible: loginType === 1,
+    enrolled: loginType === 1 && isMockBiometricEnrolled(),
+    keyId: loginType === 1 ? mockBiometricKeyIdPrefix() : undefined,
+  },
 });
 
 type MockChallenge = { userId: string; account: MockAccount; attempts: number };

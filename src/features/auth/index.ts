@@ -16,5 +16,6 @@ export { default as BiometricOfferScreen } from './screens/biometric-offer-scree
 export { useBiometricOfferLauncher } from './hooks/use-biometric-offer-launcher';
 export { useBiometricFollowUpPending } from './model/biometric-follow-up';
 export { default as BiometricSettingsScreen } from './screens/biometric-settings-screen';
+export { default as BiometricStepUpScreen } from './screens/biometric-step-up-screen';
 export { useBiometricSettingsRow } from './hooks/use-biometric-settings';
 export { useBiometricStatus, type BiometricStatus } from './model/biometric-status';

@@ -40,6 +40,11 @@ const presentation: Record<ErrorCode, ErrorPresentation> = {
   BIOMETRIC_INVALID: 'inline', // 로그인 화면이 안내 문구로 보여주고 비밀번호 로그인으로 이어진다
   BIOMETRIC_KEY_INVALID: 'toast',
   BIOMETRIC_CHALLENGE_INVALID: 'toast',
+  STEP_UP_REQUIRED: 'inline', // 등록 흐름이 직접 처리(본인 확인 시트로 이어짐)
+  STEP_UP_EXPIRED: 'inline', // step-up 흐름이 처음(수단 선택)부터 다시 시작
+  STEP_UP_OTP_EXPIRED: 'inline',
+  STEP_UP_OTP_INVALID: 'inline',
+  STEP_UP_SEND_LIMIT_EXCEEDED: 'inline', // step-up 흐름이 직접 처리(토스트 + 시트 닫기)
   CURRENT_PASSWORD_INVALID: 'inline',
   PASSWORD_POLICY_VIOLATION: 'inline',
   PASSWORD_REUSED: 'inline',

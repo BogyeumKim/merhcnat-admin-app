@@ -33,6 +33,12 @@ type MethodChoiceProps = {
   onChoose: (method: ChallengeMethod) => void;
   /** 진행 막대 줄 끝 X: 인증을 그만두고 시트를 닫는다. */
   onCancel: () => void;
+  /**
+   * 머리 문구. 기본은 로그인 2단계 문구이고, 생체 등록 본인 확인은 "생체 인증을 켜려면 본인 확인이 필요해요"를 넘긴다.
+   * 로그인 도움말 링크("휴대폰 번호가 바뀌었나요?")는 로그인 전 화면(`/login-help`)이라 로그인 2단계에서만 보인다(`loginHelp`).
+   */
+  copy?: { title: string; emailOnlyTitle: string; body: string };
+  loginHelp?: boolean;
 };
 
 /** 카카오톡 자체 마크(노란 말풍선, Kakao 브랜드 자산). 다른 채널은 회색 타일 위에 단순 글리프를 쓴다. */
@@ -107,8 +113,13 @@ function CloseButton({ onPress }: { onPress: () => void }) {
  * 일회용 코드를 받을 방식을 고른다. 서버가 제공하는 방식만 표시한다(서버가 비어 있는 연락처 컬럼은 빼고 내려준다).
  * 닫기는 그래버(아래로 끌기)와 진행 막대 줄 끝 X 둘 다 둔다(`.claude/rules/expo-ui.md` form sheet 그래버).
  */
-export function MethodChoice({ methods, recentMethod, sendingMethod, errorMessage, onChoose, onCancel }: MethodChoiceProps) {
+export function MethodChoice({ methods, recentMethod, sendingMethod, errorMessage, onChoose, onCancel, copy, loginHelp = true }: MethodChoiceProps) {
   const { t } = useTranslation();
+  const heading = copy ?? {
+    title: t('auth.verify.chooseMethodTitle'),
+    emailOnlyTitle: t('auth.verify.emailOnlyTitle'),
+    body: t('auth.verify.chooseMethodBody'),
+  };
   const colors = useNativeColors();
   const hintOf = useChannelHint();
   const close = <CloseButton onPress={onCancel} />;
@@ -120,7 +131,7 @@ export function MethodChoice({ methods, recentMethod, sendingMethod, errorMessag
     return (
       <SheetFormScreen grabber
         footer={<NativeButton testID="verify-send-email" label={t('auth.verify.sendCode')} loading={sending} disabled={sending} onPress={() => onChoose('EMAIL')} />}>
-        <StepHeader title={t('auth.verify.emailOnlyTitle')} body={t('auth.verify.chooseMethodBody')} step={{ current: 1, total: 2 }} trailing={close} />
+        <StepHeader title={heading.emailOnlyTitle} body={heading.body} step={{ current: 1, total: 2 }} trailing={close} />
         <Row
           alignment="center"
           spacing={spacing.md}
@@ -140,7 +151,7 @@ export function MethodChoice({ methods, recentMethod, sendingMethod, errorMessag
 
   return (
     <SheetFormScreen grabber>
-      <StepHeader title={t('auth.verify.chooseMethodTitle')} body={t('auth.verify.chooseMethodBody')} step={{ current: 1, total: 2 }} trailing={close} />
+      <StepHeader title={heading.title} body={heading.body} step={{ current: 1, total: 2 }} trailing={close} />
       <Column spacing={spacing.sm} style={{ width: '100%', paddingTop: spacing.sm }}>
         {methods.map((option) => {
           const recent = option.method === recentMethod;
@@ -192,11 +203,13 @@ export function MethodChoice({ methods, recentMethod, sendingMethod, errorMessag
       </Column>
       {/* 실패는 카드 목록 바로 아래(디자인 1-5): 다른 카드를 다시 고를 수 있게 목록은 그대로 둔다. */}
       {errorMessage ? <FormAlert boxed message={errorMessage} /> : null}
-      <Column alignment="center" style={{ width: '100%' }}>
-        <LinkText testID="verify-phone-changed" onPress={() => void openSheet({ pathname: '/login-help', params: { open: 'phone' } })}>
-          {t('auth.verify.phoneChanged')}
-        </LinkText>
-      </Column>
+      {loginHelp ? (
+        <Column alignment="center" style={{ width: '100%' }}>
+          <LinkText testID="verify-phone-changed" onPress={() => void openSheet({ pathname: '/login-help', params: { open: 'phone' } })}>
+            {t('auth.verify.phoneChanged')}
+          </LinkText>
+        </Column>
+      ) : null}
     </SheetFormScreen>
   );
 }

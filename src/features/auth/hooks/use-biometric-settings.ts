@@ -3,11 +3,13 @@ import { useEffect } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
+import { openSheet } from '@/shared/lib/open-sheet';
 import { useErrorPresenter } from '@/shared/lib/use-error-presenter';
 import { useRunOnce } from '@/shared/lib/use-run-once';
 import { useOpenAlertModal } from '@/shared/model/alert-modal-store';
 import { showErrorToast, showSuccessToast } from '@/shared/ui/toast';
 
+import { useBeginStepUp } from './use-begin-step-up';
 import { refreshBiometricStatus, useBiometricBlocker, useBiometricBusy, useBiometricStatus } from '../model/biometric-status';
 import { useDisableBiometric, useEnrollBiometric } from '../mutations/use-biometric-enrollment';
 
@@ -27,9 +29,10 @@ export function useBiometricSettingsRow() {
 
 /**
  * `/settings/biometric` 화면의 동작. 상태는 `biometric-status` 한 곳에서 읽는다(설정 행·웹 `prefs.biometric`과 같은 값).
- * - 켜기: 등록 제안의 [등록하기]와 같다("다시 보지 않기"를 고른 사용자도 여기서 켠다). 재인증(step-up)은 요구하지 않는다(사용자 결정 전).
+ * - 켜기: 등록 제안의 [등록하기]와 같다("다시 보지 않기"를 고른 사용자도 여기서 켠다). 로그인 뒤 300초가 지나 서버가 본인 확인을
+ *   요구하면(`stepUpRequired`) 본인 확인 시트(`/biometric-step-up`, 로그인 인증번호 시트 부품)를 띄우고, 확인되면 그 시트가 바로 등록한다.
  *   재등록 대기(`reenroll`, 생체 정보 변경)면 바로 등록하지 않고 재등록 안내 시트와 같은 경고(다른 사람의 지문·얼굴이 추가됐을 수 있음)를
- *   대화상자로 먼저 보이고, 확인했을 때만 등록한다.
+ *   대화상자로 먼저 보이고, 확인했을 때만 등록한다. 순서는 경고 → 본인 확인 → 생체 프롬프트.
  * - 끄기: 확인 대화상자 → 서버 등록 해제(`DELETE /api/users/me/biometric`) → 로컬 키 삭제. 서버 동작이 따르므로 확인을 거친다.
  * - 켤 수 없으면(대상 아님, 생체 미등록, OS 잠금) 토글을 끄고 이유를 보여 준다. 켜져 있으면 끌 수는 있다.
  * - 등록·해제가 진행 중이면(이 화면 밖의 백그라운드 해제 포함, `busy`) 토글을 막는다.
@@ -49,9 +52,11 @@ export function useBiometricSettings() {
     void refreshBiometricStatus();
   }, []);
 
+  const beginStepUp = useBeginStepUp(() => void openSheet('/biometric-step-up'));
   const enroll = useEnrollBiometric({
     onSuccess: (result) => {
       if (result === 'enrolled') showSuccessToast({ id: 'biometric-enrolled', title: t('auth.biometricLogin.enrolled') });
+      else if (result === 'stepUpRequired') void beginStepUp.begin();
       else if (result !== 'cancelled') showFailed();
     },
     onError: presentError,
@@ -62,7 +67,7 @@ export function useBiometricSettings() {
   });
 
   const enabled = status === 'on';
-  const pending = busy || enroll.isPending || disable.isPending;
+  const pending = busy || enroll.isPending || disable.isPending || beginStepUp.pending;
   /** 켤 수 없는 이유. 켜져 있으면 끌 수 있으므로 이유로 막지 않는다. */
   const blockedBy = enabled ? null : blocker;
 

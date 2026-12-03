@@ -47,6 +47,24 @@ export async function writeOwner(account: string | null): Promise<void> {
   }
 }
 
+/** 등록된 키의 서버 keyId(공개 값, 비밀 아님). 없거나 읽지 못하면 `null`. 아직 비교할 서버 값이 없어 저장만 한다. */
+export async function readKeyId(): Promise<string | null> {
+  try {
+    return await SecureStore.getItemAsync(BIOMETRIC_SECURE_KEYS.keyId);
+  } catch {
+    return null;
+  }
+}
+
+export async function writeKeyId(keyId: string | null): Promise<void> {
+  try {
+    if (keyId) await SecureStore.setItemAsync(BIOMETRIC_SECURE_KEYS.keyId, keyId, OPTIONS);
+    else await SecureStore.deleteItemAsync(BIOMETRIC_SECURE_KEYS.keyId);
+  } catch {
+    // 일치 확인용 보조 값이라 실패해도 등록 상태는 표식이 정한다.
+  }
+}
+
 /** 도메인 구분 접두사: 다른 용도의 같은 아이디 해시와 섞이지 않게. */
 const ACCOUNT_HASH_PREFIX = 'korpay-biometric-owner-v1|';
 
