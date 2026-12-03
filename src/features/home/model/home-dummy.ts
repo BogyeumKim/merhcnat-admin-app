@@ -8,6 +8,7 @@ import type { HomeSummary } from './schemas';
  * - 오늘 매출 = 최근 7일의 마지막 날 = 결제수단별 합계(125만, 승인 38건·취소 2건).
  * - 매출 리포트 "이번 주" = 이번 주 월요일부터 오늘까지 일별 매출의 합, "지난주 같은 기간" = 7일 전 같은 구간의 합.
  *   금요일(2026-12-04)에는 435만 · 359만으로 웹 매출 리포트 더미와 같다. 시간대별 막대도 "이번 주" 합계를 나눈 값이다.
+ * - 이번 달 = 1일부터 오늘까지 일별 매출의 합(12/4: 370만), 지난달 같은 날까지도 같은 표에서 계산한다.
  * - 다음 정산 = 오늘 이후 첫 입금일(이번 주 정산 목록의 같은 날, 같은 금액). 보류 1건은 웹 정산 더미와 같다.
  * 날짜는 기기 시간대의 오늘을 기준으로 매번 만든다(어느 날 열어도 "오늘"·"이번 주"가 실제 달력과 맞다).
  * 금액은 예시임을 알 수 있는 1만 원 단위 값만 쓰고, 가맹점·사람을 가리키는 값(실제 상호·사업자번호·계좌)은 넣지 않는다.
@@ -46,10 +47,31 @@ const depositOn = (isoDate: string) => DEPOSIT_BY_WEEKDAY[weekdayOf(isoDate)] ??
 /** 이번 주 월요일부터 오늘까지의 일수(월 1 … 일 7). */
 const daysSinceMonday = (asOf: number) => ((new Date(asOf).getDay() + 6) % 7) + 1;
 
-/** `DAILY_SALES`에서 끝(오늘)으로부터 `skip`일 앞에서 시작해 `count`일의 합. */
+/** `offset`일 전의 매출. 14일보다 앞선 날은 같은 14일 흐름을 되풀이한다(이번 달·지난달 합계용). */
+function salesDaysAgo(offset: number): number {
+  const length = DAILY_SALES.length;
+  return DAILY_SALES[(((length - 1 - offset) % length) + length) % length] ?? 0;
+}
+
+/** 오늘로부터 `skip`일 앞에서 시작해 과거로 `count`일의 합(예: `sumDays(0, 5)` = 오늘 포함 5일). */
 function sumDays(skip: number, count: number): number {
-  const end = DAILY_SALES.length - skip;
-  return DAILY_SALES.slice(Math.max(0, end - count), end).reduce((sum, amount) => sum + amount, 0);
+  return Array.from({ length: count }, (_, index) => salesDaysAgo(skip + index)).reduce((sum, amount) => sum + amount, 0);
+}
+
+/**
+ * 이번 달 1일부터 오늘까지의 합과, 지난달 1일부터 같은 날(지난달이 짧으면 말일)까지의 합.
+ * 이번 달 매출이 최근 7일·이번 주 숫자와 같은 일별 표에서 나온다(2026-12-04 결정: 더미는 카드끼리의 일관성 우선).
+ */
+function monthToDate(asOf: number): { month: number; lastMonth: number } {
+  const today = new Date(asOf);
+  const day = today.getDate();
+  const lastMonthLength = new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+  // 지난달 k일은 오늘로부터 (지난달 말일 - k) + 오늘 일수만큼 전이다. k = 1 … min(오늘 일수, 지난달 말일).
+  const lastMonthDays = Math.min(day, lastMonthLength);
+  return {
+    month: sumDays(0, day),
+    lastMonth: sumDays(lastMonthLength - lastMonthDays + day, lastMonthDays),
+  };
 }
 
 /** 합계를 비중대로 1만 원 단위로 나눈다. 반올림 차이는 가장 큰 칸이 받아 합계가 정확히 맞는다. */
@@ -80,6 +102,7 @@ function nextDeposit(asOf: number): SettlementDay {
 /** 더미 요약(`GET /api/home/summary`와 같은 모양). */
 export function dummyHomeSummary(asOf: number): HomeSummary {
   const next = nextDeposit(asOf);
+  const { month, lastMonth } = monthToDate(asOf);
   return {
     storeName: '테스트 가맹점',
     merchantCount: 1284,
@@ -88,8 +111,8 @@ export function dummyHomeSummary(asOf: number): HomeSummary {
     cancellationCount: 2,
     nextDepositAmount: next.amount,
     nextDepositDate: next.amount == null ? null : next.date,
-    monthSales: 28_430_000,
-    lastMonthSalesToDate: 26_800_000,
+    monthSales: month,
+    lastMonthSalesToDate: lastMonth,
     yesterdaySalesToNow: 1_090_000,
     latestNotice: { id: 'notice-0001', title: '12월 정산 일정 안내', date: daysAgo(asOf, 3) },
     failedCount: 1,
