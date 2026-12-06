@@ -9,8 +9,9 @@ import { TAB_ITEMS, TAB_LABEL_FONT_SIZE } from '../config/tabs';
  * 두 플랫폼 공용 탭. iOS는 iOS 26+ SDK로 빌드하면 시스템 Liquid Glass 탭바를 쓴다.
  *  - Android 전용 prop(`indicatorColor`·`rippleColor`·`labelVisibilityMode`)은 iOS가 읽지 않으므로 그대로 넘긴다.
  *  - 두 플랫폼이 함께 읽는 색·글자 prop(`backgroundColor`·`iconColor`·`labelStyle`)은 iOS에 넘기면 glass가 사라지므로 Android에만 준다.
- *  Android(Material 3 내비게이션 바)는 기본값이 생성된 팔레트의 라벤더 틴트라 홈 카드와 같은 흰 표면, 선택은 ink, 나머지는 회색,
- *  선택 아이콘 뒤 M3 활성 인디케이터는 중립 `tonal`, 누름 리플은 `pressOverlay`로 맞춘다. 라벨은 항상 보인다(M3 label-medium).
+ *  선택 탭은 두 플랫폼 모두 행동색 `action`(브랜드 빨강 계열, 2026-12-06 사용자 승인): iOS는 `tintColor`(시스템 틴트라 glass 유지), Android는 선택 아이콘·라벨 색.
+ *  Android(Material 3 내비게이션 바)는 기본값이 생성된 팔레트의 라벤더 틴트라 홈 카드와 같은 흰 표면, 나머지는 회색,
+ *  선택 아이콘 뒤 M3 활성 인디케이터는 옅은 빨강 `actionSurface`, 누름 리플은 `pressOverlay`로 맞춘다. 라벨은 항상 보인다(M3 label-medium).
  *  바 높이는 prop이 아니다(Material 최소 높이 + 시스템 내비게이션 인셋): `.claude/rules/bottom-tabs.md`.
  */
 /**
@@ -27,10 +28,10 @@ export default function AppTabs() {
     process.env.EXPO_OS === 'android'
       ? {
           backgroundColor: colors.card,
-          iconColor: { default: colors.secondaryText, selected: colors.ink },
+          iconColor: { default: colors.secondaryText, selected: colors.action },
           labelStyle: {
             default: { color: colors.secondaryText, fontSize: TAB_LABEL_FONT_SIZE },
-            selected: { color: colors.ink },
+            selected: { color: colors.action },
           },
         }
       : {};
@@ -39,7 +40,8 @@ export default function AppTabs() {
     <NativeTabs
       minimizeBehavior="onScrollDown"
       labelVisibilityMode="labeled"
-      indicatorColor={colors.tonal}
+      tintColor={colors.action}
+      indicatorColor={colors.actionSurface}
       rippleColor={colors.pressOverlay}
       {...androidAppearance}
     >
