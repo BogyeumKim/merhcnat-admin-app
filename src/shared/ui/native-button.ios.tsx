@@ -52,12 +52,19 @@ export function NativeButton({
   equalHeight,
 }: NativeButtonProps) {
   const colors = useNativeColors();
+  // secondary: borderedProminent(universal filled)에 옅은 빨강 tint + 라벨 actionText(대비 5.5/7.5).
   const shapeModifiers =
-    variant === 'text' ? [] : variant === 'tonal' ? [SHAPE, TONAL_STYLE, tint(colors.ink)] : variant === 'ink' ? [SHAPE, tint(colors.ink)] : [SHAPE];
+    variant === 'text'
+      ? []
+      : variant === 'tonal'
+        ? [SHAPE, TONAL_STYLE, tint(colors.ink)]
+        : variant === 'secondary'
+          ? [SHAPE, tint(colors.actionSurface)]
+          : [SHAPE];
   const buttonModifiers = accessibilityLabel ? [...shapeModifiers, accessibilityLabelModifier(accessibilityLabel)] : shapeModifiers;
   const contentColor =
-    variant === 'ink' ? colors.background : variant === 'filled' ? colors.onAction : variant === 'tonal' ? colors.ink : colors.action;
-  const labelModifiers = variant === 'ink' ? [LABEL, foregroundStyle(colors.background)] : [LABEL];
+    variant === 'secondary' ? colors.actionText : variant === 'filled' ? colors.onAction : variant === 'tonal' ? colors.ink : colors.action;
+  const labelModifiers = variant === 'secondary' ? [LABEL, foregroundStyle(colors.actionText)] : [LABEL];
   const text = <Text modifiers={labelModifiers}>{label}</Text>;
   const content = leading ? (
     <Row
@@ -72,7 +79,7 @@ export function NativeButton({
 
   return (
     <Button
-      variant={variant === 'tonal' || variant === 'ink' ? 'filled' : variant}
+      variant={variant === 'tonal' || variant === 'secondary' ? 'filled' : variant}
       disabled={disabled}
       onPress={loading ? noop : onPress}
       testID={testID}

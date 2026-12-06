@@ -5,8 +5,11 @@ import type { EqualHeightSlot } from './equal-heights.types';
 export type NativeButtonProps = {
   label: string;
   onPress: () => void;
-  /** `tonal`은 옅은 회색 pill(주 버튼 아래 "닫기", 고객센터 연락), `ink`는 어두운 pill(현재 사용처 없음). */
-  variant?: 'filled' | 'tonal' | 'outlined' | 'text' | 'ink';
+  /**
+   * 역할: `filled` 주 행동(action 빨강, 화면에 하나), `secondary` 주가 아닌 긍정 행동(옅은 빨강 tonal: 다시 시도 등),
+   * `tonal` 취소·닫기·나중에(옅은 회색 pill), `text` 키보드 위 폼 footer의 보조 동작.
+   */
+  variant?: 'filled' | 'secondary' | 'tonal' | 'text';
   disabled?: boolean;
   /**
    * 요청 진행 중: 라벨 자리에 네이티브 스피너를 보이고(버튼 크기·색 유지) 눌러도 아무 일도 하지 않는다.

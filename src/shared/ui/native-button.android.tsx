@@ -3,7 +3,6 @@ import {
   Button,
   CircularProgressIndicator,
   FilledTonalButton,
-  OutlinedButton,
   Row,
   Text,
   TextButton,
@@ -78,7 +77,7 @@ export function NativeButton({
   const common = { onClick: disabled ? undefined : loading ? noop : onPress, enabled: !disabled, modifiers };
   const padded = { ...common, contentPadding: CONTENT_PADDING };
   const contentColor =
-    variant === 'tonal' ? colors.text : variant === 'ink' ? colors.background : variant === 'filled' ? colors.onAction : colors.action;
+    variant === 'tonal' ? colors.text : variant === 'secondary' ? colors.actionText : variant === 'filled' ? colors.onAction : colors.action;
   const content = (
     <Box
       contentAlignment="center"
@@ -107,18 +106,12 @@ export function NativeButton({
       </FilledTonalButton>
     );
   }
-  if (variant === 'ink') {
+  if (variant === 'secondary') {
+    // M3 filled tonal button에 브랜드 옅은 빨강(actionSurface 위 actionText, 대비 5.5/7.5).
     return (
-      <Button {...padded} colors={{ containerColor: colors.ink, contentColor: colors.background }}>
+      <FilledTonalButton {...padded} colors={{ containerColor: colors.actionSurface, contentColor: colors.actionText }}>
         {content}
-      </Button>
-    );
-  }
-  if (variant === 'outlined') {
-    return (
-      <OutlinedButton {...padded} colors={{ contentColor: colors.action }}>
-        {content}
-      </OutlinedButton>
+      </FilledTonalButton>
     );
   }
   if (variant === 'text') {

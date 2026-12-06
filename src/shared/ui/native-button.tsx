@@ -10,7 +10,7 @@ export function NativeButton({ label, onPress, variant = 'filled', disabled, loa
   return (
     <Button
       label={label}
-      variant={variant === 'tonal' || variant === 'ink' ? 'filled' : variant}
+      variant={variant === 'tonal' || variant === 'secondary' ? 'filled' : variant}
       disabled={disabled}
       onPress={loading ? noop : onPress}
       testID={testID}
