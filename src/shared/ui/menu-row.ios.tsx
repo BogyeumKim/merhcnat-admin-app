@@ -13,7 +13,7 @@ import {
   tag,
 } from '@expo/ui/swift-ui/modifiers';
 
-import { LIST_ROW_GAP, LIST_ROW_PADDING } from './list-row-metrics';
+import { LIST_ROW_GAP, LIST_ROW_INSET, LIST_ROW_PADDING } from './list-row-metrics';
 import type { MenuRowProps } from './menu-row.types';
 
 /** 라벨 행이 받은 폭을 다 채우고, 투명한 빈 곳(라벨과 값 사이)까지 탭을 받는다. */
@@ -37,7 +37,7 @@ export function MenuRow({ label, value, options, selected, onSelect, testID, chi
       testID={testID}
       modifiers={[...PLAIN_TRIGGER, accessibilityLabel(label), accessibilityValue(value)]}
       label={
-        <Row alignment="center" spacing={LIST_ROW_GAP} modifiers={ROW_LABEL} style={{ paddingVertical: LIST_ROW_PADDING }}>
+        <Row alignment="center" spacing={LIST_ROW_GAP} modifiers={ROW_LABEL} style={{ paddingVertical: LIST_ROW_PADDING, paddingHorizontal: LIST_ROW_INSET }}>
           {children}
           {accessory}
         </Row>

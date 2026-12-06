@@ -1,4 +1,4 @@
-import { Column, Icon, Row } from '@expo/ui';
+import { Column, Icon } from '@expo/ui';
 
 import { radius, spacing, useNativeColors } from '@/shared/theme';
 
@@ -6,13 +6,13 @@ import { Divider } from './divider';
 import { FILL_ROW } from './fill-row';
 import { FitRow } from './fit-row';
 import { icons } from './icons';
-import { LIST_ROW_GAP, LIST_ROW_PADDING } from './list-row-metrics';
+import { LIST_ROW_INSET, LIST_ROW_PADDING } from './list-row-metrics';
 import { MenuRow } from './menu-row';
 import type { MenuRowOption } from './menu-row.types';
 import { NativeSwitch } from './native-switch';
 import { NativeText } from './native-text';
 import type { NativeTextTone } from './native-text.types';
-import { pressableA11y } from './pressable-a11y';
+import { PressableRow } from './pressable-row';
 
 /**
  * `value`: 오른쪽 값(없으면 라벨만 있는 동작 행, 예: "비밀번호 변경").
@@ -50,14 +50,21 @@ const TOGGLE_PADDING = spacing.xs;
  */
 export function InfoRows({ rows, variant = 'status' }: { rows: readonly InfoRow[]; variant?: InfoRowsVariant }) {
   const colors = useNativeColors();
+  // 설정 목록은 홈과 같이 canvas 페이지 위 카드 색 묶음(설정 화면이 `TabScreen canvas`), 상태 화면은 흰 페이지 위 옅은 패널 그대로.
+  const surface = variant === 'settings' ? colors.card : colors.infoSurface;
 
+  // 좌우 여백은 그룹이 아니라 행마다 둔다(`LIST_ROW_INSET`): 누름 표시가 행 전체 폭이고, 그룹의 둥근 모서리가 잘라 준다.
   return (
-    <Column style={{ width: '100%', paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: colors.infoSurface }}>
+    <Column style={{ width: '100%', borderRadius: radius.lg, backgroundColor: surface }}>
       {rows.map((row, index) => (
         <Column key={row.label} style={{ width: '100%' }}>
-          {index > 0 ? <Divider color={colors.hairline} /> : null}
+          {index > 0 ? (
+            <Column style={{ width: '100%', paddingHorizontal: LIST_ROW_INSET }}>
+              <Divider color={colors.hairline} />
+            </Column>
+          ) : null}
           {row.toggle ? (
-            <Column style={{ width: '100%', paddingVertical: TOGGLE_PADDING }}>
+            <Column style={{ width: '100%', paddingVertical: TOGGLE_PADDING, paddingHorizontal: LIST_ROW_INSET }}>
               <NativeSwitch
                 testID={row.testID}
                 label={row.label}
@@ -80,20 +87,14 @@ export function InfoRows({ rows, variant = 'status' }: { rows: readonly InfoRow[
               </Column>
             </MenuRow>
           ) : row.onPress ? (
-            <Row
-              testID={row.testID}
-              alignment="center"
-              spacing={LIST_ROW_GAP}
-              onPress={row.onPress}
-              modifiers={pressableA11y(row.label, row.value)}
-              style={{ width: '100%', paddingVertical: LIST_ROW_PADDING }}>
+            <PressableRow testID={row.testID} onPress={row.onPress} label={row.label} value={row.value}>
               <Column modifiers={FILL_ROW}>
                 <LabelValue row={row} variant={variant} />
               </Column>
               <Accessory icon={icons.chevronRight} />
-            </Row>
+            </PressableRow>
           ) : (
-            <Column style={{ width: '100%', paddingVertical: LIST_ROW_PADDING }}>
+            <Column style={{ width: '100%', paddingVertical: LIST_ROW_PADDING, paddingHorizontal: LIST_ROW_INSET }}>
               <LabelValue row={row} variant={variant} />
             </Column>
           )}

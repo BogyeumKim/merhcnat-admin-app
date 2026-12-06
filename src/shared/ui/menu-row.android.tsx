@@ -1,11 +1,11 @@
-import { Icon, Row } from '@expo/ui';
+import { Column, Icon, Row } from '@expo/ui';
 import { DropdownMenu, DropdownMenuItem, Text } from '@expo/ui/jetpack-compose';
 import { useState } from 'react';
 
 import { useNativeColors } from '@/shared/theme';
 
 import { icons } from './icons';
-import { LIST_ROW_GAP, LIST_ROW_PADDING } from './list-row-metrics';
+import { LIST_ROW_GAP, LIST_ROW_INSET, LIST_ROW_PADDING } from './list-row-metrics';
 import type { MenuRowProps } from './menu-row.types';
 import { WORD_LINE_BREAK } from './native-text-style';
 import { pressableA11y } from './pressable-a11y';
@@ -25,13 +25,12 @@ export function MenuRow({ label, value, options, selected, onSelect, testID, chi
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <Row
-      testID={testID}
-      alignment="center"
-      spacing={LIST_ROW_GAP}
-      onPress={() => setExpanded(true)}
-      modifiers={pressableA11y(label, value)}
-      style={{ width: '100%', paddingVertical: LIST_ROW_PADDING }}>
+    // 누름은 바깥 층, 여백은 안쪽 층: 한 층이면 리플이 여백 안쪽에만 그려진다(`PressableRow`와 같은 이유).
+    <Column testID={testID} onPress={() => setExpanded(true)} modifiers={pressableA11y(label, value)} style={{ width: '100%' }}>
+      <Row
+        alignment="center"
+        spacing={LIST_ROW_GAP}
+        style={{ width: '100%', paddingVertical: LIST_ROW_PADDING, paddingHorizontal: LIST_ROW_INSET }}>
       {children}
       {/* 메뉴의 기준점은 행 끝 표시(▾): Compose가 메뉴를 기준점 시작에 맞추려다 창을 넘으면 끝에 맞춰, 메뉴가 값 바로 아래(공간이 없으면 위)에 열린다. */}
       <DropdownMenu expanded={expanded} onDismissRequest={() => setExpanded(false)} color={colors.card}>
@@ -57,6 +56,7 @@ export function MenuRow({ label, value, options, selected, onSelect, testID, chi
         ))}
       </DropdownMenu.Items>
       </DropdownMenu>
-    </Row>
+      </Row>
+    </Column>
   );
 }

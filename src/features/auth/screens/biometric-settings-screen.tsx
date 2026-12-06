@@ -21,7 +21,7 @@ export default function BiometricSettingsScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: true, title: t('settings.biometricLogin') }} />
-      <TabScreen>
+      <TabScreen canvas>
         <Column spacing={spacing.sm} style={{ width: '100%' }}>
           <InfoRows
             variant="settings"
