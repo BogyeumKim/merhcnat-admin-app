@@ -112,7 +112,6 @@ export function LoginForm({ pending, formError, passwordResetKey, onSubmit, onEd
             testID="login-password"
             maxLength={PASSWORD_MAX_LENGTH}
             label={t('auth.password')}
-            placeholder={t('auth.passwordPlaceholder')}
             editable={!pending}
             secureTextEntry
             autoComplete="current-password"

@@ -85,15 +85,14 @@ export const en = {
     SESSION_STORE_UNAVAILABLE: 'Something went wrong for a moment. Please try again shortly.',
     FORBIDDEN: "You don't have permission to access this.",
     NETWORK_ERROR: 'Cannot connect. Check your network and try again.',
-    TIMEOUT: 'The request timed out. Please try again.',
+    TIMEOUT: 'The response is taking longer than usual. Please try again.',
     INVALID_RESPONSE: 'Received an unexpected response from the server. Please try again in a moment.',
   },
   auth: {
-    tagline: 'Sales and payouts,\nall in one place',
+    tagline: 'Check your sales and payouts in one place',
     userId: 'ID',
     password: 'Password',
     userIdPlaceholder: 'e.g. merchant-0001',
-    passwordPlaceholder: 'Enter password',
     clearPassword: 'Clear password',
     clearUserId: 'Clear ID',
     showPassword: 'Show',
@@ -111,7 +110,7 @@ export const en = {
         },
         pw: {
           title: "I don't remember my password",
-          body: 'Support sends a temporary password after verifying you. Sign in with it and you will be asked to set a new one right away.',
+          body: 'Support sends a temporary password after verifying you. Sign in with it, then set a new password.',
           prepare: 'Have ready: ID · business number',
         },
         lock: {
@@ -121,7 +120,7 @@ export const en = {
         },
         phone: {
           title: 'I changed my phone or number',
-          body: 'Sign in on the new phone and verify once to register it. If your number changed, ask support to update the registered number first.',
+          body: 'A new phone is registered after one identity check. If your number changed, ask support to update it first.',
           prepare: 'Have ready: new phone number',
         },
         otp: {
@@ -138,7 +137,7 @@ export const en = {
       KAKAO: 'KakaoTalk',
     },
     verify: {
-      deviceChangedTitle: 'Change the\nregistered device?',
+      deviceChangedTitle: 'Change the registered device?',
       deviceChangedBody:
         'One device can hold one ID. If you change it, **the previous ID has to verify again on this device** before it can sign in.',
       deviceCurrentLabel: 'Registered on this device',
@@ -184,8 +183,8 @@ export const en = {
       sending: 'Sending',
     },
     noContact: {
-      title: 'No contact is registered,\nso we can’t verify you',
-      body: 'To register this device, a phone number or email is needed.',
+      title: 'No contact to verify you',
+      body: 'There is no registered phone number or email, so we can’t verify you. Registering this device needs one of them.',
       note: 'For security, contacts can’t be added in the app.\nSupport will add one after confirming your identity.',
       close: 'Close',
     },
@@ -208,9 +207,9 @@ export const en = {
       mismatch: 'The passwords do not match',
       ruleLength: '8–20 characters',
       ruleCharset: 'Letters, numbers and special characters',
-      ruleCharsetInvalid: 'Use only English letters, numbers and special characters (no spaces, Korean or emoji)',
+      ruleCharsetInvalid: 'No spaces, Korean or emoji',
       ruleUserId: 'Does not contain your ID',
-      ruleReuse: 'Different from recent passwords (checked when you submit)',
+      ruleReuse: 'You can’t reuse a recent password',
       done: 'Password changed',
     },
     biometric: {
@@ -255,12 +254,12 @@ export const en = {
     },
   },
   suspended: {
-    title: 'This account\nis suspended',
+    title: 'This account is suspended',
     body: 'Use of this account has been suspended. Support can tell you more.',
     back: 'Back to sign in',
   },
   locked: {
-    title: 'Your account\nis locked',
+    title: 'Your account is locked',
     body: 'Too many failed sign-ins locked it for your security. Support unlocks it right away after verifying you.',
     userIdLabel: 'ID',
     lockedAtLabel: 'Locked at',
@@ -283,7 +282,7 @@ export const en = {
     storeUnavailable: 'Could not open the store. Search for Korpay in your store app and update.',
   },
   insecure: {
-    title: 'This device has\na security risk',
+    title: 'This device has a security risk',
     body: 'To protect payment information, the app cannot run on rooted or jailbroken devices. If this does not apply to you, tell support.',
   },
   sessionExpired: {
@@ -292,8 +291,8 @@ export const en = {
     replacedTitle: 'Signed in on\nanother device',
     replacedBody: 'This ID signed in somewhere else, so you were signed out here. If that was not you, change your password after signing in.',
     action: 'Sign in again',
-    notAllowedTitle: 'Signed out: no\nsign-in permission',
-    notAllowedBody: 'This account cannot use the app right now. Support can check it for you.',
+    notAllowedTitle: 'No sign-in permission',
+    notAllowedBody: 'This account can’t use the app right now, so you were signed out. Support can check it for you.',
     notAllowedAction: 'Go to sign in',
   },
   home: {

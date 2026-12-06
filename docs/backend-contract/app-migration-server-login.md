@@ -57,7 +57,7 @@ otp/verify ───────────────────────
 | 400 `ACCOUNT_LOCKED` (`data: { userIdMasked, lockedAt }`) | 안내 화면 `/account-locked` (관리자에게 문의, **재시도 버튼 없음**). 로그인/OTP 어느 단계에서든. `otp/send`·`otp/verify`에서 받으면 인증 시트를 닫고 로그인 화면 위에 띄운다(스택 [로그인, 안내], 아이디·비밀번호 유지). 해제 전까지 `otp/send`·`otp/verify`·login 모두 이 코드(비밀번호가 틀려도, 잠기는 5번째 시도 포함). 로그인 중(비밀번호 변경·보호 API)에 받으면 로컬 로그아웃 후 같은 [로그인, 안내] |
 | 400 `ACCOUNT_SUSPENDED` | 정지 안내 화면 `/account-suspended` (재시도 없음). 로그인 중에 받으면 로컬 로그아웃 후 [로그인, 안내] |
 | 400 `UNSUPPORTED_LOGIN_TYPE` | 인라인 |
-| 400 `LOGIN_NOT_ALLOWED` ("로그인 권한이 없습니다.", 비밀번호는 맞지만 계정 상태가 "사용 중"이 아님, 2026-11-23 추가) | 로그인 화면: 인라인. 로그인 중 `PUT /api/users/me/password`: 로컬 로그아웃 후 로그인 화면이 "로그인 권한이 없어 로그아웃했어요" 안내(`sessionEnded = 'notAllowed'`) |
+| 400 `LOGIN_NOT_ALLOWED` ("로그인 권한이 없습니다.", 비밀번호는 맞지만 계정 상태가 "사용 중"이 아님, 2026-11-23 추가) | 로그인 화면: 인라인. 로그인 중 `PUT /api/users/me/password`: 로컬 로그아웃 후 로그인 화면이 "로그인 권한이 없어요" 안내(본문에 로그아웃 사실)(`sessionEnded = 'notAllowed'`) |
 | 400 `DEVICE_REQUIRED` / `DEVICE_INVALID` | 토스트 (앱 버그 성격) |
 | 400 `DEVICE_INSECURE` (ENFORCE 모드에서만, 아이디·비밀번호보다 먼저 검사) | 보안 위험 기기 화면 `/insecure-device` (비밀번호 실패로 세지 않음, 아래 "기기 무결성") |
 | 401 `OTP_INVALID` + `data.remainingAttempts` | 코드 필드 아래 "N번 더 틀리면 다시 로그인" |
@@ -138,7 +138,7 @@ envelope가 없는 응답(프록시·CDN·WAF HTML 등)은 503만 `MAINTENANCE`�
 - `PUT /api/users/me/password` 실패 중 계정 상태 오류(2026-11-29 서버 추가). 서버 권고대로 셋 다 **즉시 로컬 로그아웃 + 로그인 쪽 안내**:
   - 400 `ACCOUNT_LOCKED`(`data: { userIdMasked, lockedAt }`): 이 요청의 5번째 틀린 현재 비밀번호로 잠김. 서버는 세션을 **이미 삭제**했다. 앱: 로그아웃(안내 없음) → 스택 [로그인, `/account-locked`].
   - 400 `ACCOUNT_SUSPENDED`: 세션은 남아 있지만 계속 쓸 수 없다. 앱: 로그아웃 → [로그인, `/account-suspended`].
-  - 400 `LOGIN_NOT_ALLOWED`: 세션은 남아 있지만 계속 쓸 수 없다. 앱: `signOutLocally('notAllowed')` → 로그인 화면이 폼 대신 "로그인 권한이 없어 로그아웃했어요" 안내(고객센터 버튼 + [로그인 화면으로]).
+  - 400 `LOGIN_NOT_ALLOWED`: 세션은 남아 있지만 계속 쓸 수 없다. 앱: `signOutLocally('notAllowed')` → 로그인 화면이 폼 대신 "로그인 권한이 없어요" 안내(본문에 로그아웃 사실)(고객센터 버튼 + [로그인 화면으로]).
 - 비밀번호 정책: 8~20자, 영문(A-Z/a-z)·숫자(0-9)·특수문자(공백 없는 출력 가능 ASCII 기호 ``!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~``) 모두 포함, 그 외 문자(한글, 공백, 이모지, 전각)는 불가 → 400 `PASSWORD_POLICY_VIOLATION` `violations: ["CHARSET"]`. 아이디 포함 금지, 최근 비밀번호 재사용 금지는 서버만 판단한다. 앱의 규칙 목록 "영문·숫자·특수문자 모두 포함" 줄은 허용 밖 글자가 있으면 실패로 바뀌고 문구가 "영문·숫자·특수문자만 쓸 수 있어요 (공백·한글·이모지 불가)"로 바뀐다(`password-rules.ts`).
 
 ## 점검 · 버전 차단 (2026-11-22)

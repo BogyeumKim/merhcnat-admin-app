@@ -88,15 +88,14 @@ export const ko: typeof en = {
     SESSION_STORE_UNAVAILABLE: '일시적인 문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
     FORBIDDEN: '접근 권한이 없어요.',
     NETWORK_ERROR: '네트워크에 연결할 수 없어요. 연결 상태를 확인한 뒤 다시 시도해 주세요.',
-    TIMEOUT: '요청 시간이 초과되었어요. 다시 시도해 주세요.',
+    TIMEOUT: '응답이 늦어지고 있어요. 다시 시도해 주세요.',
     INVALID_RESPONSE: '서버에서 예상하지 못한 응답을 받았어요. 잠시 후 다시 시도해 주세요.',
   },
   auth: {
-    tagline: '매출과 정산을\n한곳에서 확인하세요',
+    tagline: '매출과 정산을 한곳에서 확인해요',
     userId: '아이디',
     password: '비밀번호',
     userIdPlaceholder: '예) merchant-0001',
-    passwordPlaceholder: '비밀번호 입력',
     clearPassword: '비밀번호 지우기',
     clearUserId: '아이디 지우기',
     showPassword: '비밀번호 보기',
@@ -114,7 +113,7 @@ export const ko: typeof en = {
         },
         pw: {
           title: '비밀번호가 기억나지 않아요',
-          body: '고객센터에서 본인 확인 후 임시 비밀번호를 보내 드려요. 임시 비밀번호로 로그인하면 바로 새 비밀번호로 바꾸게 돼요.',
+          body: '고객센터에서 본인 확인 후 임시 비밀번호를 보내 드려요. 그 비밀번호로 로그인한 뒤 새 비밀번호로 바꿔요.',
           prepare: '준비: 아이디 · 사업자번호',
         },
         lock: {
@@ -124,7 +123,7 @@ export const ko: typeof en = {
         },
         phone: {
           title: '휴대폰이나 번호를 바꿨어요',
-          body: '새 휴대폰에서 로그인하면 본인 확인을 한 번 거쳐 기기가 등록돼요. 휴대폰 번호가 바뀌었다면 먼저 고객센터에서 등록 번호를 바꿔 주세요.',
+          body: '새 휴대폰은 본인 확인 한 번으로 등록돼요. 번호가 바뀌었다면 고객센터에서 먼저 바꿔 주세요.',
           prepare: '준비: 새 휴대폰 번호',
         },
         otp: {
@@ -141,7 +140,7 @@ export const ko: typeof en = {
       KAKAO: '카카오톡',
     },
     verify: {
-      deviceChangedTitle: '기기 등록을\n변경할까요?',
+      deviceChangedTitle: '기기 등록을 변경할까요?',
       deviceChangedBody:
         '한 기기에는 아이디 하나만 등록할 수 있어요. 변경하면 **기존 아이디는 이 기기에서 다시 인증해야** 로그인할 수 있어요.',
       deviceCurrentLabel: '현재 등록된 아이디',
@@ -187,8 +186,8 @@ export const ko: typeof en = {
       sending: '보내고 있어요',
     },
     noContact: {
-      title: '등록된 연락처가 없어\n인증할 수 없어요',
-      body: '기기를 등록하려면 휴대폰 번호나 이메일이 필요해요.',
+      title: '인증할 연락처가 없어요',
+      body: '등록된 휴대폰 번호나 이메일이 없어 인증할 수 없어요. 기기를 등록하려면 둘 중 하나가 필요해요.',
       note: '보안을 위해 연락처는 앱에서 바로 등록할 수 없어요.\n고객센터에서 본인 확인 후 등록해 드려요.',
       close: '닫기',
     },
@@ -211,9 +210,9 @@ export const ko: typeof en = {
       mismatch: '비밀번호가 일치하지 않아요',
       ruleLength: '8~20자',
       ruleCharset: '영문 · 숫자 · 특수문자 모두 포함',
-      ruleCharsetInvalid: '영문 · 숫자 · 특수문자만 쓸 수 있어요 (공백 · 한글 · 이모지 불가)',
+      ruleCharsetInvalid: '공백·한글·이모지는 쓸 수 없어요',
       ruleUserId: '아이디와 같은 문자열 포함하지 않기',
-      ruleReuse: '최근에 쓴 비밀번호와 다르게 (변경할 때 확인해요)',
+      ruleReuse: '최근에 쓴 비밀번호는 쓸 수 없어요',
       done: '비밀번호를 바꿨어요',
     },
     biometric: {
@@ -258,12 +257,12 @@ export const ko: typeof en = {
     },
   },
   suspended: {
-    title: '계정 이용이\n정지됐어요',
+    title: '계정 이용이 정지됐어요',
     body: '이 계정은 이용이 정지됐어요. 고객센터에서 확인해 드려요.',
     back: '로그인 화면으로',
   },
   locked: {
-    title: '계정이\n잠겼어요',
+    title: '계정이 잠겼어요',
     body: '로그인에 여러 번 실패해 보안을 위해 잠겼어요. 고객센터에서 본인 확인 후 바로 풀어 드려요.',
     userIdLabel: '아이디',
     lockedAtLabel: '잠긴 시각',
@@ -286,7 +285,7 @@ export const ko: typeof en = {
     storeUnavailable: '스토어를 열지 못했어요. 스토어 앱에서 Korpay를 검색해 업데이트해 주세요.',
   },
   insecure: {
-    title: '보안 위험이 있는\n기기예요',
+    title: '보안 위험이 있는 기기예요',
     body: '루팅·탈옥된 기기에서는 결제 정보를 보호하기 위해 앱을 쓸 수 없어요. 해당하지 않는데 이 화면이 보이면 고객센터로 알려 주세요.',
   },
   sessionExpired: {
@@ -295,8 +294,8 @@ export const ko: typeof en = {
     replacedTitle: '다른 기기에서\n로그인했어요',
     replacedBody: '같은 아이디로 다른 곳에서 로그인해 이 기기에서는 로그아웃됐어요. 직접 로그인한 게 아니라면 다시 로그인한 뒤 비밀번호를 바꿔 주세요.',
     action: '다시 로그인하기',
-    notAllowedTitle: '로그인 권한이\n없어 로그아웃했어요',
-    notAllowedBody: '이 계정은 지금 앱을 이용할 수 없어요. 고객센터에서 확인해 드려요.',
+    notAllowedTitle: '로그인 권한이 없어요',
+    notAllowedBody: '이 계정은 지금 앱을 이용할 수 없어 로그아웃했어요. 고객센터에서 확인해 드려요.',
     notAllowedAction: '로그인 화면으로',
   },
   home: {
