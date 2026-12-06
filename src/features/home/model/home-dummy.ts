@@ -96,5 +96,5 @@ export function dummyHomeSummary(asOf: number): HomeSummary {
 
 /** 더미 미리보기(서버 계약 전 값: 확인할 일의 지급 보류). */
 export function dummyDashboardPreview(): DashboardPreview {
-  return { payoutHoldCount: 1 };
+  return { payoutHoldCount: 1, unreadCount: 3 };
 }

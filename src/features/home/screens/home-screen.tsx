@@ -66,8 +66,10 @@ export default function HomeScreen() {
           <HomeHeader
             title={home.header.title}
             subtitle={home.header.subtitle}
-            notificationsLabel={t('home.notifications')}
-            onNotifications={home.openNotices}
+            reserveSubtitle={home.header.reserveSubtitle}
+            notificationsLabel={home.notificationsLabel}
+            unread={home.unread}
+            onNotifications={home.openNotifications}
           />
           <View style={{ paddingTop: spacing.md, paddingHorizontal: spacing.md }}>
             <HomeColumns
@@ -91,7 +93,7 @@ export default function HomeScreen() {
                   <AmountCard
                     testID="home-settlement"
                     view={home.settlement}
-                    action={{ label: t('home.settlementLink'), onPress: home.openSettlementCalendar, testID: 'home-settlement-calendar' }}
+                    action={{ label: t('home.history'), onPress: home.openSettlementHistory, testID: 'home-settlement-history' }}
                   />,
                 ),
                 month: loaded(

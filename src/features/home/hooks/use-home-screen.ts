@@ -24,7 +24,7 @@ import { nextVatDeadline } from '../model/vat-deadline';
 import { useHomeSummaryData } from '../queries/use-home-summary-data';
 
 /** 릴리스 빌드의 서버 계약 전 값: 없음(확인할 일 행이 생기지 않는다). */
-const EMPTY_PREVIEW: DashboardPreview = { payoutHoldCount: 0 };
+const EMPTY_PREVIEW: DashboardPreview = { payoutHoldCount: 0, unreadCount: 0 };
 
 /**
  * 홈 화면의 동작: 수치 조회 상태, 새로고침(↻·당겨서 새로고침, 캐시가 있는 실패는 토스트), 금액 숨기기, 이동.
@@ -78,8 +78,10 @@ export function useHomeScreen() {
       ? {
           title: t('home.scopeAll'),
           subtitle: summary?.merchantCount != null ? t('home.merchantCount', { count: formatAmount(summary.merchantCount) }) : undefined,
+          // 받기 전에는 "가맹점 N곳" 줄 자리를 비워 둔다: 받은 뒤 두 줄이 되며 아래 카드가 밀리지 않게.
+          reserveSubtitle: summary === undefined && !failed,
         }
-      : { title: summary?.storeName, subtitle: undefined };
+      : { title: summary?.storeName, subtitle: undefined, reserveSubtitle: false };
 
   // "어제 이 시간보다 +N원": 금액을 숨기면 차액도 금액이라 생략한다.
   const yesterday = summary?.yesterdaySalesToNow;
@@ -241,8 +243,13 @@ export function useHomeScreen() {
     openPaymentRequests,
     // 홈 카드 → 웹 탭의 화면(`nav.open`, 경로는 `WEB_PATHS` 한 곳).
     openTodaySales: () => openWebTab(WEB_PATHS.todaySales),
-    openSettlementCalendar: () => openWebTab(WEB_PATHS.settlementCalendar),
+    openSettlementHistory: () => openWebTab(WEB_PATHS.settlementHistory),
     openSalesReport: () => openWebTab(WEB_PATHS.salesReport),
-    openNotices: () => openMenuItem('notices'),
+    /** 종 버튼 → 알림함(웹 전체메뉴 탭, 2026-12-06 사용자 결정: 공지가 아니라 받은 알림 목록). */
+    openNotifications: () => openWebTab(WEB_PATHS.notifications),
+    /** 읽지 않은 알림이 있으면 종 위 빨간 점. 스크린 리더는 "알림, 읽지 않은 알림 N개". */
+    unread: preview.unreadCount > 0,
+    notificationsLabel:
+      preview.unreadCount > 0 ? t('home.notificationsUnread', { count: preview.unreadCount }) : t('home.notifications'),
   };
 }

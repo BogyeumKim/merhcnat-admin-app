@@ -296,6 +296,7 @@ export const ko: typeof en = {
     notAllowedAction: '로그인 화면으로',
   },
   home: {
+    notificationsUnread: '알림, 읽지 않은 알림 {{count}}개',
     history: '내역',
     todayDiff: {
       up: '어제 이 시간보다 +{{amount}}원',
@@ -347,7 +348,6 @@ export const ko: typeof en = {
     quickPaymentRequest: '결제 요청',
     quickCashReceipts: '현금영수증',
     todoPayoutHolds: '미입금·지급보류',
-    settlementLink: '정산 달력',
     vatTitle: '부가세 신고',
     vatPeriod: {
       first: '1기 확정신고',

@@ -293,6 +293,7 @@ export const en = {
     notAllowedAction: 'Go to sign in',
   },
   home: {
+    notificationsUnread: 'Notifications, {{count}} unread',
     history: 'History',
     todayDiff: {
       up: '+₩{{amount}} vs. this time yesterday',
@@ -344,7 +345,6 @@ export const en = {
     quickPaymentRequest: 'Payment request',
     quickCashReceipts: 'Cash receipts',
     todoPayoutHolds: 'Unpaid or held payouts',
-    settlementLink: 'Calendar',
     vatTitle: 'VAT return',
     vatPeriod: {
       first: 'First-half return',
