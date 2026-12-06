@@ -11,11 +11,14 @@ import { useRunOnce } from '@/shared/lib/use-run-once';
 import { icons } from '@/shared/ui/icons';
 import { showErrorToast } from '@/shared/ui/toast';
 
+import { HOME_DUMMY } from '../api/home-api';
 import type { QuickAction } from '../components/quick-actions-card';
 import type { TodoItem } from '../components/todo-card';
-import { dashboardPreview } from '../model/dashboard-preview';
+import type { DashboardPreview } from '../model/dashboard-preview';
 import { formatAmount, todayIsoDate } from '../model/format';
+import { dummyDashboardPreview } from '../model/home-dummy';
 import { homeScopeOf } from '../model/home-scope';
+import { businessDaysOfWeek } from '../model/iso-date';
 import { awaitsFirstSale, emptyWeek } from '../model/sales-math';
 import { nextVatDeadline } from '../model/vat-deadline';
 import { useHomeSummaryData } from '../queries/use-home-summary-data';
@@ -24,6 +27,11 @@ import { useHomeSummaryData } from '../queries/use-home-summary-data';
  * 홈 화면의 동작: 수치 조회 상태, 새로고침(실패 시 캐시는 유지하고 토스트로 알림), 이동.
  * 화면(`home-screen.tsx`)은 렌더링만 한다.
  */
+/** 릴리스 빌드의 서버 계약 전 카드: 값 없음. 정산 카드는 이번 주 다섯 행을 금액 없이 그린다(빈 상태도 같은 틀). */
+function emptyPreview(asOf: number): DashboardPreview {
+  return { payoutHoldCount: 0, settlementWeek: businessDaysOfWeek(asOf).map((date) => ({ date, amount: null, paid: false })), salesReport: null };
+}
+
 export function useHomeScreen() {
   const { t } = useTranslation();
   const { data: summary, isError, isRefetching, dataUpdatedAt, refetch } = useHomeSummaryData();
@@ -54,9 +62,9 @@ export function useHomeScreen() {
         }
       : { title: summary?.storeName, subtitle: undefined };
 
-  // 서버 계약 전 카드의 값(정산 달력·미입금/지급보류·매출 리포트, 홈 더미 한 벌 `model/home-dummy.ts`). 서버 값으로 바꿀 곳은 여기 한 곳이다.
-  // 날짜는 수치를 가져온 시각 기준(요약을 받은 뒤에만 카드를 그리므로 그때는 0이 아니다).
-  const preview = dashboardPreview(dataUpdatedAt);
+  // 서버 계약 전 카드의 값(정산 달력·미입금/지급보류·매출 리포트). 개발 빌드는 홈 더미 한 벌, 릴리스는 빈 값(카드는 빈 상태). 서버 값으로 바꿀 곳은 여기 한 곳이다.
+  // 날짜 기준은 수치를 가져온 시각(`dataUpdatedAt`): 이 카드들은 요약을 받은 뒤에만 그리고, 언어를 바꿔 키가 바뀌면 새 요약을 받을 때까지 로딩 카드라 0(1970년)이 쓰이지 않는다.
+  const preview = HOME_DUMMY ? dummyDashboardPreview(dataUpdatedAt) : emptyPreview(dataUpdatedAt);
 
   // "확인할 일": 0이 아닌 항목만. 모두 0이거나 서버가 보내지 않으면 빈 목록(카드는 빈 상태 문구).
   const todos: TodoItem[] = [

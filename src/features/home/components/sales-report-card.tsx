@@ -5,13 +5,11 @@ import { useAmountsHidden } from '@/shared/model/hide-amounts-store';
 import { spacing, useNativeColors } from '@/shared/theme';
 import { AppText } from '@/shared/ui/app-text';
 
+import { BarRow } from './bar-row';
 import { CardTitle, HomeCard } from './home-card';
 import type { SalesReport } from '../model/dashboard-preview';
-import { formatAmount } from '../model/format';
 import { compareSales } from '../model/sales-math';
 
-/** 비교 막대 굵기(7일 목록과 같은 6, 끝은 반원). */
-const BAR_THICKNESS = 6;
 /** 시간대 미니 차트 높이. 장식 그래픽이라 글꼴 크기를 따르지 않는다(값은 아래 문장·스크린 리더 문장이 전한다). */
 const HOURLY_HEIGHT = 56;
 /** 0원 칸도 보이는 최소 막대 높이. */
@@ -22,7 +20,6 @@ const COLUMN_RADIUS = 4;
 const HOURS_PER_BUCKET = 2;
 /** 축 눈금: 처음·가운데·끝만(칸마다 이름을 두면 큰 글꼴에서 1/12 칸에 들어가지 않는다). */
 const HOUR_TICKS = [0, 12, 24] as const;
-const NO_VALUE = '-';
 
 type Props = {
   /** 매출 리포트 미리보기. `null`이면 빈 상태. */
@@ -54,61 +51,34 @@ export function SalesReportCard({ report, onOpen }: Props) {
     <HomeCard gap={spacing.md} testID="home-report">
       <CardTitle title={t('home.reportTitle')} link={t('home.reportLink')} onLink={onOpen} testID="home-report-open" />
       <View style={{ gap: spacing.sm + spacing.xs }}>
-        <CompareRow
-          name={t('home.reportThisWeek')}
+        <BarRow
+          label={t('home.reportThisWeek')}
           amount={report?.thisWeek ?? 0}
           ratio={empty ? 0 : (report?.thisWeek ?? 0) / scale}
           emphasis
+          largeAmount
+          muteOthers
           empty={empty}
           hidden={hidden}
         />
-        <CompareRow
-          name={t('home.reportLastWeek')}
+        <BarRow
+          label={t('home.reportLastWeek')}
           amount={report?.lastWeekToDate ?? 0}
           ratio={empty ? 0 : (report?.lastWeekToDate ?? 0) / scale}
           emphasis={false}
+          muteOthers
           empty={empty}
           hidden={hidden}
         />
-        <AppText testID="home-report-compare" variant="subhead" tone="secondary">
-          {empty || !compare ? t('home.salesEmpty') : t(`home.reportCompare.${compare.direction}`, { percent: compare.percent })}
-        </AppText>
+        {/* 빈 상태만 "매출이 없어요". 지난주가 0원이라 비교할 수 없으면(`compare` null) 문구 줄을 숨긴다(이번 주 매출이 있는데 "없어요"가 나오던 문제). */}
+        {empty || compare ? (
+          <AppText testID="home-report-compare" variant="subhead" tone="secondary">
+            {compare && !empty ? t(`home.reportCompare.${compare.direction}`, { percent: compare.percent }) : t('home.salesEmpty')}
+          </AppText>
+        ) : null}
       </View>
       <HourlyChart hourly={hourly} peakIndex={hasHourly ? peakIndex : -1} summary={peakText} showSummary={hasHourly} />
     </HomeCard>
-  );
-}
-
-type CompareRowProps = { name: string; amount: number; ratio: number; emphasis: boolean; empty: boolean; hidden: boolean };
-
-/** [기간 | 금액] 한 줄 + 금액 비례 가로 막대(7일 목록 행과 같은 모양). 스크린 리더에는 행 전체가 한 요소. */
-function CompareRow({ name, amount, ratio, emphasis, empty, hidden }: CompareRowProps) {
-  const { t } = useTranslation();
-  const colors = useNativeColors();
-  const money = t('home.amount', { amount: formatAmount(amount) });
-  const shown = empty ? NO_VALUE : hidden ? t('home.hiddenAmount') : money;
-  const spoken = empty ? t('home.noValue') : hidden ? t('home.hiddenAmountA11y') : money;
-
-  return (
-    <View accessible accessibilityLabel={`${name}, ${spoken}`} style={{ gap: spacing.xs }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: spacing.md, rowGap: spacing.xxs }}>
-        <AppText variant={emphasis ? 'fieldLabel' : 'subhead'} tone={emphasis ? 'default' : 'secondary'} style={{ flexGrow: 1 }}>
-          {name}
-        </AppText>
-        <AppText variant={emphasis ? 'figure' : 'label'} tone={empty || !emphasis ? 'secondary' : 'default'} tabular>
-          {shown}
-        </AppText>
-      </View>
-      <View
-        style={{
-          width: `${Math.round(ratio * 100)}%`,
-          minWidth: BAR_THICKNESS,
-          height: BAR_THICKNESS,
-          borderRadius: BAR_THICKNESS / 2,
-          backgroundColor: emphasis ? colors.action : colors.separator,
-        }}
-      />
-    </View>
   );
 }
 

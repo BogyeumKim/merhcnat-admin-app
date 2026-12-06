@@ -9,21 +9,10 @@ import { AppText } from '@/shared/ui/app-text';
 import { CardTitle, HomeCard, ROW_PADDING, RowDivider } from './home-card';
 import type { SettlementDay } from '../model/dashboard-preview';
 import { formatAmount, formatDayLabel, formatDayLabelLong } from '../model/format';
+import { statusOf, type SettlementStatus } from '../model/settlement-status';
 
 /** 값이 없는 칸의 표시. 스크린 리더는 "정보 없음"을 읽는다(내 가맹점·7일 카드와 같음). */
 const NO_VALUE = '-';
-
-type Status = 'done' | 'paidToday' | 'dueToday' | 'upcoming' | 'none';
-
-/**
- * 상태는 입금 확인 여부(`paid`)와 날짜로 정한다. 오늘 건은 확인 전 "오늘 입금 예정", 확인 뒤 "오늘 입금 완료"
- * (날짜만으로 "오늘 입금"이라 하면 아직 들어오지 않은 돈을 들어온 것처럼 읽힌다. 국내 금융 앱 관행, 웹과 같은 기준, 2026-12-04).
- */
-function statusOf(day: SettlementDay, today: string): Status {
-  if (day.amount == null) return 'none';
-  if (day.date === today) return day.paid ? 'paidToday' : 'dueToday';
-  return day.paid ? 'done' : 'upcoming';
-}
 
 type Props = {
   /** 이번 주 월–금(늘 5칸). 입금이 없는 날은 `amount: null`. */
@@ -66,7 +55,7 @@ export function SettlementWeekCard({ days, today, onOpenCalendar }: Props) {
 }
 
 /** 하루 한 행. 스크린 리더에는 행 전체가 한 요소("12월 4일 금요일, 입금 예정, 1,300,000원"). */
-function SettlementRow({ day, status, hidden }: { day: SettlementDay; status: Status; hidden: boolean }) {
+function SettlementRow({ day, status, hidden }: { day: SettlementDay; status: SettlementStatus; hidden: boolean }) {
   const { t } = useTranslation();
   const colors = useNativeColors();
   const statusText = t(`home.settlementStatus.${status}`);

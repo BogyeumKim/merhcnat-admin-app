@@ -1,21 +1,20 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { useCurrentLanguage } from '@/shared/i18n';
 
 import { homeQueryKeys } from './query-keys';
-import { loadHomeSummary } from '../api/home-data-source';
+import { fetchHomeSummary } from '../api/home-api';
 
 /** 홈 수치는 매장 운영 중 자주 바뀌므로 1분 뒤 오래된 것으로 본다. 앱이 포그라운드로 돌아오면(`focusManager`) 다시 가져온다. */
 const HOME_SUMMARY_STALE_MS = 60 * 1000;
 
-/** 홈 수치 데이터(출처는 `HOME_DATA_SOURCE`: 더미 또는 서버). 갱신 중이거나 갱신이 실패해도 캐시된 데이터를 화면에 유지한다. */
+/** 홈 수치 데이터(개발 빌드는 더미, 릴리스는 서버: `HOME_DUMMY`). 갱신 중이거나 갱신이 실패해도 캐시된 데이터를 화면에 유지한다. */
 export function useHomeSummaryData() {
   const language = useCurrentLanguage();
-  // 언어를 바꾸는 동안 이전 언어의 수치를 유지한다(불러오는 중 카드로 깜박이지 않게).
+  // 언어를 바꾸면 새 키라 다시 받는 동안 로딩 카드가 보인다. 이전 데이터를 자리표시로 남기지 않는다(`dataUpdatedAt`이 0이라 날짜가 1970년이 됐다).
   return useQuery({
     queryKey: homeQueryKeys.summary(language),
-    queryFn: loadHomeSummary,
+    queryFn: fetchHomeSummary,
     staleTime: HOME_SUMMARY_STALE_MS,
-    placeholderData: keepPreviousData,
   });
 }

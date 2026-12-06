@@ -87,7 +87,10 @@ export function InfoRows({ rows, variant = 'status' }: { rows: readonly InfoRow[
               onPress={row.onPress}
               modifiers={pressableA11y(row.label, row.value)}
               style={{ width: '100%', paddingVertical: LIST_ROW_PADDING }}>
-              <RowContent row={row} variant={variant} accessory={icons.chevronRight} />
+              <Column modifiers={FILL_ROW}>
+                <LabelValue row={row} variant={variant} />
+              </Column>
+              <Accessory icon={icons.chevronRight} />
             </Row>
           ) : (
             <Column style={{ width: '100%', paddingVertical: LIST_ROW_PADDING }}>
@@ -97,18 +100,6 @@ export function InfoRows({ rows, variant = 'status' }: { rows: readonly InfoRow[
         </Column>
       ))}
     </Column>
-  );
-}
-
-/** 누르는 행의 안쪽: 라벨/값(남는 폭) + 끝 표시 아이콘(장식, 이름은 행이 가진다). */
-function RowContent({ row, variant, accessory }: { row: InfoRow; variant: InfoRowsVariant; accessory: typeof icons.chevronRight }) {
-  return (
-    <>
-      <Column modifiers={FILL_ROW}>
-        <LabelValue row={row} variant={variant} />
-      </Column>
-      <Accessory icon={accessory} />
-    </>
   );
 }
 

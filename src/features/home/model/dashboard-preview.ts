@@ -1,5 +1,3 @@
-import { dummyDashboardPreview } from './home-dummy';
-
 /**
  * 서버가 아직 주지 않는 홈 카드(정산 달력 미니뷰, 미입금·지급보류, 매출 리포트 미리보기)의 값 모양.
  * 값은 홈 더미 한 벌(`home-dummy.ts`)에서 온다. 서버 계약이 정해지면(`docs/pending-decisions.md` 11) 요약 응답이나 새 API의 값으로 바꾼다.
@@ -30,10 +28,3 @@ export type DashboardPreview = {
   salesReport: SalesReport | null;
 };
 
-/**
- * 서버가 아직 주지 않는 카드의 값. 서버 계약 전이라 데이터 출처 스위치(`api/home-data-source.ts`)와 상관없이 더미 한 벌(`home-dummy.ts`)에서 가져온다.
- * `asOf`(수치를 가져온 시각)로 이번 주 날짜를 만든다.
- */
-export function dashboardPreview(asOf: number): DashboardPreview {
-  return dummyDashboardPreview(asOf);
-}

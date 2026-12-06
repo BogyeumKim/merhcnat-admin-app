@@ -1,7 +1,7 @@
 import { translate } from '@/shared/i18n';
 
 import type { DashboardPreview, SettlementDay } from './dashboard-preview';
-import { todayIsoDate } from './format';
+import { businessDaysOfWeek, todayIsoDate } from './iso-date';
 import type { HomeSummary } from './schemas';
 
 /**
@@ -16,7 +16,7 @@ import type { HomeSummary } from './schemas';
  * 서버가 언어에 맞춰 보낼 표시 문구(결제수단 이름, 정산 주기, 계좌, 결제 서비스)는 현재 UI 언어의 i18n 문구(`home.dummy.*`)로 만든다.
  * 상호·공지 제목은 서버 콘텐츠라 번역하지 않는다. 언어를 바꾸면 쿼리 키(언어 포함)가 바뀌어 다시 만든다.
  * 금액은 예시임을 알 수 있는 둥근 값(웹 더미와 같은 값)만 쓰고, 가맹점·사람을 가리키는 값(실제 상호·사업자번호·계좌)은 넣지 않는다.
- * 서버 연결은 `api/home-data-source.ts`의 스위치 하나로 바꾼다(이 파일은 그때 지운다).
+ * 쓰는 곳은 개발 빌드뿐이다(`api/home-api.ts`의 `HOME_DUMMY = __DEV__`). 릴리스는 서버 값, 서버 계약 전 카드는 빈 상태.
  */
 
 /**
@@ -89,12 +89,6 @@ function split(total: number, weights: readonly number[]): number[] {
   const peak = weights.indexOf(Math.max(...weights));
   parts[peak] = (parts[peak] ?? 0) + total - parts.reduce((sum, part) => sum + part, 0);
   return parts;
-}
-
-/** 기준 시각이 속한 주(월요일 시작)의 월–금 ISO 날짜. */
-function businessDaysOfWeek(asOf: number): string[] {
-  const monday = daysSinceMonday(asOf) - 1;
-  return Array.from({ length: 5 }, (_, index) => daysAgo(asOf, monday - index));
 }
 
 /** 오늘 이후(오늘 포함) 첫 입금일. 주말이면 다음 월요일. */

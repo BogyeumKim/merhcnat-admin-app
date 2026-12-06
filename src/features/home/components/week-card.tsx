@@ -2,25 +2,21 @@ import { View } from 'react-native';
 
 import { useTranslation } from '@/shared/i18n';
 import { useAmountsHidden } from '@/shared/model/hide-amounts-store';
-import { spacing, useNativeColors } from '@/shared/theme';
+import { spacing } from '@/shared/theme';
 import { AppText } from '@/shared/ui/app-text';
 
+import { BarRow } from './bar-row';
 import { CardTitle, HomeCard } from './home-card';
 import { formatAmount, formatClock, formatDayLabel, formatDayLabelLong, formatWeekdayLong } from '../model/format';
 import { summarizeWeek } from '../model/sales-math';
 import type { HomeSummary } from '../model/schemas';
 
-/** 막대 굵기(장식용 그래픽, 글자 영역이 아니다). 끝은 반원. */
-const BAR_THICKNESS = 6;
 /**
  * 오늘 막대(진행 중)는 action 색을 옅게 칠해 끝난 날과 구분한다(Stripe·Shopify 차트의 진행 중 구간 관례).
  * 다른 날보다 짧아 보여도 하루가 끝난 값으로 읽히지 않게 아래 캡션("HH:mm 기준 · 진행 중")으로도 알린다.
  */
 const IN_PROGRESS_OPACITY = 0.45;
-/** 값이 없는 칸의 표시. 스크린 리더는 "-" 대신 "정보 없음"을 읽는다(내 가맹점 카드와 같음). */
-const NO_VALUE = '-';
 
-type Day = NonNullable<HomeSummary['weeklySales']>[number];
 
 type Props = {
   /** 최근 7일, 오래된 순. 마지막 항목이 오늘. 서버가 보내지 않으면 모두 0원인 빈 틀(`emptyWeek`). */
@@ -58,7 +54,18 @@ export function WeekCard({ days, asOf }: Props) {
       />
       <View testID="home-week-list" style={{ gap: spacing.sm + spacing.xs }}>
         {[...days].reverse().map((day) => (
-          <DayRow key={day.date} day={day} isToday={day.date === todayDate} ratio={empty ? 0 : day.amount / max} empty={empty} hidden={hidden} />
+          <BarRow
+            key={day.date}
+            testID={`home-week-day-${day.date}`}
+            label={day.date === todayDate ? t('home.weekToday') : formatDayLabel(day.date)}
+            spokenLabel={day.date === todayDate ? t('home.weekToday') : formatDayLabelLong(day.date)}
+            amount={day.amount}
+            ratio={empty ? 0 : day.amount / max}
+            emphasis={day.date === todayDate}
+            barOpacity={IN_PROGRESS_OPACITY}
+            empty={empty}
+            hidden={hidden}
+          />
         ))}
       </View>
       {empty ? (
@@ -78,48 +85,5 @@ export function WeekCard({ days, asOf }: Props) {
         </View>
       )}
     </HomeCard>
-  );
-}
-
-type DayRowProps = {
-  day: Day;
-  isToday: boolean;
-  /** 7일 최댓값 대비 비율(0~1). 막대 폭이 된다. */
-  ratio: number;
-  empty: boolean;
-  hidden: boolean;
-};
-
-/** 하루 한 행: [날짜 | 금액] 줄(공간이 모자라면 금액이 아래 줄로) + 금액 비례 막대. 스크린 리더에는 행 전체가 한 요소. */
-function DayRow({ day, isToday, ratio, empty, hidden }: DayRowProps) {
-  const { t } = useTranslation();
-  const colors = useNativeColors();
-  const name = isToday ? t('home.weekToday') : formatDayLabel(day.date);
-  const spokenName = isToday ? t('home.weekToday') : formatDayLabelLong(day.date);
-  const amount = t('home.amount', { amount: formatAmount(day.amount) });
-  const shown = empty ? NO_VALUE : hidden ? t('home.hiddenAmount') : amount;
-  const spoken = empty ? t('home.noValue') : hidden ? t('home.hiddenAmountA11y') : amount;
-
-  return (
-    <View testID={`home-week-day-${day.date}`} accessible accessibilityLabel={`${spokenName}, ${spoken}`} style={{ gap: spacing.xs }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: spacing.md, rowGap: spacing.xxs }}>
-        <AppText variant={isToday ? 'fieldLabel' : 'subhead'} tone={isToday ? 'default' : 'secondary'} style={{ flexGrow: 1 }}>
-          {name}
-        </AppText>
-        <AppText variant="label" tone={empty ? 'secondary' : 'default'} tabular>
-          {shown}
-        </AppText>
-      </View>
-      <View
-        style={{
-          width: `${Math.round(ratio * 100)}%`,
-          minWidth: BAR_THICKNESS,
-          height: BAR_THICKNESS,
-          borderRadius: BAR_THICKNESS / 2,
-          backgroundColor: isToday ? colors.action : colors.separator,
-          opacity: isToday ? IN_PROGRESS_OPACITY : 1,
-        }}
-      />
-    </View>
   );
 }

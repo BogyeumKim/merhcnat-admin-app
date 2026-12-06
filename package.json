@@ -55,7 +55,8 @@
     "ios": "expo run:ios",
     "lint": "expo lint",
     "check:compiler": "node ./scripts/check-react-compiler.js",
-    "check:jws": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-jws.mjs"
+    "check:jws": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-jws.mjs",
+    "check:dates": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-dates.mjs"
   },
   "private": true
 }

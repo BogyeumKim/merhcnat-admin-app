@@ -3,7 +3,7 @@
 작업 완료를 선언하기 전에:
 
 1. `npx tsc --noEmit`
-2. `npx expo lint`, `npm run check:compiler`
+2. `npx expo lint`, `npm run check:compiler`, `npm run check:dates`(홈 날짜 경계)
 3. 의존성을 건드렸다면 `npx expo-doctor`
 4. UI 변경은 가능하면 실제로 실행해 확인한다 (`npx expo start`, 로컬 prebuild 빌드(`expo run:ios` / `run:android`)를 시뮬레이터나 기기에서). 확인하지 못했으면 확인하지 못했다고 보고한다.
 
