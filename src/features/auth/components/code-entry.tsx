@@ -141,9 +141,8 @@ export function CodeEntry({
         <NativeText tone="secondary">{hint}</NativeText>
       </Column>
       <Column spacing={spacing.sm} style={{ width: '100%', paddingTop: spacing.sm }}>
-        <NativeText variant="fieldLabel" tone="secondary">
-          {isTotp ? t('auth.verify.codeLabelTotp') : t('auth.verify.codeLabel')}
-        </NativeText>
+        {/* 보이는 라벨 없음(제목·안내가 이미 말함, 2026-12-06). 스크린 리더 이름은 입력란의 `accessibilityLabel`.
+            붙여넣기: 칸 위를 덮은 투명 입력란이 실제 TextInput이라 길게 누르면 시스템 붙여넣기 메뉴가 그 입력란에 뜬다. */}
         {/* 새 코드(`expiresAt` 변경)나 검증 실패(`attempt` 변경)마다 다시 마운트해 칸을 비운다.
             자동 포커스는 코드 단계에 처음 들어오거나 새 코드를 받았을 때(`attempt === 0`)만: 틀린 뒤에는 포커스를 옮기지 않는다. */}
         <OtpCodeField
