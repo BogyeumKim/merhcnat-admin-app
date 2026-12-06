@@ -392,7 +392,7 @@ export const ko: typeof en = {
     pushOn: '켜짐',
     pushOff: '꺼짐',
     pushUnknown: '확인 중',
-    pushUnavailable: '이 빌드에서 지원하지 않음',
+    pushUnavailable: '사용할 수 없음',
     pushHint: '알림 허용과 차단은 기기 설정에서 바꿀 수 있어요.',
     openSystem: '기기 설정 열기',
     general: '일반',
@@ -404,6 +404,7 @@ export const ko: typeof en = {
     accountSecurity: '계정·보안',
     appNotifications: '앱 알림',
     biometricLogin: '생체 인증 로그인',
+    openDeviceSettings: '기기 설정 열기',
     biometricHint: '로그인할 때 인증번호 대신 지문이나 얼굴로 확인해요. 문자·카카오톡·이메일 인증번호로 로그인하는 계정에서 쓸 수 있어요.',
     biometricOff: '생체 인증 로그인을 껐어요',
     biometricValue: {

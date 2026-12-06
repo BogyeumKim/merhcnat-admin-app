@@ -389,7 +389,7 @@ export const en = {
     pushOn: 'On',
     pushOff: 'Off',
     pushUnknown: 'Checking',
-    pushUnavailable: 'Not supported in this build',
+    pushUnavailable: 'Not available',
     pushHint: 'Allowing or blocking notifications is done in your device settings.',
     openSystem: 'Open device settings',
     general: 'General',
@@ -401,6 +401,7 @@ export const en = {
     accountSecurity: 'Account & security',
     appNotifications: 'App notifications',
     biometricLogin: 'Biometric sign-in',
+    openDeviceSettings: 'Open device settings',
     biometricHint: 'When you sign in, confirm with your fingerprint or face instead of a code. Available for accounts verified by text, KakaoTalk or email code.',
     biometricOff: 'Biometric sign-in is off',
     biometricValue: {
