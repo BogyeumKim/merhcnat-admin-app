@@ -60,9 +60,9 @@
 
 ### 1-3. 나란한 짝의 높이와 금액 줄바꿈 (2026-12-01, 홈은 2026-12-02 RN으로 대체)
 
-- **홈(RN, 2026-12-02)**: 나란한 행(요약 타일, 자주 쓰는 기능 칸, 고객센터 버튼 쌍, 라벨 | 값, 제목 | 링크)은 `flexDirection: 'row', flexWrap: 'wrap'`이다. 뒤 요소는 한 줄에 다 들어가지 않으면 아래 줄로 내려간다(토스와 같음). 칸은 `flexGrow: 1`로 남는 폭을 나누고, 같은 줄의 높이는 Yoga 기본 `alignItems: 'stretch'`가 맞춘다(`EqualHeightRow`·`useEqualHeights`·`tile-metrics` 폭 추정은 홈에서 쓰지 않는다). 줄바꿈 판단은 각 칸의 내용 한 줄 폭(flex-basis auto) 기준이라, 보조 문구가 긴 타일은 이전 폭 추정보다 일찍 쌓일 수 있다. 아래 항목은 `@expo/ui` 화면(`SupportContactButtons` 등)과 백업(`legacy-expo-ui`)에 남은 방식이다.
+- **홈(RN, 2026-12-02)**: 나란한 행(요약 타일, 자주 쓰는 기능 칸, 고객센터 버튼 쌍, 라벨 | 값, 제목 | 링크)은 `flexDirection: 'row', flexWrap: 'wrap'`이다. 뒤 요소는 한 줄에 다 들어가지 않으면 아래 줄로 내려간다(토스와 같음). 칸은 `flexGrow: 1`로 남는 폭을 나누고, 같은 줄의 높이는 Yoga 기본 `alignItems: 'stretch'`가 맞춘다(`EqualHeightRow`·`useEqualHeights`·`tile-metrics` 폭 추정은 홈에서 쓰지 않는다). 줄바꿈 판단은 각 칸의 내용 한 줄 폭(flex-basis auto) 기준이라, 보조 문구가 긴 타일은 이전 폭 추정보다 일찍 쌓일 수 있다. 아래 항목은 `@expo/ui` 화면(`SupportContactButtons` 등)의 방식이다.
 
-- **한 줄에 나란한 짝(버튼 [카카오톡][전화], 홈 요약 타일, 바로가기 칸)은 높이가 같다**: 짧은 쪽이 긴 쪽 높이까지 늘어난다. `useEqualHeights()`(`shared/ui/equal-heights`)의 칸·짝 값을 `FitRow`(아래) 안에서 쓴다(백업 `legacy-expo-ui`는 `EqualHeightRow`).
+- **한 줄에 나란한 짝(버튼 [카카오톡][전화], 홈 요약 타일, 바로가기 칸)은 높이가 같다**: 짧은 쪽이 긴 쪽 높이까지 늘어난다. `useEqualHeights()`(`shared/ui/equal-heights`)의 칸·짝 값을 `FitRow`(아래) 안에서 쓴다.
   - iOS: SwiftUI 표준 `HStack.fixedSize(vertical: true)` + 칸 `frame(maxHeight: .infinity)`. universal `Row`(58.0.29 `ParentAwareHStackLayout`)는 받은 세로 제안(fixedSize 아래 nil)을 그대로 자식에게 넘겨 칸이 늘어나지 않았다(접힌 Duo 실측) → `EqualHeightRow.ios`가 universal `Row`를 SwiftUI `HStack` 한 겹으로 감싼다(칸 안 `'100%'`는 universal `Row`가 계속 푼다). 카드 면은 `height: '100%'`(배경 안쪽에서 풀림), 버튼은 라벨 `frame(maxHeight: .infinity)`.
   - Android: Compose 표준 `Row(Modifier.height(IntrinsicSize.Min))` + `fillMaxHeight()`가 정답이지만 @expo/ui 58.0.29는 `IntrinsicSize`를 `width`에만 받는다(`height`는 dp만, `matchParentSize`는 `Box` 안 전용). 그래서 짝마다 *내용*의 높이를 `onSizeChanged`로 받아 가장 큰 값을 면의 `defaultMinSize(minHeight)`로 준다(측정은 안쪽, 최소 높이는 바깥이라 되먹임 없음, 줄바꿈이 풀리면 작아짐).
   - 쌓을 때(손쉬운 사용 글꼴, 좁은 칸)는 맞추지 않는다. 홈 두 칸(`HomeColumns`)은 칸마다 카드를 쌓는 배치라 맞추지 않는다.
@@ -72,7 +72,7 @@
   - 두 후보가 같은 자식을 그리므로 자식에 `RNHostView`(네이티브 `View` 하나)를 두지 않는다. 자식 안에서 퍼센트 크기를 쓰지 않는다. 남는 폭을 채울 자식은 `Column modifiers={FILL_ROW}`, 짝 버튼 칸은 `useEqualHeights().cellModifiers`.
   - 이 밖의 `isLargeText`(하단 `footer` 고정 여부, `formPanes`, `dashboardColumns`, `sheetTopGap`, 로고 표시)는 레이아웃 칸 수·고정 여부 판단이라 그대로 둔다.
 - **금액은 숫자 중간이나 통화 기호 앞뒤에서 꺾이지 않는다**: 영어 금액은 웹 탭과 같은 Intl 표기 `₩28,430,000`(이전 `KRW 28,430,000`은 반 폭 타일에서 "KRW"만 한 줄로 꺾였다, Medium Phone 실측). 한국어 `28,430,000원`과 길이가 같다.
-- **요약 타일은 반 폭에 9자리 금액이 한 줄로 들어갈 때만 나란히** 둔다(백업 `features/home/legacy-expo-ui/legacy-tile-metrics.*`에만 남음, RN 홈은 위 `flexWrap`. `figure` 20 굵게 실측: Android "128,430,000원" 129dp, iOS 149pt → 최소 칸 폭 Android 390dp, iOS 432pt, 글꼴 배율만큼 늘림). 칸 폭은 창 폭 − 좌우 safe area(접힌 Duo 오른쪽 84pt)를 칸 수로 나눈 값. 결과: Medium Phone(411dp)·펼친 Fold·펼친 Duo는 나란히, 360dp 폰·iPhone SE·일반 iPhone(≤430pt)·접힌 Duo는 위아래. 10자리(10억 원) 이상은 보장하지 않는다(`docs/pending-decisions.md`).
+- **요약 타일은 반 폭에 9자리 금액이 한 줄로 들어갈 때만 나란히** 둔다(이전 `@expo/ui` 홈의 기록, 백업과 함께 2026-12-06 삭제. RN 홈은 위 `flexWrap`. `figure` 20 굵게 실측: Android "128,430,000원" 129dp, iOS 149pt → 최소 칸 폭 Android 390dp, iOS 432pt, 글꼴 배율만큼 늘림). 칸 폭은 창 폭 − 좌우 safe area(접힌 Duo 오른쪽 84pt)를 칸 수로 나눈 값. 결과: Medium Phone(411dp)·펼친 Fold·펼친 Duo는 나란히, 360dp 폰·iPhone SE·일반 iPhone(≤430pt)·접힌 Duo는 위아래. 10자리(10억 원) 이상은 보장하지 않는다(`docs/pending-decisions.md`).
 - 영어 고객센터 버튼은 "KakaoTalk"(접근성 이름은 "Chat with support on KakaoTalk"): "KakaoTalk chat"은 접힌 Duo 반 폭에서 두 줄로 꺾였다.
 
 ### 1-4. RN 홈과 탭 통합·접기/펼치기 (2026-12-02)

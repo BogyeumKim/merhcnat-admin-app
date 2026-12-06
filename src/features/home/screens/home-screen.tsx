@@ -28,7 +28,7 @@ import { useHomeScreen } from '../hooks/use-home-screen';
 import { HOME_PANE_FLEX } from '../model/home-layout';
 
 /**
- * 홈 화면(판매자 대시보드, 2026-12-03 표준안. 이전 판은 `legacy-20261203/`에 백업). RN View/Text로 직접 그린다.
+ * 홈 화면(판매자 대시보드, 2026-12-03 표준안). RN View/Text로 직접 그린다.
  * 모든 계정 유형이 같은 틀이고 문구·데이터만 다르다(`homeScopeOf`). `canvas` 배경 위에 카드를 쌓는다.
  *
  * 배치는 `model/home-layout.ts`의 `HOME_CARDS` 한 표가 정한다(창 크기 분기 없음): 한 칸이면 표 순서(정보 우선순위),
