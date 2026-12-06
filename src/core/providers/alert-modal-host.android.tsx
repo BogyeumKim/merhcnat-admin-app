@@ -6,7 +6,10 @@ import { useNativeColors } from '@/shared/theme';
 import { NativeHost } from '@/shared/ui/native-host';
 import { WORD_LINE_BREAK } from '@/shared/ui/native-text-style';
 
-const DIALOG_TEXT = { lineBreak: WORD_LINE_BREAK } as const;
+// `style`을 주면 M3 `AlertDialog`가 제목·본문에 깔아 주는 글꼴(LocalTextStyle)을 덮어쓰므로 M3 기본 typography를 같이 준다
+// (없으면 제목이 본문 크기로 작게 보였다, 펼친 Fold 실측).
+const DIALOG_TITLE = { typography: 'headlineSmall', lineBreak: WORD_LINE_BREAK } as const;
+const DIALOG_TEXT = { typography: 'bodyMedium', lineBreak: WORD_LINE_BREAK } as const;
 
 /**
  * 전역 알림 다이얼로그(Android): Jetpack Compose M3 `AlertDialog`. 앱의 다른 Compose UI와 같은 Material 3 모양이다
@@ -40,7 +43,7 @@ export function AlertModalHost() {
         onDismissRequest={cancel}
         colors={{ containerColor: card, titleContentColor: text, textContentColor: secondaryText }}>
         <AlertDialog.Title>
-          <Text style={DIALOG_TEXT}>{alert.title}</Text>
+          <Text style={DIALOG_TITLE}>{alert.title}</Text>
         </AlertDialog.Title>
         {alert.description ? (
           <AlertDialog.Text>
