@@ -14,41 +14,42 @@ export const icons = {
   // 이동·펼침
   /** 화면 뒤로 가기(커스텀 헤더). iOS HIG의 chevron, Android M3의 화살표(도구 아이콘이라 Rounded). */
   back: Icon.select({ ios: 'chevron.left', android: import('@/assets/icons/arrow-back-rounded.xml') }),
-  chevronRight: Icon.select({ ios: 'chevron.right', android: import('@expo/material-symbols/chevron_right.xml') }),
-  chevronUp: Icon.select({ ios: 'chevron.up', android: import('@expo/material-symbols/keyboard_arrow_up.xml') }),
-  chevronDown: Icon.select({ ios: 'chevron.down', android: import('@expo/material-symbols/keyboard_arrow_down.xml') }),
-  arrowRight: Icon.select({ ios: 'arrow.right', android: import('@expo/material-symbols/arrow_forward.xml') }),
+  chevronRight: Icon.select({ ios: 'chevron.right', android: import('@/assets/icons/chevron-right-rounded.xml') }),
+  chevronUp: Icon.select({ ios: 'chevron.up', android: import('@/assets/icons/keyboard-arrow-up-rounded.xml') }),
+  chevronDown: Icon.select({ ios: 'chevron.down', android: import('@/assets/icons/keyboard-arrow-down-rounded.xml') }),
+  arrowRight: Icon.select({ ios: 'arrow.right', android: import('@/assets/icons/arrow-forward-rounded.xml') }),
   /** 누르면 선택 메뉴가 열리는 행의 끝 표시(설정 > 언어). iOS 메뉴 피커의 위아래 chevron, Android M3 드롭다운 화살표. */
-  menuDisclosure: Icon.select({ ios: 'chevron.up.chevron.down', android: import('@expo/material-symbols/arrow_drop_down.xml') }),
+  menuDisclosure: Icon.select({ ios: 'chevron.up.chevron.down', android: import('@/assets/icons/arrow-drop-down-rounded.xml') }),
   /** 선택 목록에서 고른 항목 표시(Android 드롭다운 메뉴 항목 끝. iOS 메뉴는 시스템이 체크 표시를 그린다). */
-  selected: Icon.select({ ios: 'checkmark', android: import('@expo/material-symbols/check.xml') }),
+  selected: Icon.select({ ios: 'checkmark', android: import('@/assets/icons/check-rounded.xml') }),
 
   // 동작
   /** 시트/화면 닫기(상단 바의 X). 입력 지우기(`clear`)와 다른 의미라 별도 이름. */
   close: Icon.select({ ios: 'xmark', android: import('@/assets/icons/close-rounded.xml') }),
   /** 홈 "HH:mm 기준 ↻" 새로고침(도구 아이콘, 늘 보인다). */
   refresh: Icon.select({ ios: 'arrow.clockwise', android: import('@/assets/icons/refresh-rounded.xml') }),
-  download: Icon.select({ ios: 'arrow.down.to.line', android: import('@expo/material-symbols/download.xml') }),
+  download: Icon.select({ ios: 'arrow.down.to.line', android: import('@/assets/icons/download-rounded.xml') }),
   /** 홈 상단 알림(도구 아이콘): 채운 모양(iOS `.fill`, Android Rounded fill). 토스·SOL·당근 상단 바처럼 무채색으로 그린다. */
   notifications: Icon.select({ ios: 'bell.fill', android: import('@/assets/icons/notifications-rounded-fill.xml') }),
   /** 입력 지우기(채운 X 원, Android Rounded fill). */
   clear: Icon.select({ ios: 'xmark.circle.fill', android: import('@/assets/icons/cancel-rounded-fill.xml') }),
-  passwordShow: Icon.select({ ios: 'eye', android: import('@expo/material-symbols/visibility.xml') }),
-  passwordHide: Icon.select({ ios: 'eye.slash', android: import('@expo/material-symbols/visibility_off.xml') }),
+  passwordShow: Icon.select({ ios: 'eye', android: import('@/assets/icons/visibility-rounded.xml') }),
+  passwordHide: Icon.select({ ios: 'eye.slash', android: import('@/assets/icons/visibility-off-rounded.xml') }),
 
-  // 알림·상태(Android는 Material Symbols Rounded, 2026-12-06)
+  // 알림·상태(Android는 Material Symbols Rounded, 2026-12-06). 상태 배지(`StatusHeader`)용은 채운 모양(iOS `.fill`, Android Rounded fill).
   error: Icon.select({ ios: 'exclamationmark.circle.fill', android: import('@/assets/icons/error-rounded-fill.xml') }),
   /** 주의(외곽선 느낌표 원). 이전 Android `info`(i)는 뜻이 달랐다. */
   caution: Icon.select({ ios: 'exclamationmark.circle', android: import('@/assets/icons/error-rounded.xml') }),
-  lock: Icon.select({ ios: 'lock', android: import('@/assets/icons/lock-rounded.xml') }),
-  lockReset: Icon.select({ ios: 'lock.rotation', android: import('@/assets/icons/lock-reset-rounded.xml') }),
-  shieldLock: Icon.select({ ios: 'lock.shield', android: import('@/assets/icons/shield-lock-rounded.xml') }),
-  insecureDevice: Icon.select({ ios: 'exclamationmark.shield', android: import('@/assets/icons/gpp-maybe-rounded.xml') }),
+  lock: Icon.select({ ios: 'lock.fill', android: import('@/assets/icons/lock-rounded-fill.xml') }),
+  /** 비밀번호 변경 배지. SF Symbols에 `lock.rotation`의 채운 모양이 없어 iOS만 외곽선이다. */
+  lockReset: Icon.select({ ios: 'lock.rotation', android: import('@/assets/icons/lock-reset-rounded-fill.xml') }),
+  shieldLock: Icon.select({ ios: 'lock.shield.fill', android: import('@/assets/icons/shield-lock-rounded-fill.xml') }),
+  insecureDevice: Icon.select({ ios: 'exclamationmark.shield.fill', android: import('@/assets/icons/gpp-maybe-rounded-fill.xml') }),
   accountSuspended: Icon.select({
-    ios: 'person.crop.circle.badge.exclamationmark',
-    android: import('@/assets/icons/person-off-rounded.xml'),
+    ios: 'person.crop.circle.badge.exclamationmark.fill',
+    android: import('@/assets/icons/person-off-rounded-fill.xml'),
   }),
-  maintenance: Icon.select({ ios: 'wrench.and.screwdriver', android: import('@/assets/icons/build-rounded.xml') }),
+  maintenance: Icon.select({ ios: 'wrench.and.screwdriver.fill', android: import('@/assets/icons/build-rounded-fill.xml') }),
 
   // 홈 콘텐츠 아이콘(범주 색 배지 `IconBadge` 안): 채운 모양(iOS `.fill`이 있는 것, Android Rounded fill)으로 옅은 배지 위에서 또렷하게.
   paymentFailed: Icon.select({
@@ -74,9 +75,10 @@ export const icons = {
 
   // 세션·기기
   /** 등록 기기 변경(이 기기로 옮기기). Android M3 `send_to_mobile`(이전 `upload`는 파일 올리기로 읽혔다). */
-  deviceTransfer: Icon.select({ ios: 'iphone.and.arrow.forward', android: import('@/assets/icons/send-to-mobile-rounded.xml') }),
-  sessionReplaced: Icon.select({ ios: 'iphone.and.arrow.forward', android: import('@/assets/icons/devices-rounded.xml') }),
-  sessionExpired: Icon.select({ ios: 'clock', android: import('@/assets/icons/schedule-rounded.xml') }),
+  deviceTransfer: Icon.select({ ios: 'iphone.and.arrow.forward', android: import('@/assets/icons/send-to-mobile-rounded-fill.xml') }),
+  /** 다른 기기에서 로그인함: 여러 기기(기기 옮기기 `deviceTransfer`와 다른 그림). iOS에는 채운 모양이 없다. */
+  sessionReplaced: Icon.select({ ios: 'laptopcomputer.and.iphone', android: import('@/assets/icons/devices-rounded-fill.xml') }),
+  sessionExpired: Icon.select({ ios: 'clock.fill', android: import('@/assets/icons/schedule-rounded-fill.xml') }),
 
   // 고객센터 연락
   /** 전화 상담. iOS HIG 외곽선 수화기, Android M3 `call`. */
@@ -90,8 +92,8 @@ export const icons = {
   // 인증 수단
   sms: Icon.select({ ios: 'text.bubble', android: import('@/assets/icons/sms-rounded.xml') }),
   mail: Icon.select({ ios: 'envelope', android: import('@/assets/icons/mail-rounded.xml') }),
-  /** OTP 앱(6자리 코드). Android M3 `pin`(이전에는 문자와 같은 sms 글리프라 구분되지 않았다). */
-  totp: Icon.select({ ios: 'lock.shield', android: import('@/assets/icons/pin-rounded.xml') }),
+  /** OTP 앱(6자리 코드). 두 플랫폼 모두 "가린 숫자 칸" 그림(Android M3 `pin`, iOS `ellipsis.rectangle`). 본인 확인 방패(`shieldLock`)와 다르다. */
+  totp: Icon.select({ ios: 'ellipsis.rectangle', android: import('@/assets/icons/pin-rounded.xml') }),
 
   // 비밀번호 규칙 줄(글자와 함께 커지지 않는 고정 크기 아이콘, 2026-12-06)
   ruleOk: Icon.select({ ios: 'checkmark.circle.fill', android: import('@/assets/icons/check-circle-rounded-fill.xml') }),

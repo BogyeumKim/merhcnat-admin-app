@@ -28,7 +28,7 @@ export function ErrorScreen({ message, onRetry }: ErrorScreenProps) {
     <View style={{ flex: 1, backgroundColor: native.background, paddingTop: topInset }}>
       <NativeHost fill>
         <NativeFormScroll bottomInset={insets.bottom}>
-          <StatusHeader icon={icons.caution} title={t('errors.screenTitle')} body={message ?? t('errors.UNKNOWN')} />
+          <StatusHeader icon={icons.error} title={t('errors.screenTitle')} body={message ?? t('errors.UNKNOWN')} />
           {onRetry ? <NativeButton variant="secondary" label={t('common.retry')} onPress={onRetry} /> : null}
         </NativeFormScroll>
       </NativeHost>
