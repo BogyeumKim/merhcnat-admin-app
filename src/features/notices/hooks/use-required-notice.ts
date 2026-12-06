@@ -8,6 +8,7 @@ import { spacing } from '@/shared/theme';
 
 import { REQUIRED_DIALOG } from '../components/config/required-dialog';
 import { requiredNoticesOf } from '../model/notice-queue';
+import { markNoticeShown } from '../model/shown-store';
 import { usePopupNoticesData } from '../queries/use-popup-notices-data';
 
 /**
@@ -40,7 +41,10 @@ export function useRequiredNotice() {
     position: notices.length > 1 ? { index: index + 1, count: notices.length } : null,
     confirm: () => {
       if (index < notices.length - 1) setIndex(index + 1);
-      else navigateOnce(() => router.back());
+      else {
+        markNoticeShown('/notice-required');
+        navigateOnce(() => router.back());
+      }
     },
   };
 }

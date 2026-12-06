@@ -9,7 +9,7 @@
 ## 구조 (`features/notices`)
 - `api/notice-api.ts` 서버 호출 + zod 검증(`model/schemas.ts`). 개발용 fixture는 `EXPO_PUBLIC_NOTICE_MOCK=1`(`__DEV__`에서만, 릴리스 번들에서 제거).
 - `queries/use-popup-notices-data.ts` TanStack Query(키는 `queries/query-keys.ts`의 `noticeQueryKeys.popup()`, `staleTime` 5분). 실패해도 오류 화면 없이 팝업만 건너뛴다.
-- `hooks/use-notice-popup-launcher.ts` 로그인 영역(`(tabs)/_layout`)에서 한 번 호출. 숨기지 않은 공지가 있으면 `notice-popup` 시트를 **한 번** 연다(직전 시트가 나가는 중이면 push가 무시될 수 있어 시트가 보일 때까지 재시도). "닫기"는 이번 로그인 동안만 건너뛰므로(ref가 로그인 영역과 함께 사라짐) 다음 로그인에 다시 뜬다.
+- `hooks/use-notice-popup-launcher.ts` 로그인 영역(`(tabs)/_layout`)에서 한 번 호출. 숨기지 않은 공지가 있으면 `notice-popup` 시트를 **한 번** 연다(직전 시트가 나가는 중이면 push가 무시될 수 있어 시트가 보일 때까지 재시도). "닫기"는 이번 로그인 동안만 건너뛰므로 다음 로그인에 다시 뜬다. 띄운 기록은 컴포넌트 ref가 아니라 메모리 store(`model/shown-store.ts`, 로그아웃 때 비움)에 둔다: Android는 글꼴 크기 변경 등으로 Activity를 다시 만들면 React 트리가 다시 마운트되고(JS 런타임·로그인 세션은 유지) 스택도 처음으로 돌아가, ref였을 때는 공지가 다시 떴다. 시트는 뜨면 본 것, 필수 공지는 [확인]을 눌러야 본 것이다(확인 전에 사라지면 다시 띄운다).
 - **여러 공지는 캐러셀**: 시트 안에서 좌우 스와이프(네이티브 페이저: Android `HorizontalPager`, iOS 페이지 스타일 `TabView`, `components/notice-pager.*`) + 페이지 점(`page-dots.tsx`, 스크린리더는 "2 / 3" 낭독). 열릴 때 목록을 고정해 "오늘 하루 보지 않기"가 페이지를 흔들지 않는다. "오늘 하루 보지 않기"는 시트 안의 모든 공지를 숨기고 닫는다.
 - `model/hidden-today.ts` "오늘 하루 보지 않기": `{ date, ids }`를 `shared/lib/storage`에 저장. 기기의 로컬 날짜가 바뀌면 비워진다. 공지 id만 저장(개인정보 없음).
 - `components/notice-image.tsx` `expo-image`: 서버가 준 width/height로 높이를 먼저 잡아 레이아웃이 튀지 않고, 디스크 캐시, 로드 실패하면 이미지를 숨긴다. 원격 이미지는 이 컴포넌트로만 보여준다.
