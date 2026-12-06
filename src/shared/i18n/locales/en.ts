@@ -95,8 +95,8 @@ export const en = {
     userIdPlaceholder: 'e.g. merchant-0001',
     clearPassword: 'Clear password',
     clearUserId: 'Clear ID',
-    showPassword: 'Show',
-    hidePassword: 'Hide',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     signIn: 'Sign in',
     loginHelp: "Can't sign in?",
     help: {
