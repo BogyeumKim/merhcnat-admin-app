@@ -5,7 +5,7 @@ import { appVersionLabel } from '@/shared/lib/app-version';
 import { spacing } from '@/shared/theme';
 import { AppText } from '@/shared/ui/app-text';
 
-import { CARD_INSET } from './home-card';
+import { CARD_INSET } from './legacy-home-card';
 
 /** 가운뎃점 칸의 폭. 줄 맨 앞 점은 이 폭만큼 왼쪽 밖으로 밀려 잘린다. */
 const DOT_WIDTH = spacing.md;

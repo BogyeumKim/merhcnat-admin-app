@@ -17,6 +17,8 @@ type AppPressableProps = PropsWithChildren<{
   testID?: string;
   /** 카드·목록 행: iOS 누름을 투명도 대신 `tonal` 바탕으로 보인다. */
   highlight?: boolean;
+  /** 보이는 모양보다 넓은 터치 영역(작은 알약 버튼을 44 터치 높이로). */
+  hitSlop?: number;
   style?: StyleProp<ViewStyle>;
 }>;
 
@@ -24,7 +26,7 @@ type AppPressableProps = PropsWithChildren<{
  * RN 화면의 눌리는 영역(카드, 행, 버튼). 역할은 버튼, 누름 표시는 Android 리플·iOS 투명도.
  * 둥근 면의 리플이 모서리 밖으로 나가지 않게 `style`에 `overflow: 'hidden'`을 함께 준다.
  */
-export function AppPressable({ onPress, label, testID, highlight = false, style, children }: AppPressableProps) {
+export function AppPressable({ onPress, label, testID, highlight = false, hitSlop, style, children }: AppPressableProps) {
   const colors = useNativeColors();
 
   return (
@@ -33,6 +35,7 @@ export function AppPressable({ onPress, label, testID, highlight = false, style,
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
+      hitSlop={hitSlop}
       android_ripple={{ color: colors.pressOverlay, foreground: true }}
       style={({ pressed }) => [
         style,

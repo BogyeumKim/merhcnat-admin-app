@@ -35,7 +35,8 @@ const RESTRICTED_ZONES = [...LAYER_ZONES, ...FEATURE_ZONES];
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*', '.expo/*'],
+    // 화면 개편 전 백업(`legacy-YYYYMMDD/`)은 그 시점 그대로 얼린 참고본이다: 지금 코드에 맞춰 고치지 않아 검사에서 뺀다.
+    ignores: ['dist/*', '.expo/*', 'src/**/legacy-*/**'],
   },
   {
     // Inline `eslint-disable` comments are ignored: fix the code instead of suppressing the rule.

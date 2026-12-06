@@ -6,10 +6,10 @@ import { useAmountsHidden } from '@/shared/model/hide-amounts-store';
 import { radius, spacing, useNativeColors } from '@/shared/theme';
 import { AppText } from '@/shared/ui/app-text';
 
-import { CardTitle, HomeCard, ROW_PADDING, RowDivider } from './home-card';
-import type { SettlementDay } from '../model/dashboard-preview';
-import { formatAmount, formatDayLabel, formatDayLabelLong } from '../model/format';
-import { statusOf, type SettlementStatus } from '../model/settlement-status';
+import { CardTitle, HomeCard, ROW_PADDING, RowDivider } from './legacy-home-card';
+import type { SettlementDay } from '../../model/dashboard-preview';
+import { formatAmount, formatDayLabel, formatDayLabelLong } from '../../model/format';
+import { statusOf, type SettlementStatus } from '../../model/settlement-status';
 
 /** 값이 없는 칸의 표시. 스크린 리더는 "정보 없음"을 읽는다(내 가맹점·7일 카드와 같음). */
 const NO_VALUE = '-';

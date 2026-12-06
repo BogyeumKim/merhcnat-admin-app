@@ -5,7 +5,7 @@ import { useAmountsHidden } from '@/shared/model/hide-amounts-store';
 import { spacing, useNativeColors } from '@/shared/theme';
 import { AppText } from '@/shared/ui/app-text';
 
-import { BarRow } from '../bar-row';
+import { BarRow } from './legacy-bar-row';
 import { CardTitle, HomeCard } from './legacy-home-card';
 import type { SalesReport } from '../../model/dashboard-preview';
 import { compareSales } from '../../model/sales-math';

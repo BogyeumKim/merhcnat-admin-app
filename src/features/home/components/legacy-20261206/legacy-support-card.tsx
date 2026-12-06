@@ -11,8 +11,8 @@ import { AppText } from '@/shared/ui/app-text';
 import { icons } from '@/shared/ui/icons';
 import { KAKAO_BROWN, KAKAO_YELLOW } from '@/shared/ui/support-contact-buttons';
 
-import { HomeButton } from './home-button';
-import { HomeCard, RowDivider } from './home-card';
+import { HomeButton } from './legacy-home-button';
+import { HomeCard, RowDivider } from './legacy-home-card';
 
 /** 원 22 = 글리프 12 + 사방 5. */
 const MARK_GLYPH = 12;

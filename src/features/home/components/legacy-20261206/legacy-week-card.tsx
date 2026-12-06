@@ -5,7 +5,7 @@ import { useAmountsHidden } from '@/shared/model/hide-amounts-store';
 import { spacing } from '@/shared/theme';
 import { AppText } from '@/shared/ui/app-text';
 
-import { BarRow } from '../bar-row';
+import { BarRow } from './legacy-bar-row';
 import { CardTitle, HomeCard } from './legacy-home-card';
 import { formatAmount, formatClock, formatDayLabel, formatDayLabelLong, formatWeekdayLong } from '../../model/format';
 import { summarizeWeek } from '../../model/sales-math';

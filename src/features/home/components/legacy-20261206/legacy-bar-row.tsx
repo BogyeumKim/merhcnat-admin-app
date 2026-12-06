@@ -4,7 +4,7 @@ import { useTranslation } from '@/shared/i18n';
 import { spacing, useNativeColors } from '@/shared/theme';
 import { AppText } from '@/shared/ui/app-text';
 
-import { formatAmount } from '../model/format';
+import { formatAmount } from '../../model/format';
 
 /** 막대 굵기(장식용 그래픽, 글자 영역이 아니다). 끝은 반원. */
 const BAR_THICKNESS = 6;

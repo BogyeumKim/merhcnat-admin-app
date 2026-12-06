@@ -9,7 +9,7 @@ import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
 import { icons } from '@/shared/ui/icons';
 
-import { HomeCard, ROW_PADDING, RowDivider } from './home-card';
+import { HomeCard, ROW_PADDING, RowDivider } from './legacy-home-card';
 
 /** 공지 카드의 한 행: 작은 태그 칩, 문구(남는 폭에서 줄바꿈), 쉐브론. */
 function TagRow({ tag, text, testID, onPress }: { tag: string; text: string; testID: string; onPress: () => void }) {

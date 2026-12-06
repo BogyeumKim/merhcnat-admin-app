@@ -5,10 +5,10 @@ import { useAmountsHidden } from '@/shared/model/hide-amounts-store';
 import { spacing } from '@/shared/theme';
 import { AppText } from '@/shared/ui/app-text';
 
-import { HomeCard } from './home-card';
-import { formatAmount, formatMonthDay } from '../model/format';
-import { compareSales } from '../model/sales-math';
-import type { HomeSummary } from '../model/schemas';
+import { HomeCard } from './legacy-home-card';
+import { formatAmount, formatMonthDay } from '../../model/format';
+import { compareSales } from '../../model/sales-math';
+import type { HomeSummary } from '../../model/schemas';
 
 const TILE_GAP = spacing.sm + spacing.xs;
 

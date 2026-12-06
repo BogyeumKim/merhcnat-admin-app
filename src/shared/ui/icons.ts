@@ -12,8 +12,8 @@ import { Icon } from '@expo/ui';
  */
 export const icons = {
   // 이동·펼침
-  /** 화면 뒤로 가기(커스텀 헤더). iOS HIG의 chevron, Android M3의 화살표. */
-  back: Icon.select({ ios: 'chevron.left', android: import('@expo/material-symbols/arrow_back.xml') }),
+  /** 화면 뒤로 가기(커스텀 헤더). iOS HIG의 chevron, Android M3의 화살표(도구 아이콘이라 Rounded). */
+  back: Icon.select({ ios: 'chevron.left', android: import('@/assets/icons/arrow-back-rounded.xml') }),
   chevronRight: Icon.select({ ios: 'chevron.right', android: import('@expo/material-symbols/chevron_right.xml') }),
   chevronUp: Icon.select({ ios: 'chevron.up', android: import('@expo/material-symbols/keyboard_arrow_up.xml') }),
   chevronDown: Icon.select({ ios: 'chevron.down', android: import('@expo/material-symbols/keyboard_arrow_down.xml') }),
@@ -25,20 +25,16 @@ export const icons = {
 
   // 동작
   /** 시트/화면 닫기(상단 바의 X). 입력 지우기(`clear`)와 다른 의미라 별도 이름. */
-  close: Icon.select({ ios: 'xmark', android: import('@expo/material-symbols/close.xml') }),
-  refresh: Icon.select({ ios: 'arrow.clockwise', android: import('@expo/material-symbols/refresh.xml') }),
+  close: Icon.select({ ios: 'xmark', android: import('@/assets/icons/close-rounded.xml') }),
+  /** 홈 "HH:mm 기준 ↻" 새로고침(도구 아이콘, 늘 보인다). */
+  refresh: Icon.select({ ios: 'arrow.clockwise', android: import('@/assets/icons/refresh-rounded.xml') }),
   download: Icon.select({ ios: 'arrow.down.to.line', android: import('@expo/material-symbols/download.xml') }),
-  notifications: Icon.select({ ios: 'bell', android: import('@expo/material-symbols/notifications.xml') }),
+  /** 홈 상단 알림(도구 아이콘): 채운 모양(iOS `.fill`, Android Rounded fill). 토스·SOL·당근 상단 바처럼 무채색으로 그린다. */
+  notifications: Icon.select({ ios: 'bell.fill', android: import('@/assets/icons/notifications-rounded-fill.xml') }),
   /** 입력 지우기. Android는 채운 cancel 벡터(Material Symbols에 채운 변형이 없어 프로젝트 에셋). */
   clear: Icon.select({ ios: 'xmark.circle.fill', android: import('@/assets/icons/cancel-filled.xml') }),
   passwordShow: Icon.select({ ios: 'eye', android: import('@expo/material-symbols/visibility.xml') }),
   passwordHide: Icon.select({ ios: 'eye.slash', android: import('@expo/material-symbols/visibility_off.xml') }),
-  /**
-   * 홈 금액 숨기기 토글: 지금 보이면 "숨기기"(눈 가림), 숨겨져 있으면 "보기"(눈). Android는 대표 카드의 작은 보조 아이콘이라
-   * 기본 outlined 400 대신 rounded·weight 300·opsz 20 변형(`add-material-symbols`로 받은 프로젝트 에셋)으로 가늘고 부드럽게 둔다.
-   */
-  amountsShow: Icon.select({ ios: 'eye', android: import('@/assets/icons/visibility-rounded.xml') }),
-  amountsHide: Icon.select({ ios: 'eye.slash', android: import('@/assets/icons/visibility-off-rounded.xml') }),
 
   // 알림·상태
   error: Icon.select({ ios: 'exclamationmark.circle.fill', android: import('@expo/material-symbols/error.xml') }),
@@ -52,26 +48,28 @@ export const icons = {
     android: import('@expo/material-symbols/person_off.xml'),
   }),
   maintenance: Icon.select({ ios: 'wrench.and.screwdriver', android: import('@expo/material-symbols/build.xml') }),
+
+  // 홈 콘텐츠 아이콘(범주 색 배지 `IconBadge` 안): 채운 모양(iOS `.fill`이 있는 것, Android Rounded fill)으로 옅은 배지 위에서 또렷하게.
   paymentFailed: Icon.select({
     ios: 'creditcard.trianglebadge.exclamationmark',
-    android: import('@expo/material-symbols/credit_card_off.xml'),
+    android: import('@/assets/icons/credit-card-off-rounded-fill.xml'),
   }),
-  /** 선지급(정산금 미리 받기) 배너 배지. 지폐 = 돈을 받는다는 뜻. */
-  advancePayout: Icon.select({ ios: 'banknote', android: import('@expo/material-symbols/payments.xml') }),
+  /** 선지급(정산금 미리 받기). 지폐 = 돈을 받는다는 뜻. */
+  advancePayout: Icon.select({ ios: 'banknote.fill', android: import('@/assets/icons/payments-rounded-fill.xml') }),
   /** 홈 확인할 일: 미입금·지급보류(정산이 멈춘 건). */
-  payoutHold: Icon.select({ ios: 'pause.circle', android: import('@expo/material-symbols/pause_circle.xml') }),
-  /** 홈 부가세 신고 기한 안내. */
-  taxDeadline: Icon.select({ ios: 'calendar.badge.clock', android: import('@expo/material-symbols/event.xml') }),
+  payoutHold: Icon.select({ ios: 'pause.circle.fill', android: import('@/assets/icons/pause-circle-rounded-fill.xml') }),
+  /** 홈 바로가기: 부가세 신고 기한. */
+  taxDeadline: Icon.select({ ios: 'calendar.badge.clock', android: import('@/assets/icons/event-rounded-fill.xml') }),
   /** 처리 중인 취소 요청("확인할 일" 행). 되돌리기 화살표 = 결제 취소. */
-  cancelRequest: Icon.select({ ios: 'arrow.uturn.backward', android: import('@expo/material-symbols/undo.xml') }),
-  /** 홈 카드 빈 상태 줄: 매출 차트 카드(최근 7일·결제수단별·리포트)에 보일 값이 없음. */
-  emptyChart: Icon.select({ ios: 'chart.bar', android: import('@expo/material-symbols/bar_chart.xml') }),
+  cancelRequest: Icon.select({ ios: 'arrow.uturn.backward', android: import('@/assets/icons/undo-rounded.xml') }),
+  /** 홈 확인할 일: 가맹점 상태 확인 필요. */
+  storeStatus: Icon.select({ ios: 'storefront.fill', android: import('@/assets/icons/storefront-rounded-fill.xml') }),
   /** 홈 확인할 일 빈 상태 줄: 할 일이 없음. */
   emptyTodo: Icon.select({ ios: 'checkmark.circle', android: import('@expo/material-symbols/check_circle.xml') }),
 
-  // 홈 자주 쓰는 기능(웹 거래 탭 화면)
-  paymentRequest: Icon.select({ ios: 'paperplane', android: import('@expo/material-symbols/send.xml') }),
-  cashReceipt: Icon.select({ ios: 'doc.text', android: import('@expo/material-symbols/description.xml') }),
+  // 홈 바로가기(웹 거래 탭 화면)
+  paymentRequest: Icon.select({ ios: 'paperplane.fill', android: import('@/assets/icons/send-rounded-fill.xml') }),
+  cashReceipt: Icon.select({ ios: 'doc.text.fill', android: import('@/assets/icons/description-rounded-fill.xml') }),
 
   // 세션·기기
   deviceTransfer: Icon.select({ ios: 'iphone.and.arrow.forward', android: import('@expo/material-symbols/upload.xml') }),

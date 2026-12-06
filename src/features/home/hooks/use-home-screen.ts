@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { useState } from 'react';
 
 import { useCapabilities } from '@/features/auth';
 import { openMenuItem } from '@/features/menu';
@@ -6,54 +6,73 @@ import { openWebTab, WEB_PATHS } from '@/features/web-tabs';
 import { presentationOf } from '@/shared/api/error-presentation';
 import { asApiError } from '@/shared/api/errors';
 import { useTranslation } from '@/shared/i18n';
-import { navigateOnce } from '@/shared/lib/navigation-lock';
 import { useRunOnce } from '@/shared/lib/use-run-once';
+import { useAmountsHidden, useSetAmountsHidden } from '@/shared/model/hide-amounts-store';
 import { icons } from '@/shared/ui/icons';
 import { showErrorToast } from '@/shared/ui/toast';
 
 import { HOME_DUMMY } from '../api/home-api';
-import type { QuickAction } from '../components/quick-actions-card';
+import type { AmountView } from '../components/amount-card';
+import type { Shortcut } from '../components/shortcuts-card';
 import type { TodoItem } from '../components/todo-card';
 import type { DashboardPreview } from '../model/dashboard-preview';
-import { formatAmount, todayIsoDate } from '../model/format';
+import { formatAmount, formatClock, formatMonthDay, todayIsoDate } from '../model/format';
 import { dummyDashboardPreview } from '../model/home-dummy';
 import { homeScopeOf } from '../model/home-scope';
-import { businessDaysOfWeek } from '../model/iso-date';
-import { awaitsFirstSale, emptyWeek } from '../model/sales-math';
+import { awaitsFirstSale, compareSales } from '../model/sales-math';
 import { nextVatDeadline } from '../model/vat-deadline';
 import { useHomeSummaryData } from '../queries/use-home-summary-data';
 
+/** 릴리스 빌드의 서버 계약 전 값: 없음(확인할 일 행이 생기지 않는다). */
+const EMPTY_PREVIEW: DashboardPreview = { payoutHoldCount: 0 };
+
 /**
- * 홈 화면의 동작: 수치 조회 상태, 새로고침(실패 시 캐시는 유지하고 토스트로 알림), 이동.
+ * 홈 화면의 동작: 수치 조회 상태, 새로고침(↻·당겨서 새로고침, 캐시가 있는 실패는 토스트), 금액 숨기기, 이동.
  * 화면(`home-screen.tsx`)은 렌더링만 한다.
  */
-/** 릴리스 빌드의 서버 계약 전 카드: 값 없음. 정산 카드는 이번 주 다섯 행을 금액 없이 그린다(빈 상태도 같은 틀). */
-function emptyPreview(asOf: number): DashboardPreview {
-  return { payoutHoldCount: 0, settlementWeek: businessDaysOfWeek(asOf).map((date) => ({ date, amount: null, paid: false })), salesReport: null };
-}
-
 export function useHomeScreen() {
   const { t } = useTranslation();
-  const { data: summary, isError, isRefetching, dataUpdatedAt, refetch } = useHomeSummaryData();
-  // 새로고침·다시 시도 연타 잠금. `isRefetching`은 다시 렌더링된 뒤에야 바뀌고, `refetch()`는 기본값(`cancelRefetch: true`)이
+  const { data: summary, isError, isRefetching, dataUpdatedAt, errorUpdatedAt, refetch } = useHomeSummaryData();
+  // 새로고침 연타 잠금. `isRefetching`은 다시 렌더링된 뒤에야 바뀌고, `refetch()`는 기본값(`cancelRefetch: true`)이
   // 진행 중 요청을 취소하고 새로 보내므로 두 번째 탭이 요청을 또 만든다.
   const runOnce = useRunOnce();
+  // 당겨서 새로고침의 표시(`RefreshControl refreshing`). ↻ 버튼으로 시작한 새로고침에는 위쪽 스피너를 띄우지 않는다.
+  const [pulling, setPulling] = useState(false);
   const scope = homeScopeOf(useCapabilities());
+  const amountsHidden = useAmountsHidden();
+  const setAmountsHidden = useSetAmountsHidden();
 
   const refresh = () =>
     runOnce((done) => {
       void refetch()
         .then((result) => {
-          // 처음 불러오기 실패는 `SummaryStatus`가 지속 표시한다. 캐시가 있는 상태의 새로고침 실패만 일시 알림으로 알린다.
+          // 캐시가 없는 실패는 화면 자리표시("-", "불러오지 못했어요")가 지속 표시한다. 캐시가 있는 새로고침 실패만 일시 알림으로 알린다.
           if (!result.isError || result.data === undefined) return;
           const error = asApiError(result.error);
           if (presentationOf(error.code) === 'toast') showErrorToast({ id: `error:${error.code}`, title: t(`errors.${error.code}`) });
         })
-        .finally(done);
+        .finally(() => {
+          done();
+          // 진행 중인 ↻ 새로고침 도중 당겨도 그 요청이 끝날 때 스피너를 내린다.
+          setPulling(false);
+        });
     });
 
+  // 보여줄 캐시도 없이 실패했다(첫 로딩 실패): 카드는 그대로 두고 값만 "-"다.
+  const failed = isError && summary === undefined;
+  // 날짜 기준(부가세 D-day, 입금 "오늘"): 수치를 가져온 시각, 첫 로딩 실패면 실패 시각. 렌더 중 시계를 읽지 않는다(`styling.md`).
+  const asOf = dataUpdatedAt || errorUpdatedAt;
+  const today = todayIsoDate(new Date(asOf));
+
+  /** 금액 한 칸: 못 불러옴 "-", 숨김 "••••••", 아니면 "1,250,000원". */
+  const amount = (value: number | null | undefined) => {
+    if (value == null) return { shown: '-', spoken: t('home.notLoadedA11y') };
+    if (amountsHidden) return { shown: t('home.hiddenAmount'), spoken: t('home.hiddenAmountA11y') };
+    const shown = t('home.amount', { amount: formatAmount(value) });
+    return { shown, spoken: shown };
+  };
+
   // 상단 이름표: 단일 가맹점은 상호만, 여러 가맹점은 "전체 가맹점" + 수(서버가 보낸 경우, 범위 안내). 누를 수 없는 글자다.
-  // 내부 가맹점 아이디는 사장님에게 의미가 없어 보이지 않는다(2026-12-01).
   const header =
     scope === 'all'
       ? {
@@ -62,88 +81,166 @@ export function useHomeScreen() {
         }
       : { title: summary?.storeName, subtitle: undefined };
 
-  // 서버 계약 전 카드의 값(정산 달력·미입금/지급보류·매출 리포트). 개발 빌드는 홈 더미 한 벌, 릴리스는 빈 값(카드는 빈 상태). 서버 값으로 바꿀 곳은 여기 한 곳이다.
-  // 날짜 기준은 수치를 가져온 시각(`dataUpdatedAt`): 이 카드들은 요약을 받은 뒤에만 그리고, 언어를 바꿔 키가 바뀌면 새 요약을 받을 때까지 로딩 카드라 0(1970년)이 쓰이지 않는다.
-  const preview = HOME_DUMMY ? dummyDashboardPreview(dataUpdatedAt) : emptyPreview(dataUpdatedAt);
+  // "어제 이 시간보다 +N원": 금액을 숨기면 차액도 금액이라 생략한다.
+  const yesterday = summary?.yesterdaySalesToNow;
+  const todayDiff =
+    summary && yesterday != null && !amountsHidden
+      ? (() => {
+          const diff = summary.todaySales - yesterday;
+          const direction = diff > 0 ? 'up' : diff < 0 ? 'down' : 'same';
+          return t(`home.todayDiff.${direction}`, { amount: formatAmount(Math.abs(diff)) });
+        })()
+      : undefined;
+  const hero: AmountView = { label: t('home.todaySales'), ...amount(summary?.todaySales), sub: todayDiff };
 
-  // 배지 색조(범주): 결제·취소 요청은 violet, 선지급·정산 indigo, 현금영수증·세금 teal, 실패·지급보류 danger(`colors.ts` 범주 색).
-  // "확인할 일": 0이 아닌 항목만. 모두 0이거나 서버가 보내지 않으면 빈 목록(카드는 빈 상태 문구).
-  const todos = (
-    [
-    {
-      key: 'failed',
-      icon: icons.paymentFailed,
-      category: 'danger',
-      label: t('home.todoFailed'),
-      count: summary?.failedCount ?? 0,
-      onPress: () => openWebTab(WEB_PATHS.todayFailed),
-    },
-    {
-      key: 'cancel-requests',
-      icon: icons.cancelRequest,
-      category: 'violet',
-      label: t('home.todoCancelRequests'),
-      count: summary?.pendingCancelRequestCount ?? 0,
-      onPress: () => openWebTab(WEB_PATHS.cancelRequests),
-    },
-    {
-      key: 'payout-holds',
-      icon: icons.payoutHold,
-      category: 'danger',
-      label: t('home.todoPayoutHolds'),
-      count: preview.payoutHoldCount,
-      onPress: () => openWebTab(WEB_PATHS.payoutHolds),
-    },
-    ] satisfies TodoItem[]
-  ).filter((item) => item.count > 0);
+  // 정산 예정: 입금일이 오늘이면 "오늘 입금 예정", 아니면 "다음 입금 12월 8일". 예정이 없으면 "예정 없음".
+  const depositDate = summary?.nextDepositDate;
+  const settlement: AmountView =
+    summary && (summary.nextDepositAmount == null || !depositDate)
+      ? { label: t('home.nextDeposit'), shown: t('home.noDeposit'), spoken: t('home.noDeposit') }
+      : {
+          label: !depositDate
+            ? t('home.nextDeposit')
+            : depositDate === today
+              ? t('home.depositToday')
+              : t('home.nextDepositOn', { date: formatMonthDay(depositDate) }),
+          ...amount(summary?.nextDepositAmount),
+        };
 
-  const firstSale = summary !== undefined && awaitsFirstSale(summary);
+  // 이번 달 매출 + 지난달 같은 날까지와의 비교 한 줄(비교 값이 없으면 "12월 1일부터 오늘까지").
+  const monthCompare = summary ? compareSales(summary.monthSales, summary.lastMonthSalesToDate) : null;
+  const month: AmountView = {
+    label: t('home.monthSales'),
+    ...amount(summary?.monthSales),
+    sub: !summary
+      ? undefined
+      : monthCompare
+        ? t(`home.monthCompare.${monthCompare.direction}`, { percent: monthCompare.percent })
+        : t('home.monthSince', { date: formatMonthDay(`${today.slice(0, 8)}01`) }),
+  };
 
-  // 결제 요청은 자주 쓰는 기능 칸과 첫 결제 안내 카드가 같은 동작을 쓴다.
+  // 서버 계약 전 값(미입금·지급보류). 개발 빌드는 홈 더미, 릴리스는 빈 값. 서버 값으로 바꿀 곳은 여기 한 곳이다.
+  const preview = HOME_DUMMY ? dummyDashboardPreview() : EMPTY_PREVIEW;
+
+  // "확인할 일": 0이 아닌 항목과 가맹점 상태 이상만. 첫 로딩 실패면 `null`(카드는 "불러오지 못했어요" 한 줄).
+  // 배지 색조(범주): 실패·지급보류 danger, 취소 요청 violet, 가맹점 상태 amber(`colors.ts` 범주 색).
+  const todos: TodoItem[] | null = failed
+    ? null
+    : (
+        [
+          {
+            key: 'failed',
+            icon: icons.paymentFailed,
+            category: 'danger',
+            label: t('home.todoFailed'),
+            count: summary?.failedCount ?? 0,
+            onPress: () => openWebTab(WEB_PATHS.todayFailed),
+          },
+          {
+            key: 'cancel-requests',
+            icon: icons.cancelRequest,
+            category: 'violet',
+            label: t('home.todoCancelRequests'),
+            count: summary?.pendingCancelRequestCount ?? 0,
+            onPress: () => openWebTab(WEB_PATHS.cancelRequests),
+          },
+          {
+            key: 'payout-holds',
+            icon: icons.payoutHold,
+            category: 'danger',
+            label: t('home.todoPayoutHolds'),
+            count: preview.payoutHoldCount,
+            onPress: () => openWebTab(WEB_PATHS.payoutHolds),
+          },
+          ...(summary?.store?.normal === false
+            ? [
+                {
+                  key: 'store-status',
+                  icon: icons.storeStatus,
+                  category: 'amber',
+                  label: t('home.todoStoreCheck'),
+                  onPress: () => openWebTab(WEB_PATHS.merchantInfo),
+                } satisfies TodoItem,
+              ]
+            : []),
+        ] satisfies TodoItem[]
+      ).filter((item) => item.count === undefined || item.count > 0);
+
+  // 결제 요청은 바로가기와 첫 결제 안내 카드가 같은 동작을 쓴다.
   const openPaymentRequests = () => openWebTab(WEB_PATHS.paymentRequests);
 
-  // 자주 쓰는 기능: 모든 계정에 같은 두 개(쓸 수 없는 메뉴는 웹이 배지·이유 시트로 알린다). 거래내역·정산내역은 하단 탭과 겹쳐 두지 않는다.
-  const quickActions: QuickAction[] = [
-    { key: 'payment-request', icon: icons.paymentRequest, category: 'violet', label: t('home.quickPaymentRequest'), onPress: openPaymentRequests },
+  // 부가세 신고 기한(개인 일반과세자 가정, `model/vat-deadline.ts`). 기준 시각이 없으면(첫 로딩 중) 이름표를 생략한다.
+  const vat = asOf > 0 ? nextVatDeadline(asOf) : null;
+  const vatBadge = vat
+    ? vat.daysLeft === 0
+      ? { shown: t('home.vatDueToday'), spoken: t('home.vatDueTodayA11y') }
+      : { shown: t('home.vatDays', { days: vat.daysLeft }), spoken: t('home.vatDaysA11y', { days: vat.daysLeft }) }
+    : undefined;
+
+  // 바로가기: 모든 계정에 같은 네 줄(쓸 수 없는 메뉴는 웹이 배지·이유 시트로 알린다). 거래내역·정산내역은 하단 탭과 겹쳐 두지 않는다.
+  // 범주 색: 결제 요청 violet, 현금영수증 teal, 선지급 indigo, 세금 green.
+  const shortcuts: Shortcut[] = [
+    {
+      key: 'payment-request',
+      icon: icons.paymentRequest,
+      category: 'violet',
+      title: t('home.quickPaymentRequest'),
+      body: t('home.shortcutPaymentRequestBody'),
+      onPress: openPaymentRequests,
+    },
     {
       key: 'cash-receipts',
       icon: icons.cashReceipt,
       category: 'teal',
-      label: t('home.quickCashReceipts'),
+      title: t('home.quickCashReceipts'),
+      body: t('home.shortcutCashReceiptsBody'),
       onPress: () => openWebTab(WEB_PATHS.cashReceipts),
+    },
+    {
+      key: 'prepay',
+      icon: icons.advancePayout,
+      category: 'indigo',
+      title: t('home.prepayTitle'),
+      body: t('home.prepayBody'),
+      onPress: () => openMenuItem('prepay'),
+    },
+    {
+      key: 'vat',
+      icon: icons.taxDeadline,
+      category: 'green',
+      title: t('home.vatTitle'),
+      body: vat ? t('home.vatDue', { period: t(`home.vatPeriod.${vat.period}`), date: formatMonthDay(vat.date) }) : undefined,
+      badge: vatBadge,
     },
   ];
 
   return {
-    summary,
     header,
+    /** 요약을 받았거나 첫 로딩이 실패했다: 실제 카드(실패면 "-")를 그린다. 아니면 스켈레톤. */
+    ready: summary !== undefined || failed,
+    hero,
+    settlement,
+    month,
     todos,
-    quickActions,
-    /** 아직 받은 결제가 없다: 7일 카드(빈 상태)에 더해 첫 결제 안내 카드(다음 행동)를 보인다. */
-    firstSale,
-    /** 최근 7일 막대에 쓸 날들. 서버가 보내지 않으면 기준 시각으로 끝나는 0원 7일(빈 틀, 카드가 빈 상태 문구를 보인다). */
-    weekDays: summary?.weeklySales?.length ? summary.weeklySales : emptyWeek(dataUpdatedAt),
-    openPaymentRequests,
-    /** 이번 주 월–금 입금(정산 달력 미니뷰, 더미). */
-    settlementWeek: preview.settlementWeek,
-    /** 매출 리포트 미리보기(더미). */
-    salesReport: preview.salesReport,
-    /** 다음 부가세 확정신고 기한(개인 일반과세자 가정, `model/vat-deadline.ts`). */
-    vatDeadline: nextVatDeadline(dataUpdatedAt),
-    /** 기기 시간대 기준 오늘(ISO 날짜, 수치를 가져온 시각 기준). 입금 타일의 오늘/다음 입금과 정산 행의 지난 입금·오늘·예정을 가르는 단 하나의 기준 날짜다. */
-    today: todayIsoDate(new Date(dataUpdatedAt)),
-    /** 보여줄 캐시도 없이 실패했다(첫 로딩 실패). 로딩 중과 구분해 "다시 시도"를 보여준다. */
-    failed: isError && summary === undefined,
+    shortcuts,
+    /** 대표 카드 맨 아래 상태 글자: "14:40 기준" 또는 "불러오지 못했어요"(같은 자리, 배치 그대로). */
+    status: failed ? t('home.loadFailedShort') : t('home.asOf', { time: formatClock(dataUpdatedAt) }),
+    /** 아직 받은 결제가 없다: 첫 결제 안내 카드(다음 행동)를 보인다. */
+    firstSale: summary !== undefined && awaitsFirstSale(summary),
+    /** ↻가 도는 동안(새로고침 진행 중). */
     refreshing: isRefetching,
-    updatedAt: dataUpdatedAt,
+    /** 당겨서 새로고침 스피너. */
+    pulling,
     refresh,
-    retry: () => runOnce((done) => void refetch().finally(done)),
-    // 홈 카드 → 웹 탭의 화면(`nav.open`, 경로는 `WEB_PATHS` 한 곳). 이번 달 매출은 합의한 웹 경로가 없어 거래 탭만 연다.
+    pullToRefresh: () => {
+      setPulling(true);
+      refresh();
+    },
+    amountsHidden,
+    toggleAmounts: () => setAmountsHidden(!amountsHidden),
+    openPaymentRequests,
+    // 홈 카드 → 웹 탭의 화면(`nav.open`, 경로는 `WEB_PATHS` 한 곳).
     openTodaySales: () => openWebTab(WEB_PATHS.todaySales),
-    openMonthSales: () => navigateOnce(() => router.navigate('/transactions')),
-    // 입금 예정 → 정산 탭(합의한 세부 웹 경로가 없어 탭 루트만 연다).
-    openDeposits: () => navigateOnce(() => router.navigate('/settlement')),
-    openMerchantInfo: () => openWebTab(WEB_PATHS.merchantInfo),
     openSettlementCalendar: () => openWebTab(WEB_PATHS.settlementCalendar),
     openSalesReport: () => openWebTab(WEB_PATHS.salesReport),
     openNotices: () => openMenuItem('notices'),
