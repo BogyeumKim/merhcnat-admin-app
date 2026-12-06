@@ -25,11 +25,10 @@ export function SessionEndedNotice({ onContinue }: { onContinue: () => void }) {
     return (
       <BlockingScreenLayout
         icon={icons.accountSuspended}
-        tone="warning"
         title={t('sessionExpired.notAllowedTitle')}
         description={t('sessionExpired.notAllowedBody')}
         showSupport
-        primaryAction={{ ...action, label: t('sessionExpired.notAllowedAction') }}
+        primaryAction={{ ...action, label: t('sessionExpired.notAllowedAction'), variant: 'text' }}
       />
     );
   }

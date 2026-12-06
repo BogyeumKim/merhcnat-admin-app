@@ -57,7 +57,7 @@ export default function BiometricOfferScreen() {
           <ContentColumn spacing={spacing.lg} paddingTop={spacing.lg} paddingBottom={insets.bottom + spacing.md}>
             <StatusHeader
               icon={icons.shieldLock}
-              tone={offer.kind === 'offer' ? 'action' : 'warning'}
+              tone={offer.kind === 'offer' ? 'neutral' : 'warning'}
               title={t(copy.title)}
               body={t(copy.body)}
             />

@@ -23,7 +23,7 @@ export default function AccountSuspendedScreen() {
       title={t('suspended.title')}
       description={t('suspended.body')}
       showSupport
-      primaryAction={{ testID: 'suspended-back', label: t('suspended.back'), onPress: back }}
+      primaryAction={{ testID: 'suspended-back', label: t('suspended.back'), onPress: back, variant: 'text' }}
     />
   );
 }

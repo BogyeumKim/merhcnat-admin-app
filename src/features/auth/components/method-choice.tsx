@@ -95,8 +95,8 @@ function RecentBadge() {
   const { t } = useTranslation();
   const colors = useNativeColors();
   return (
-    <Column style={{ paddingHorizontal: spacing.sm - spacing.xxs, paddingVertical: spacing.xxs, borderRadius: radius.sm, backgroundColor: colors.actionSurface }}>
-      <NativeText variant="caption" tone="action">
+    <Column style={{ paddingHorizontal: spacing.sm - spacing.xxs, paddingVertical: spacing.xxs, borderRadius: radius.sm, backgroundColor: colors.tonal }}>
+      <NativeText variant="caption" tone="secondary">
         {t('auth.verify.recent')}
       </NativeText>
     </Column>

@@ -82,7 +82,7 @@ export default function PasswordChangeScreen({ variant }: { variant: PasswordCha
         voluntary ? (
           <NativeText tone="secondary">{t(BODY_KEY[copy])}</NativeText>
         ) : (
-          <StatusHeader tone="action" icon={icons.lockReset} title={t(TITLE_KEY[copy])} body={t(BODY_KEY[copy])} />
+          <StatusHeader icon={icons.lockReset} title={t(TITLE_KEY[copy])} body={t(BODY_KEY[copy])} />
         )
       }
       footer={

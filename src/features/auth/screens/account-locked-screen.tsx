@@ -31,12 +31,12 @@ export default function AccountLockedScreen() {
   return (
     <BlockingScreenLayout
       icon={icons.lock}
-      tone="action"
+      tone="warning"
       title={t('locked.title')}
       description={t('locked.body')}
       details={<InfoRows rows={rows} />}
       showSupport
-      primaryAction={{ testID: 'locked-back', label: t('locked.back'), onPress: back }}
+      primaryAction={{ testID: 'locked-back', label: t('locked.back'), onPress: back, variant: 'text' }}
     />
   );
 }

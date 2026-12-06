@@ -12,15 +12,15 @@ import { StatusHeader, type StatusTone } from './status-header';
 import { SupportContactButtons } from './support-contact-buttons';
 
 /**
- * 차단 화면의 주 버튼. 색은 화면이 고르지 않고 셸 기본(`filled` = 주 행동, `action` 빨강)을 따른다.
- * `variant`는 앞으로 다른 강조가 꼭 필요한 화면을 위한 여지일 뿐, 차단 화면끼리 어긋나게 쓰지 않는다.
+ * 차단 화면의 아래 버튼. 기본은 셸의 `filled`(주 행동, 점검·업데이트·자동 로그아웃).
+ * 고객센터 연락이 주 행동인 계정 안내(잠김·정지·권한 없음)는 [로그인 화면으로]를 `text`로 낮춘다(2026-12-06).
  */
 type BlockingAction = Pick<NativeButtonProps, 'label' | 'onPress' | 'testID' | 'variant'>;
 
 type BlockingScreenLayoutProps = {
   /** 상태 배지 아이콘(`icons.<이름>`). */
   icon: ComponentProps<typeof Icon>['name'];
-  /** 배지 색: 기본 회색, 업데이트·잠금은 `action`, 보안 위험은 `warning`. */
+  /** 배지 색: 기본 회색, 잠김·정지·보안 위험은 `warning`. */
   tone?: StatusTone;
   /** 이미 번역된 제목(두 줄까지 자연스럽게 줄바꿈). */
   title: string;
