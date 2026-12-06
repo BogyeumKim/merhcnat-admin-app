@@ -27,7 +27,7 @@ export default function NoticeRequiredScreen() {
     <View
       accessibilityViewIsModal
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: REQUIRED_DIALOG.scrim }}>
-      <View style={{ width, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.background }}>
+      <View style={{ width, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.card }}>
         <NoticePage key={notice.id} notice={notice} width={width} height={pageHeight} maxImageHeight={maxImageHeight} showImage />
         <NativeHost>
           <Column spacing={spacing.sm} alignment="center" style={{ width: '100%', padding: spacing.md }}>

@@ -24,7 +24,7 @@ type SheetSurfaceProps = PropsWithChildren<{
  * iOS는 네이티브 시트가 모양을 그리므로(위 여백은 `fullSheetDetent`) 아무것도 감싸지 않는다.
  */
 export function SheetSurface({ children, fill = false, dismissible = false }: SheetSurfaceProps) {
-  const { background } = useNativeColors();
+  const { sheet: background } = useNativeColors();
   const { height: windowHeight, sheetTopGap } = useWindowLayout();
   const insets = useSafeAreaInsets();
   // 시트(투명 네이티브 시트 전체)의 실제 높이. 첫 측정 전에는 전체 높이 시트(상태 표시줄 바로 아래부터)로 본다.

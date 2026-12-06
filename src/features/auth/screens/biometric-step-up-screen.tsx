@@ -16,6 +16,6 @@ export default function BiometricStepUpScreen() {
   const { flow } = screen;
 
   // 흐름을 준비하는 동안 빈 시트 대신 스피너(0.3초 뒤).
-  if (!flow) return <LoadingOverlay label={t('home.loading')} background={colors.background} />;
+  if (!flow) return <LoadingOverlay label={t('home.loading')} background={colors.sheet} />;
   return <StepUpFlow key={flow.flowId} methods={flow.methods} onVerified={screen.onVerified} onCancel={screen.cancel} continuing={screen.continuing} />;
 }

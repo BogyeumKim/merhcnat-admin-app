@@ -77,7 +77,7 @@ export function RootNavigator() {
   useSessionEndedRedirect();
   useTrackCurrentPath();
   const isSignedIn = useIsSignedIn();
-  const { scheme, background } = useNativeColors();
+  const { scheme, sheet } = useNativeColors();
   const { prefersFullSheet, fullSheetDetent } = useWindowLayout();
   // Android: 시트 모양(폭, 위 여백)은 `SheetSurface` 카드가 그린다(`sheetOptions`). iOS는 네이티브 시트.
   const floatingSheet = process.env.EXPO_OS === 'android';
@@ -105,16 +105,16 @@ export function RootNavigator() {
         <Stack.Screen name="settings/biometric" />
         <Stack.Screen name="settings-password" />
         <Stack.Screen name="feature/[id]" />
-        <Stack.Screen name="notice-popup" options={noticeSheetOptions(background, floatingSheet)} />
+        <Stack.Screen name="notice-popup" options={noticeSheetOptions(sheet, floatingSheet)} />
         <Stack.Screen name="notice-required" options={REQUIRED_NOTICE} />
-        <Stack.Screen name="biometric-offer" options={noticeSheetOptions(background, floatingSheet)} />
+        <Stack.Screen name="biometric-offer" options={noticeSheetOptions(sheet, floatingSheet)} />
         {/* 설정에서 생체 인증을 켤 때의 본인 확인(인증번호) 시트. 로그인 인증 시트와 같은 모양·높이(단계별 detent는 `StepUpFlow`가 정한다). */}
-        <Stack.Screen name="biometric-step-up" options={verifySheetOptions(background, prefersFullSheet, fullSheetDetent, floatingSheet)} />
+        <Stack.Screen name="biometric-step-up" options={verifySheetOptions(sheet, prefersFullSheet, fullSheetDetent, floatingSheet)} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="sign-in" />
-        <Stack.Screen name="verify" options={verifySheetOptions(background, prefersFullSheet, fullSheetDetent, floatingSheet)} />
-        <Stack.Screen name="login-help" options={helpSheetOptions(background, prefersFullSheet, fullSheetDetent, floatingSheet)} />
+        <Stack.Screen name="verify" options={verifySheetOptions(sheet, prefersFullSheet, fullSheetDetent, floatingSheet)} />
+        <Stack.Screen name="login-help" options={helpSheetOptions(sheet, prefersFullSheet, fullSheetDetent, floatingSheet)} />
         <Stack.Screen name="temp-password" options={NO_GESTURE} />
       </Stack.Protected>
       <Stack.Screen name="maintenance" options={BLOCKING_SCREEN} />

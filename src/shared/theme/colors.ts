@@ -32,6 +32,8 @@ const palettes = {
     onAction: '#FFFFFF',
     /** 폼과 시트 뒤의 페이지: 라이트는 흰색(디자인), 다크는 어두운 캔버스. Android 12+에서 라벤더 색조가 도는 시스템 동적 surface는 쓰지 않는다. */
     background: '#FFFFFF',
+    /** 바텀 시트 바탕: 라이트는 페이지와 같은 흰색, 다크는 페이지보다 한 단계 밝은 높임 면(M3 surfaceContainerLow, iOS elevated 배경과 같은 역할). */
+    sheet: '#FFFFFF',
     ink: '#2D3640',
     text: '#191E28',
     secondaryText: '#5A6472',
@@ -82,6 +84,8 @@ const palettes = {
     /** `action` 채움 위의 라벨(다크 대비 4.57, 위 설명 참고). */
     onAction: '#FFFFFF',
     background: '#0B0F19',
+    /** 다크 시트: 페이지(#0B0F19) 위로 떠 보이게 한 단계 밝다. 시트 위 `card`·`field`(#1D2433), `infoSurface`가 구분된다. */
+    sheet: '#151B29',
     ink: '#F2F6FF',
     text: '#F2F6FF',
     secondaryText: '#A9B4C8',
@@ -94,7 +98,8 @@ const palettes = {
     fieldBorder: '#6B7690',
     hairline: '#2A3347',
     separator: '#3A4560',
-    infoSurface: '#151B29',
+    /** 시트(#151B29)와 구분되게 한 단계 밝다(2026-12-06, 이전 값은 시트와 같아짐). secondaryText 대비 약 6.9. */
+    infoSurface: '#222A3B',
     success: '#7DD3A0',
     successSurface: '#12261B',
     warning: '#FFB866',
