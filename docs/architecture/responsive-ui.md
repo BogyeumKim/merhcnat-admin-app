@@ -21,7 +21,7 @@
 - 로그인 화면에는 앱 버전 줄이 없다(2026-11 삭제). 버전은 설정 화면에서 본다.
 - 높이를 `height`로 고정하지 않는다. 폼은 `ScrollView`(네이티브) 안에 있어 어떤 높이에서도 도달 가능하다.
 - `app.json`의 `orientation`을 `default`로 풀었다 (세로 고정이면 가로/펼침 레이아웃을 쓸 수 없다). SDK 58 changelog: iOS 27 SDK로 빌드하면 앱이 리사이즈 가능해지고 `ScreenOrientation.lockAsync`가 무효일 수 있다 → **어떤 크기에서도 깨지지 않아야 한다**.
-- 힌지: SDK 58의 `expo-hinge`는 힌지 각도/상태용이고 레이아웃용이 아니라는 Apple 권고가 changelog에 있다. 도입하지 않았다. 컨트롤을 힌지 위에 걸치지 않게 하는 처리(Android 접이식 posture)는 **미구현/미확인**.
+- 힌지: SDK 58의 `expo-hinge`는 각도와 상태(closed/partiallyOpen/fullyOpen)만 주고 접는 선 영역은 주지 않으며, 문서가 "Use hinge state for interactions and effects, not for layout"라고 적는다(2026-12-06 확인). 도입하지 않았다(반쯤 접힘 처리는 `docs/pending-decisions.md` T3 보류). 컨트롤을 힌지 위에 걸치지 않게 하는 처리(Android 접이식 posture)는 **미구현/미확인**.
 
 ### 1-2. 로그인·인증·차단 화면 두 칸 (2026-12-01 사용자 결정)
 

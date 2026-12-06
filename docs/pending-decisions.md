@@ -24,7 +24,7 @@
 | # | 항목 | 내용 | 관련 |
 |---|---|---|---|
 | T2 | 홈을 "길게"로 방향 변경 | `docs/architecture/home-menu.md`의 "홈은 짧게" 방침을 바꾼다. 추가할 정보는 사용자가 토스·당근 화면을 보여준 뒤 정한다(조사는 미리). | 앱 홈 |
-| T3 | iPhone Duo 반쯤 접힘(tabletop/book 자세) | iPhone Duo half-folded (tabletop/book posture): switching home 2:1 to 1:1 or avoiding the fold needs a native posture API (none in RN/Expo); deferred by user 2026-12-06. | 앱 홈, `src/shared/theme/layout.ts` |
+| T3 | iPhone Duo 반쯤 접힘(tabletop/book 자세) | iPhone Duo half-folded (tabletop/book posture): switching home 2:1 to 1:1 or avoiding the fold needs posture info. SDK 58 `expo-hinge` gives only angle/status (no fold rect) and its docs say "Use hinge state for interactions and effects, not for layout"; third-party foldable libs have <10 stars. Deferred by user 2026-12-06. | 앱 홈, `src/shared/theme/layout.ts` |
 
 ## 사용자 확인이 필요한 것 (디자인 아님: 기능·보안)
 
