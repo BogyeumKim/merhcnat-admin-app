@@ -26,7 +26,7 @@
 |---|---|---|---|
 | T2 | 홈을 "길게"로 방향 변경 | `docs/architecture/home-menu.md`의 "홈은 짧게" 방침을 바꾼다. 추가할 정보는 사용자가 토스·당근 화면을 보여준 뒤 정한다(조사는 미리). | 앱 홈 |
 | T3 | iPhone Duo 반쯤 접힘(tabletop/book 자세) | iPhone Duo half-folded (tabletop/book posture): switching home 2:1 to 1:1 or avoiding the fold needs posture info. SDK 58 `expo-hinge` gives only angle/status (no fold rect) and its docs say "Use hinge state for interactions and effects, not for layout"; third-party foldable libs have <10 stars. Deferred by user 2026-12-06. | 앱 홈, `src/shared/theme/layout.ts` |
-| T4 | 빠른 로그인 연동(추후) | 빠른 로그인 연동(추후): Android 삼성패스 연동, iOS는 그에 준하는 방식(예: 암호 자동 완성·패스키/생체 인증 후 아이디 자동 입력). 인증하면 아이디 로그인 정보를 불러오는 형태. 현재 로그인 방식(아이디·비밀번호 + 2단계 인증, 매 실행)은 유지. | 로그인 |
+| T4 | 빠른 로그인(추후) | 빠른 로그인(추후): OS 비밀번호 저장·자동 완성 연동. Android는 삼성패스(Android 자동 완성 서비스, Google 비밀번호 관리자도 같은 경로), iOS는 iCloud 키체인 '암호 자동 완성'(Face ID/Touch ID로 저장된 아이디·비밀번호 채움, Associated Domains webcredentials 필요). 앱이 따로 저장하지 않고 OS 저장소를 쓴다. 현재 로그인 방식(아이디·비밀번호 + 2단계 인증, 매 실행)은 유지. | 로그인 |
 | T5 | 앱 아이콘 | 앱 아이콘: 실제 Korpay 아이콘 이미지 받은 뒤 교체(추후). | `app.json`, `assets/images` |
 
 ## 사용자 확인이 필요한 것 (디자인 아님: 기능·보안)
