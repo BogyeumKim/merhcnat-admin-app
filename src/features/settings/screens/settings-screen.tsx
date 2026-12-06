@@ -67,7 +67,7 @@ export default function SettingsScreen() {
           <InfoRows variant="settings" rows={[{ label: t('settings.version'), value: appVersionLabel() }]} />
         </Section>
         {/* 로그아웃은 마지막 묶음(2026-12-06 사용자 결정, 웹 전체메뉴 로그아웃도 유지). 같은 확인 대화상자(`useConfirmSignOut`). */}
-        <InfoRows variant="settings" rows={[{ label: t('menu.signOut'), onPress: confirmSignOut, testID: 'settings-sign-out' }]} />
+        <InfoRows variant="settings" rows={[{ label: t('menu.signOut'), onPress: confirmSignOut, action: true, testID: 'settings-sign-out' }]} />
         </Column>
       </TabScreen>
     </>

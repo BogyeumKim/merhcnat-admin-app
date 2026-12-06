@@ -18,6 +18,7 @@ import { PressableRow } from './pressable-row';
  * `value`: 오른쪽 값(없으면 라벨만 있는 동작 행, 예: "비밀번호 변경").
  * `tone`: 값 글자 색(강조가 필요한 값). 기본은 본문색(`status`) 또는 보조색(`settings`).
  * `onPress`: 하위 화면·다른 앱으로 가는 탐색 행(오른쪽 값 + 쉐브론). 스크린 리더는 "라벨, 값, 버튼"으로 읽는다.
+ * `action`: 화면 이동 없이 그 자리에서 동작하는 행(로그아웃 → 확인 대화상자). 쉐브론이 없다(iOS HIG·M3: 쉐브론은 하위 화면 이동 표시).
  * `menu`: 누르면 그 자리에 선택 메뉴가 열리는 행(설정 > 언어, `MenuRow`). 끝 표시는 위아래 chevron(iOS)·드롭다운 화살표(Android).
  * `toggle`: 라벨 + 스위치 행(`NativeSwitch`, 행 전체가 스위치). 값 글자는 쓰지 않는다(스위치가 상태).
  */
@@ -26,6 +27,7 @@ type InfoRow = {
   value?: string;
   tone?: NativeTextTone;
   onPress?: () => void;
+  action?: boolean;
   menu?: { options: readonly MenuRowOption[]; selected: string; onSelect: (value: string) => void };
   toggle?: { value: boolean; onValueChange: (value: boolean) => void; disabled?: boolean };
   testID?: string;
@@ -90,7 +92,7 @@ export function InfoRows({ rows, variant = 'status' }: { rows: readonly InfoRow[
               <Column modifiers={FILL_ROW}>
                 <LabelValue row={row} variant={variant} />
               </Column>
-              <Accessory icon={icons.chevronRight} />
+              {row.action ? null : <Accessory icon={icons.chevronRight} />}
             </PressableRow>
           ) : (
             <Column style={{ width: '100%', paddingVertical: LIST_ROW_PADDING, paddingHorizontal: LIST_ROW_INSET }}>
