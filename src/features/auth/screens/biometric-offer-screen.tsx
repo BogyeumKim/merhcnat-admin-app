@@ -6,6 +6,7 @@ import { useTranslation } from '@/shared/i18n';
 import { spacing } from '@/shared/theme';
 import { ContentColumn } from '@/shared/ui/form-column';
 import { icons } from '@/shared/ui/icons';
+import { LinkText } from '@/shared/ui/link-text';
 import { NativeButton } from '@/shared/ui/native-button';
 import { NativeHost } from '@/shared/ui/native-host';
 import { SheetGrabber } from '@/shared/ui/sheet-grabber';
@@ -23,7 +24,7 @@ const COPY = {
 } as const;
 
 /**
- * 로그인 직후 생체 인증 등록 제안(내용 높이 바텀 시트). [등록하기] · [나중에] · [다시 보지 않기].
+ * 로그인 직후 생체 인증 등록 제안(내용 높이 바텀 시트). [등록하기] · [나중에] · 작은 회색 링크 "다시 보지 않기".
  * 키 무효화 뒤에는 같은 시트의 재등록 안내 변형("생체 정보가 바뀌었어요", [다시 등록하기] · [나중에]).
  * 서버에 등록된 키가 이 기기 키가 아니면 다른 키 안내 변형("이 기기에서 등록하지 않은 생체 키가 있어요").
  * 서버가 본인 확인을 요구하면 같은 시트가 본인 확인 화면(`StepUpFlow`, 로그인 인증번호 시트 부품)으로 바뀐다.
@@ -75,13 +76,12 @@ export default function BiometricOfferScreen() {
                 onPress={offer.later}
               />
               {offer.kind === 'offer' ? (
-                <NativeButton
-                  testID="biometric-offer-never"
-                  variant="text"
-                  label={t('auth.biometricLogin.offer.never')}
-                  disabled={offer.pending}
-                  onPress={offer.never}
-                />
+                // 드문 선택이라 버튼 무게를 주지 않는다(작은 회색 밑줄 링크).
+                <Column alignment="center" style={{ width: '100%' }}>
+                  <LinkText testID="biometric-offer-never" onPress={offer.never}>
+                    {t('auth.biometricLogin.offer.never')}
+                  </LinkText>
+                </Column>
               ) : null}
             </Column>
           </ContentColumn>

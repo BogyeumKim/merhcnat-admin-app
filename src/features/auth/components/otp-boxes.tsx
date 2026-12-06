@@ -20,7 +20,7 @@ type OtpBoxesProps = {
 };
 
 /**
- * 인증번호 6칸(디자인): 휴지 칸은 `canvas` 채움, 입력할 칸은 흰 바탕 + 잉크 링 + 커서.
+ * 인증번호 6칸(디자인): 휴지 칸은 입력란과 같은 `field` 채움(다크에서 `canvas`는 시트 바탕과 같아 칸이 보이지 않았다, 2026-12-06), 입력할 칸은 흰 바탕 + 잉크 링 + 커서.
  * 오류(디자인 p11)면 입력할 칸(비운 뒤라 첫 칸)은 진한 danger 링, 나머지는 옅은 danger 링이다(색만이 아니라 아래 문장으로도 알린다).
  * 잠김(확인 중, 시간 초과)은 링 없는 회색 칸 + 흐린 숫자.
  * 링은 이중 둥근 사각형(링 색 바깥 칸 + 채움 안쪽 칸)으로 그린다: iOS에서 universal border + radius는 모서리가 잘린다.
@@ -41,15 +41,15 @@ export function OtpBoxes({ value, focused, invalid, inactive }: OtpBoxesProps) {
         const digit = value[index];
         const active = index === activeIndex;
         const ring = inactive
-          ? colors.canvas
+          ? colors.field
           : invalid
             ? index === nextIndex
               ? colors.danger
               : softDanger
             : active
               ? colors.ink
-              : colors.canvas;
-        const fill = !inactive && (invalid || active) ? colors.card : colors.canvas;
+              : colors.field;
+        const fill = !inactive && (invalid || active) ? colors.card : colors.field;
         return (
           // 래퍼가 남는 폭의 1/6을 받고, 칸(링+채움)은 래퍼 폭을 100% 채운다(iOS는 배경이 유연 프레임보다 먼저 붙어 칸 자체에 줄 수 없다).
           <Column key={index} modifiers={FILL_ROW}>

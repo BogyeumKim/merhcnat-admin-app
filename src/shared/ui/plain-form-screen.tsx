@@ -1,5 +1,6 @@
 import { Column, Spacer } from '@expo/ui';
-import { Children, type PropsWithChildren, type ReactNode } from 'react';
+import { HeaderShownContext } from 'expo-router/react-navigation';
+import { Children, use, type PropsWithChildren, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -38,6 +39,8 @@ export const NO_ASIDE_INSET: AsideInset = { top: 0, bottom: 0 };
 export function PlainFormScreen({ children, footer, aside, asideInset = NO_ASIDE_INSET }: PlainFormScreenProps) {
   const insets = useSafeAreaInsets();
   const topInset = useScreenTopInset();
+  // 네이티브 헤더가 보이면(설정 > 비밀번호 변경) 내용이 이미 헤더 아래에서 시작한다(`TabScreen`과 같음).
+  const headerShown = use(HeaderShownContext);
   const native = useNativeColors();
   const { formPanes } = useWindowLayout();
   // 오른쪽 칸에 둘 본문(입력란·상세 카드)이 있을 때만 나눈다: 버튼뿐인 화면(자동 로그아웃, 상세 없는 차단 화면)은
@@ -46,7 +49,7 @@ export function PlainFormScreen({ children, footer, aside, asideInset = NO_ASIDE
   const asideBlock = aside == null ? null : <InlineAside inset={asideInset}>{aside}</InlineAside>;
 
   return (
-    <View style={{ flex: 1, backgroundColor: native.background, paddingTop: topInset, paddingLeft: insets.left, paddingRight: insets.right }}>
+    <View style={{ flex: 1, backgroundColor: native.background, paddingTop: headerShown ? 0 : topInset, paddingLeft: insets.left, paddingRight: insets.right }}>
       <View style={[{ flex: 1, flexDirection: 'row' }, split ? SPLIT_ROW : null]}>
         {split ? (
           <View style={{ flex: 1 }}>

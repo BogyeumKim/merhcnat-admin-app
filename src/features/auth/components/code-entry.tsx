@@ -163,18 +163,20 @@ export function CodeEntry({
           <TimedOut resend={resend} onOtherMethod={onOtherMethod} />
         ) : (
           <>
-            {serverError ? <FormAlert message={serverError} /> : null}
-            {pending ? (
-              <NativeText variant="subhead" tone="secondary">
-                {t('auth.verify.verifying')}
-              </NativeText>
-            ) : null}
-            {/* 남은 시간 + 다시 받기(인증 앱 코드에는 둘 다 없다). */}
+            {/* 남은 시간 + 다시 받기(인증 앱 코드에는 둘 다 없다). 칸 바로 아래에 고정해 두고, 상태 줄은 그 아래 한 자리에서 바뀐다. */}
             {expiresAt !== undefined || resend ? (
               <ExpiryRow
                 expiry={expiresAt !== undefined ? <CodeExpiry secondsLeft={secondsLeft} /> : null}
                 resend={resend ? <ResendButton key={resend.availableAt} availableAt={resend.availableAt} pending={resend.pending} onResend={resend.onResend} /> : null}
               />
+            ) : null}
+            {/* 상태 줄 한 자리: "확인하고 있어요"와 오류 문구가 같은 자리에서 바뀐다(남은 시간 줄 위에 끼어들어 행이 밀리지 않게, 2026-12-06). */}
+            {pending ? (
+              <NativeText variant="subhead" tone="secondary">
+                {t('auth.verify.verifying')}
+              </NativeText>
+            ) : serverError ? (
+              <FormAlert message={serverError} />
             ) : null}
           </>
         )}

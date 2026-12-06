@@ -1,5 +1,6 @@
 export const en = {
   common: {
+    slowLoading: 'This is taking a little longer',
     retry: 'Try again',
     cancel: 'Cancel',
     /** Android 뒤로가기 두 번 종료 안내. */
@@ -239,7 +240,7 @@ export const en = {
       },
       foreignKey: {
         title: 'A biometric key wasn’t\nregistered on this device',
-        body: 'The biometric key registered to this account doesn’t match this device. Register again to sign in with biometrics here. Choosing Not now removes the registered key.',
+        body: 'The biometric key registered to this account doesn’t match this device. Register again to sign in with biometrics here. Choosing Not now keeps the registered key.',
       },
       reenroll: {
         title: 'Your biometrics changed',
@@ -259,8 +260,6 @@ export const en = {
     userIdLabel: 'ID',
     lockedAtLabel: 'Locked at',
     today: 'Today',
-    unlockLabel: 'Where to unlock',
-    unlockValue: 'Support (identity check)',
     back: 'Back to sign in',
   },
   maintenance: {

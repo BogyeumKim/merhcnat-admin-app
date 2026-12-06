@@ -3,6 +3,7 @@ import type { en } from './en';
 /** `en` 기준으로 타입을 지정해 키가 빠지거나 남으면 컴파일 오류가 난다. */
 export const ko: typeof en = {
   common: {
+    slowLoading: '조금만 기다려 주세요',
     retry: '다시 시도',
     cancel: '취소',
     /** Android 뒤로가기 두 번 종료 안내. */
@@ -242,7 +243,7 @@ export const ko: typeof en = {
       },
       foreignKey: {
         title: '이 기기에서 등록하지 않은\n생체 인증 키가 있어요',
-        body: '이 계정에 등록된 생체 인증 키가 이 기기의 키와 달라요. 이 기기에서 생체 인증으로 로그인하려면 다시 등록해 주세요. 나중에를 누르면 등록된 키를 해제해요.',
+        body: '이 계정에 등록된 생체 인증 키가 이 기기의 키와 달라요. 이 기기에서 생체 인증으로 로그인하려면 다시 등록해 주세요. 나중에를 눌러도 등록된 키는 그대로예요.',
       },
       reenroll: {
         title: '생체 정보가 바뀌었어요',
@@ -262,8 +263,6 @@ export const ko: typeof en = {
     userIdLabel: '아이디',
     lockedAtLabel: '잠긴 시각',
     today: '오늘',
-    unlockLabel: '풀 수 있는 곳',
-    unlockValue: '고객센터 (본인 확인)',
     back: '로그인 화면으로',
   },
   maintenance: {

@@ -17,8 +17,10 @@ import { useEnrollBiometric } from '../mutations/use-biometric-enrollment';
  * 등록 제안 시트의 동작. 변형(`kind`)은 셋이다.
  * - `offer`(처음 제안): [등록하기] · [나중에](다음 로그인에 다시 제안) · [다시 보지 않기](이 기기에 기억, 설정에서 직접 켤 수 있음).
  * - `reenroll`(키 무효화 뒤 재등록 안내), `foreignKey`(서버에 등록된 키가 이 기기 키가 아님): [다시 등록하기] · [나중에].
- *   다시 등록하지 않고 닫히면(나중에·스와이프·등록 실패·본인 확인 취소) 서버 등록을 해제하고 표식을 지워 '사용 안 함'으로 맞춘다
+ *   `reenroll`은 다시 등록하지 않고 닫히면(나중에·스와이프·등록 실패·본인 확인 취소) 서버 등록을 해제하고 표식을 지워 '사용 안 함'으로 맞춘다
  *   (`finishBiometricOffer(true)`). 은행 앱처럼 꺼진 채로 두고 사용자가 설정에서 켠다.
+ *   `foreignKey`는 닫아도 아무것도 지우지 않는다: 다른 기기의 키를 닫기 한 번으로 해제하지 않는다(2026-12-06 사용자 결정 B). 표식이 남아 다음 로그인에 다시 안내하고,
+ *   바꾸는 길은 [다시 등록하기](서버가 공개키를 덮어씀)뿐이다.
  * [등록하기]는 생체 프롬프트 한 번(비밀번호 재입력 없음). 로그인 뒤 300초가 지나 서버가 본인 확인을 요구하면(`stepUpRequired`)
  * 같은 시트가 본인 확인(인증번호) 화면으로 바뀌고, 확인되면 바로 등록(프롬프트)으로 잇는다. 본인 확인 전 프롬프트를 닫으면(취소)
  * 시트를 그대로 두어 다시 고를 수 있고, 본인 확인 뒤에는 등록이 어떻게 끝나든 시트를 닫는다(취소면 꺼진 채로).
@@ -80,7 +82,7 @@ export function useBiometricOffer() {
   useEffect(
     () => () => {
       clearStepUpFlow();
-      finishBiometricOffer(kind !== 'offer' && !keepRef.current);
+      finishBiometricOffer(kind === 'reenroll' && !keepRef.current);
     },
     [kind],
   );
@@ -111,6 +113,8 @@ export function useBiometricOffer() {
     },
     later: close,
     never: () => {
+      // 링크에는 비활성 상태가 없다: 등록 중에는 무시한다.
+      if (enroll.isPending || beginStepUp.pending) return;
       declineBiometricOffer();
       close();
     },

@@ -1,4 +1,5 @@
 import { Column } from '@expo/ui';
+import { Stack } from 'expo-router';
 import { Controller } from 'react-hook-form';
 
 import { useTranslation } from '@/shared/i18n';
@@ -36,6 +37,8 @@ const HEADER_INSET = { top: spacing.lg, bottom: 0 };
  * 레이아웃은 Korpay 디자인(1-9)을 따르며, 현재 비밀번호 입력란만 서버가 요구해서 추가된 것이다.
  * 들어오면 첫 입력란(현재 비밀번호: 디자인의 새 비밀번호 칸보다 위에 있어 먼저 채워야 함)에 커서를 둔다.
  * 요청 중에는 버튼에 스피너를 보이고 입력란을 잠근다.
+ * 설정에서 스스로 바꾸는 흐름(`voluntary`)은 설정의 하위 화면이라 네이티브 헤더(제목 + 시스템 뒤로)를 쓰고, 상태 배지·[취소]가 없다(2026-12-06).
+ * 로그인 전 강제 흐름은 헤더 없이 배지 + [로그인 화면으로] 그대로다.
  */
 export default function PasswordChangeScreen({ variant }: { variant: PasswordChangeVariant }) {
   const { t } = useTranslation();
@@ -58,28 +61,39 @@ export default function PasswordChangeScreen({ variant }: { variant: PasswordCha
     leave,
   } = usePasswordChange(variant);
 
+  const voluntary = variant === 'voluntary';
+  const submitButton = (
+    <NativeButton
+      testID="password-change-submit"
+      label={t('auth.passwordChange.submit')}
+      disabled={!canSubmit}
+      loading={pending}
+      onPress={submit}
+    />
+  );
+
   return (
+    <>
+    {voluntary ? <Stack.Screen options={{ headerShown: true, title: t(TITLE_KEY[copy]) }} /> : null}
     <PlainFormScreen
-      // 넓은 창은 왼쪽 칸, 폰은 스크롤 첫 요소(위 여백 lg).
+      // 넓은 창은 왼쪽 칸, 폰은 스크롤 첫 요소(위 여백 lg). 헤더가 있는 설정 흐름은 제목 없이 설명만.
       asideInset={HEADER_INSET}
-      aside={<StatusHeader tone="action" icon={icons.lockReset} title={t(TITLE_KEY[copy])} body={t(BODY_KEY[copy])} />}
+      aside={
+        voluntary ? (
+          <NativeText tone="secondary">{t(BODY_KEY[copy])}</NativeText>
+        ) : (
+          <StatusHeader tone="action" icon={icons.lockReset} title={t(TITLE_KEY[copy])} body={t(BODY_KEY[copy])} />
+        )
+      }
       footer={
-        <>
-          <NativeButton
-            testID="password-change-submit"
-            label={t('auth.passwordChange.submit')}
-            disabled={!canSubmit}
-            loading={pending}
-            onPress={submit}
-          />
-          <NativeButton
-            testID="password-change-back"
-            variant="text"
-            label={variant === 'voluntary' ? t('common.cancel') : t('auth.tempPassword.back')}
-            disabled={pending}
-            onPress={leave}
-          />
-        </>
+        voluntary ? (
+          submitButton
+        ) : (
+          <>
+            {submitButton}
+            <NativeButton testID="password-change-back" variant="text" label={t('auth.tempPassword.back')} disabled={pending} onPress={leave} />
+          </>
+        )
       }>
       <Controller
         control={control}
@@ -167,5 +181,6 @@ export default function PasswordChangeScreen({ variant }: { variant: PasswordCha
         )}
       />
     </PlainFormScreen>
+    </>
   );
 }
