@@ -15,9 +15,9 @@ import { useAmountsHidden } from '@/shared/model/hide-amounts-store';
 import { useNativeColors, useWindowLayout } from '@/shared/theme';
 import type { AppMessage, NativeScreen, WebMessage, WebScreenController } from '@/shared/ui/web-screen';
 
-import { subscribePendingPath, takePendingPath } from '../model/open-web-tab';
+import { openWebTab, subscribePendingPath, takePendingPath } from '../model/open-web-tab';
 import { getScope, selectScope, subscribeScope } from '../model/scope-store';
-import { WEB_TAB_ROOTS, type WebPath, type WebTab } from '../model/web-paths';
+import { tabPathOf, WEB_TAB_ROOTS, type WebPath, type WebTab } from '../model/web-paths';
 
 type NavState = { path: string; canGoBack: boolean };
 
@@ -242,6 +242,13 @@ export function useWebTab(tab: WebTab) {
         // 스키마가 형식(`all` 또는 `<단계>:<ID>`, 128자)을 이미 검사했다. 권한 판단은 서버가 토큰으로 한다.
         selectScope(message.payload.path);
         break;
+      case 'nav.openTab': {
+        // 그 탭으로 바꾸고 그 탭 WebView에 `nav.open`(홈 카드와 같은 `openWebTab`: 아직 없으면 첫 주소, 준비 전이면 `bridge.ready` 뒤, 준비됐으면 바로).
+        // 탭 밖·형식이 틀린 경로는 조용히 버린다(답 없음, 경로 로그 없음).
+        const path = tabPathOf(message.payload.tab, message.payload.path);
+        if (path !== null) openWebTab(path);
+        break;
+      }
       case 'error.report':
         // 웹 오류는 코드만 온다(메시지·스택·URL 없음). 운영 오류 리포팅 도구가 생기면 여기서 보낸다.
         if (__DEV__) console.info('[web-tab] web error', message.payload.code);

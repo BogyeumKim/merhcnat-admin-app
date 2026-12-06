@@ -15,8 +15,12 @@ import { WebScreenStatus, type WebFailure } from './web-screen-status';
 /** 문서는 받았는데 웹이 첫 화면(`nav.state`)을 알리지 않으면 실패로 본다. 토큰 왕복과 lazy chunk를 받기에 충분한 시간. */
 const READY_TIMEOUT_MS = 15_000;
 
-/** WebView 내장 허용 목록(밖의 주소는 WebView가 외부 앱·브라우저로 넘긴다). 기본값 `http://*`/`https://*`를 쓰지 않는다. */
-const WHITELIST = [WEB_ORIGIN];
+/**
+ * WebView 내장 허용 목록(밖의 주소는 WebView가 외부 앱·브라우저로 넘긴다). 기본값 `http://*`/`https://*`를 쓰지 않는다.
+ * `tel:`은 문서로 열지 않고 아래 `shouldStartLoad`가 전화 앱으로 넘기도록 목록에 둔다(목록 밖이면 라이브러리가 `canOpenURL` 뒤 주소를 경고 로그에 남긴다).
+ */
+const WHITELIST = [WEB_ORIGIN, 'tel:*'];
+const TEL = /^tel:/i;
 
 export type WebScreenController = {
   /** 앱 → 웹 메시지. 문서가 웹 출처일 때만 보낸다(다른 문서가 열려 있으면 토큰이 새지 않게). 보냈으면 `true`. */
@@ -115,6 +119,11 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
 
   function shouldStartLoad(request: ShouldStartLoadRequest) {
     if (isWebOrigin(request.url)) return true;
+    // 웹의 전화 링크(고객센터 등): WebView에서 열지 않고 OS 전화 앱으로(`canOpenURL`을 쓰지 않아 iOS `LSApplicationQueriesSchemes`가 필요 없다). 번호는 로그에 남기지 않는다.
+    if (TEL.test(request.url)) {
+      Linking.openURL(request.url).catch(() => undefined);
+      return false;
+    }
     // `originWhitelist`가 먼저 걸러 여기 오는 일은 드물다(출처 문자열이 패턴과만 맞는 경우). 사용자가 누른 https 링크만 밖에서 연다.
     if (request.isTopFrame !== false && originOf(request.url)?.startsWith('https://')) void Linking.openURL(request.url);
     return false;

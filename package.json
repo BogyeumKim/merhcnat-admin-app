@@ -56,7 +56,8 @@
     "lint": "expo lint",
     "check:compiler": "node ./scripts/check-react-compiler.js",
     "check:jws": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-jws.mjs",
-    "check:dates": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-dates.mjs"
+    "check:dates": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-dates.mjs",
+    "check:bridge": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-bridge.mjs"
   },
   "private": true
 }

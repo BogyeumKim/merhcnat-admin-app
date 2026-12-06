@@ -1,2 +1,2 @@
 export { WebScreen, type WebScreenController } from './web-screen';
-export type { AppMessage, NativeScreen, ScopePath, WebMessage } from './bridge-messages';
+export type { AppMessage, BridgeWebTab, NativeScreen, ScopePath, WebMessage } from './bridge-messages';

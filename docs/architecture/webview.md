@@ -23,7 +23,8 @@
 
 ## WebView 설정 (`WebScreen`)
 
-- **출처 제한**: `originWhitelist=[WEB_ORIGIN]`(기본값 `http://*`·`https://*`를 쓰지 않음). 목록 밖 주소는 WebView가 막고 외부 앱·브라우저로 넘긴다(`Linking`). 그 위에 `onShouldStartLoadWithRequest`가 출처를 정확히 비교한다(사용자 정보가 붙은 주소 등 패턴 우회 방지).
+- **출처 제한**: `originWhitelist=[WEB_ORIGIN, 'tel:*']`(기본값 `http://*`·`https://*`를 쓰지 않음). 목록 밖 주소는 WebView가 막고 외부 앱·브라우저로 넘긴다(`Linking`). 그 위에 `onShouldStartLoadWithRequest`가 출처를 정확히 비교한다(사용자 정보가 붙은 주소 등 패턴 우회 방지).
+- **전화 링크(`tel:`, 2026-12-06)**: 문서로 열지 않는다. `onShouldStartLoadWithRequest`가 막고 `Linking.openURL`로 OS 전화 앱에 넘긴다. `canOpenURL`을 부르지 않으므로 iOS `LSApplicationQueriesSchemes`는 필요 없다(그 키는 `canOpenURL` 조회용). `tel:`을 허용 목록에 두는 이유: 목록 밖이면 라이브러리가 `canOpenURL` 뒤 실패 시 주소(번호)를 경고 로그에 남긴다. `sms:`·`mailto:`는 따로 처리하지 않는다(기존 동작). 번호는 로그에 남기지 않는다.
 - `setSupportMultipleWindows={false}`, `javaScriptCanOpenWindowsAutomatically={false}`, `allowsBackForwardNavigationGestures`(iOS 전용, 웹 히스토리 스와이프. 아래 "뒤로가기"), `allowsLinkPreview={false}`, `webviewDebuggingEnabled={__DEV__}`, `incognito` 아님(시크릿 모드는 Android에서 쿠키·캐시를 지울 뿐 이점이 없음, 토큰은 저장소에 없음).
 - **배경**: 컨테이너·WebView 모두 `canvas`(라이트 #F2F4F8, 다크 #0B0F19, 웹 `--background`와 같은 값). 웹도 `<meta name="color-scheme">`·CSS로 JS 전에 같은 색을 그린다. 흰 화면 깜빡임 없음.
 - **첫 주소**: `/<tab>?theme=light|dark&lang=ko|en`. 웹이 렌더 전에 읽고 주소에서 지운다. 마운트(와 재시도) 때 한 번만 정한다: 값이 바뀔 때마다 `source`를 바꾸면 문서를 다시 불러오므로, 이후 변경은 `prefs`로 보낸다. **토큰·개인정보는 주소에 넣지 않는다.**
@@ -64,6 +65,7 @@
 | `api.blocking` | `{ code: MAINTENANCE \| UPDATE_REQUIRED, data? }` | `ApiError(503/403, code, data)`를 만들어 기존 차단 흐름(`navigateToBlockingScreen` → `routeBlockingError`: 로그인 중이면 스택을 차단 화면 하나로 바꾼 뒤 로컬 로그아웃) |
 | `nav.openNative` | `{ screen: 'settings' }` | 허용 목록(`NATIVE_SCREENS`)의 네이티브 화면을 연다(`navigateOnce(router.push('/settings'))`). 모르는 값은 스키마가 버린다 (2026-11-29 추가, 하위 호환. 2026-12-03에 잠깐 넣었던 `biometric`은 같은 날 철회: 생체 인증 진입점은 네이티브 설정 > 보안 하나) |
 | `scope.select` | `{ path }` | 가맹점 범위를 골랐다. `path`는 `"all"` 또는 `"<단계>:<불투명 ID>"`, 영문·숫자·`_`·`-`·`:`만, 128자 이하(`scopePathSchema`, 아니면 버림). 앱은 뜻을 해석하지 않고 메모리에 두고 열린 모든 탭(보낸 탭 포함)에 `scope`로 보낸다. 로그아웃 상태면 무시 (2026-11-29 추가) |
+| `nav.openTab` | `{ tab: 'transactions' \| 'settlement' \| 'menu', path }` | 다른 웹 탭의 화면을 연다. `tab`은 허용 목록(`BRIDGE_WEB_TABS`), `path`는 512자 이하 문자열(스키마) + 앱의 `nav.open` 경로 검사(`tabPathOf` → `webTabOf`: 같은 출처 상대 경로, 스킴·`//`·`\`·`#`·점 세그먼트 없음, 그 탭 아래)를 통과해야 한다. 앱은 그 탭으로 바꾸고 그 탭 WebView에 `nav.open { path }`를 보낸다(홈 카드와 같은 `openWebTab`: WebView가 없으면 첫 주소, 준비 전이면 `bridge.ready` 뒤, 준비됐으면 바로). 모르는 탭·잘못된 경로는 조용히 버리고 답하지 않는다. 경로는 로그에 남기지 않는다 (2026-12-06 사용자 승인 추가, 하위 호환. 검사 `npm run check:bridge`) |
 | `error.report` | `{ code }` | 개발 빌드 로그만(메시지·스택·URL 없음). 운영 오류 리포팅 도구가 생기면 여기서 보낸다 |
 
 ### 보내기 (앱 → 웹)

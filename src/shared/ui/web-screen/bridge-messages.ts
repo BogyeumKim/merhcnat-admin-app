@@ -14,6 +14,10 @@ export const BRIDGE_VERSION = 1;
 export const NATIVE_SCREENS = ['settings'] as const;
 export type NativeScreen = (typeof NATIVE_SCREENS)[number];
 
+/** 웹이 열어 달라고 할 수 있는 웹 탭(`nav.openTab`, 허용 목록). 앱 탭 라우트 이름과 같다(`features/web-tabs`의 `WEB_TAB_ROOTS`가 컴파일로 맞춘다). */
+export const BRIDGE_WEB_TABS = ['transactions', 'settlement', 'menu'] as const;
+export type BridgeWebTab = (typeof BRIDGE_WEB_TABS)[number];
+
 /** 가맹점 범위 값의 최대 길이(웹과 같은 한도). */
 export const SCOPE_PATH_MAX_LENGTH = 128;
 
@@ -62,6 +66,8 @@ const webMessageSchema = z.discriminatedUnion('type', [
   envelope('error.report', z.object({ code: z.string().max(64) })),
   envelope('nav.openNative', z.object({ screen: z.enum(NATIVE_SCREENS) })),
   envelope('scope.select', z.object({ path: scopePathSchema })),
+  // 경로 형식·탭 소속은 앱의 `nav.open` 경로 검사(`tabPathOf` → `webTabOf`)가 본다. 여기서는 길이만 막는다.
+  envelope('nav.openTab', z.object({ tab: z.enum(BRIDGE_WEB_TABS), path: z.string().max(512) })),
 ]);
 
 export type WebMessage = z.infer<typeof webMessageSchema>;

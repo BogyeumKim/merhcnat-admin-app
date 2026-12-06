@@ -1,7 +1,12 @@
+import type { BridgeWebTab } from '@/shared/ui/web-screen';
+
 /**
  * 웹 탭 이름(`src/app/(tabs)/`의 라우트 이름)과 그 탭 WebView가 여는 웹 SPA의 탭 루트. 두 값은 같은 문자열이다.
  */
-export const WEB_TAB_ROOTS = { transactions: '/transactions', settlement: '/settlement', menu: '/menu' } as const;
+export const WEB_TAB_ROOTS = { transactions: '/transactions', settlement: '/settlement', menu: '/menu' } as const satisfies Record<
+  BridgeWebTab,
+  `/${string}`
+>;
 
 export type WebTab = keyof typeof WEB_TAB_ROOTS;
 export type WebPath = `/${string}`;
@@ -49,4 +54,12 @@ export function webTabOf(path: string): WebTab | null {
   if (pathname.split('/').some((segment) => DOT_SEGMENT.test(segment))) return null;
   const tabs = Object.keys(WEB_TAB_ROOTS) as WebTab[];
   return tabs.find((tab) => pathname === WEB_TAB_ROOTS[tab] || pathname.startsWith(`${WEB_TAB_ROOTS[tab]}/`)) ?? null;
+}
+
+/**
+ * 웹이 보낸 `nav.openTab`의 경로: `webTabOf`(앱의 `nav.open` 경로 검사)를 통과하고 그 탭 아래일 때만 그 경로, 아니면 `null`.
+ * 경로는 로그에 남기지 않는다.
+ */
+export function tabPathOf(tab: WebTab, path: string): WebPath | null {
+  return webTabOf(path) === tab ? (path as WebPath) : null;
 }
