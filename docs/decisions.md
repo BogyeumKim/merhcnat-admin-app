@@ -110,3 +110,6 @@
 | 2026-12-06 | 하단 탭: 선택 아이콘·라벨 = `action` 빨강, Android 인디케이터 = `actionSurface`, 미선택은 중립 회색(`NativeTabs` prop만). Android `md` 아이콘은 Material Symbols Outlined만 되어 Rounded/채움 불가 | 사용자 승인 |
 | 2026-12-06 | 디자인 정리 2차: 웹 실패 화면·루트 오류 화면 = 중립 상태 헤더 + `secondary` [다시 시도], 제목에 탭 이름, 연결 실패/그 밖 문구 분리. 로딩 스피너는 0.3초 뒤, 5초 뒤 "조금만 기다려 주세요"(`LoadingOverlay`). `text` 버튼 중립 회색. iOS 누름 표시(`PressableBox`, `LinkText`, `IconButton`을 SwiftUI `Button` plain으로). 다크 시트 바탕 `sheet` 토큰(필수 공지는 `card`). 토스트 = 중립 반전 알약(`invert`, `richColors`·닫기 버튼 없음). 문구: 한 문장 상태·토스트·행 설명은 마침표 없음, 본문·오류 문장은 마침표 | 세션(디자인 위임) |
 | 2026-12-06 | Android 하단 탭 선택 인디케이터(빨간 pill) 제거: `disableIndicator`, 선택은 빨간 아이콘·라벨만(위 행의 `actionSurface` 인디케이터를 대체) | 사용자 결정 |
+| 2026-12-06 | (사용자) 빠른 재로그인(간편비밀번호·신뢰 기기 OTP 생략)은 도입하지 않는다. 기존 방식(아이디·비밀번호 + 2단계 인증, 매 실행) 유지 | 사용자 결정 |
+| 2026-12-06 | (사용자) 아이디·비밀번호 찾기는 고객센터로만 한다. 앱 안 본인확인 찾기는 없다 | 사용자 결정 |
+| 2026-12-06 | (사용자) 앱 아이콘 교체는 추후(실제 이미지를 받은 뒤, `docs/pending-decisions.md` T5) | 사용자 결정 |
