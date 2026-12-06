@@ -26,7 +26,7 @@
 ### 1-2. 로그인·인증·차단 화면 두 칸 (2026-12-01 사용자 결정)
 
 - 대상: `PlainFormScreen`을 쓰는 모든 화면. 로그인(`BrandedFormScreen`), 차단(`BlockingScreenLayout`: 점검·필수 업데이트·보안 위험 기기·잠김·정지·자동 로그아웃), 비밀번호 변경(임시·만료·설정). 2단계 인증(`/verify`)·도움말은 시트라 지금 규칙(한 컬럼) 그대로다.
-- 칸 수: `useWindowLayout().formPanes` = 넓은 창(`isWide`) && `!isLargeText` && `!isShort`이면 2, 아니면 1. 대시보드 `dashboardColumns`와 같은 창 모델에 낮은 창(높이 < 520: 휴대폰 가로·분할 화면)을 더했다. 기기 모델·화면별 임계값 없음.
+- 칸 수: `useWindowLayout().formPanes` = 넓은 창(`isWide`) && `!isShort`(높이 < 520: 휴대폰 가로·분할 화면이 아님)이면 2, 아니면 1. 대시보드 `dashboardColumns`와 같은 규칙(2026-12-06). 기기 모델·화면별 임계값 없음.
 - 내용 규칙: 오른쪽 칸에 둘 본문(children: 입력란·상세 카드)이 없으면 넓은 창에서도 한 컬럼이다(셸이 `Children.toArray(children)`로 판단, 화면별 플래그 없음). 자동 로그아웃·상세 없는 차단 화면은 오른쪽 칸에 버튼 하나만 떠 깨져 보였다(펼친 Fold·Duo 실측, 2026-12-01 결정).
 - 배치: 왼쪽 = `aside`(로그인은 로고 + 문구, 차단은 로고 + 상태 배지·제목·설명, 비밀번호 변경은 상태 헤더), 오른쪽 = children(입력란·상세 카드) + `footer`(주 버튼). 두 칸은 같은 폭(펼친 Fold·Duo의 접힘선이 두 칸 사이에 온다, Apple Duo 짝수 칸 권고와도 같다)이고 전체 최대 폭은 `DASHBOARD_MAX_WIDTH`(한 칸 ≈ 한 컬럼 폼 폭 528). 칸 사이는 각 칸의 좌우 여백(lg)이 만든다.
 - 세로 정렬: 두 칸 모두 같은 윗선에서 시작한다(왼쪽 첫 요소와 오른쪽 첫 입력란이 `asideInset.top`). 오른쪽 칸은 키보드·고정 푸터를 맡는 네이티브 스크롤이라 세로 가운데에 둘 수 없고, 왼쪽만 가운데에 두면 두 칸 시작 높이가 어긋났다(펼친 Fold 실측). 왼쪽 칸도 네이티브 스크롤이라 넘치면 따로 스크롤된다.
@@ -36,11 +36,13 @@
 
 ### 1-1. 대시보드 칸 수 (2026-11-30 조사·결정, 2026-12-03 갱신)
 
+**2026-12-06 2차 갱신(사용자 결정)**: 대시보드도 높이 < 520(`isShort`)이면 1칸(`formPanes`와 같은 규칙). 근거: Android 창 크기 클래스 가이드와 Jetcaster(`calculateScaffoldDirective`)는 창 높이가 compact면 한 칸으로 줄인다. 앱이 회전을 허용해(`app.json` orientation `default`) 휴대폰 가로(높이 약 390)가 2칸이었다. 펼친 Fold(616)·Duo(669)는 2칸 그대로.
+
 **2026-12-06 갱신(사용자 결정)**: 칸 수는 창 폭만 본다(넓은 창 ≥ 600이면 2칸, 글꼴 배율 무관). 이전의 "큰 글꼴(배율 ≥ 1.6)이면 1칸"을 없앴다: Android 창 크기 클래스 문서는 레이아웃을 창 크기로만 정하고, 큰 글꼴에서 줄이 바뀌는 것은 괜찮다(사용자). 로그인·차단 두 칸(`formPanes`)도 같고, 높이 < 520이면 1칸은 유지(Android 문서도 낮은 높이에서 두 칸이 실용적이지 않다고 본다). 홈 카드의 글은 `numberOfLines`·고정 폭이 없어 줄바꿈된다.
 
 **2026-12-03 갱신**: 칸 수 규칙은 그대로(당시: 넓은 창 ≥ 600이고 큰 글꼴이 아니면 2칸). 두 칸의 폭 비율만 창 폭 클래스로 달라진다(배치 데이터 `HOME_PANE_FLEX`, `useWindowLayout().widthClass`): expanded(≥ 840) 넓은 칸 2/3 + 좁은 칸 1/3(Android canonical supporting pane 약 70/30, Shopify 관리자 2/3 + 1/3), medium(600–839, 펼친 Fold 816dp) 1:1(Material은 medium에서 1~2단 허용. 2:1·3:2면 좁은 칸이 약 220–250dp). 전체 최대 폭 1200. 카드 배치는 `features/home/model/home-layout.ts` 표 하나(`docs/architecture/home-menu.md` "홈 표준안"). 같은 날 잠시 "두 칸은 expanded부터"로 바꿨다가 펼친 Fold에서 528 한 칸 양옆이 크게 비어(기기 확인) 되돌렸다.
 
-결론: **최대 2칸**. `useWindowLayout().dashboardColumns`가 넓은 창(`isWide`, 폭 ≥ 600dp)이면 2, 폰은 1이다(2026-12-06부터 글꼴 배율 무관). 두 칸일 때 본문 최대 폭은 `DASHBOARD_MAX_WIDTH`(= `CONTENT_MAX_WIDTH` × 2 = 1056dp): 한 칸이 한 컬럼 화면과 거의 같은 폭이 되고 큰 태블릿·외부 화면에서도 카드가 한없이 넓어지지 않는다.
+결론: **최대 2칸**. `useWindowLayout().dashboardColumns`가 넓은 창(`isWide`, 폭 ≥ 600dp)이고 높이 ≥ 520(`!isShort`)이면 2, 아니면 1이다(2026-12-06부터 글꼴 배율 무관·높이 조건 추가). 두 칸일 때 본문 최대 폭은 `DASHBOARD_MAX_WIDTH`(= `CONTENT_MAX_WIDTH` × 2 = 1056dp): 한 칸이 한 컬럼 화면과 거의 같은 폭이 되고 큰 태블릿·외부 화면에서도 카드가 한없이 넓어지지 않는다.
 
 | 근거 | 내용 |
 | --- | --- |

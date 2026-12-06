@@ -1,7 +1,7 @@
 # 사용자가 정할 것 (대기 목록)
 
 사용자 결정이 필요한 항목을 둔다. 2026-11-29 사용자 지시: **디자인 관련** 결정은 조사 후 세션이 정하고 도메인 관련만 묻는다. 디자인이 아닌 기능·보안·구조 결정은 계속 사용자에게 묻는다. 보안을 최우선으로 한다. 결정되면 `docs/decisions.md`에 행을 추가하고 아래 "결정됨"으로 옮긴다.
-최종 갱신: 2026-12-04
+최종 갱신: 2026-12-06
 
 ## 사용자 확인이 필요한 것 (도메인)
 
@@ -24,6 +24,7 @@
 | # | 항목 | 내용 | 관련 |
 |---|---|---|---|
 | T2 | 홈을 "길게"로 방향 변경 | `docs/architecture/home-menu.md`의 "홈은 짧게" 방침을 바꾼다. 추가할 정보는 사용자가 토스·당근 화면을 보여준 뒤 정한다(조사는 미리). | 앱 홈 |
+| T3 | iPhone Duo 반쯤 접힘(tabletop/book 자세) | iPhone Duo half-folded (tabletop/book posture): switching home 2:1 to 1:1 or avoiding the fold needs a native posture API (none in RN/Expo); deferred by user 2026-12-06. | 앱 홈, `src/shared/theme/layout.ts` |
 
 ## 사용자 확인이 필요한 것 (디자인 아님: 기능·보안)
 
