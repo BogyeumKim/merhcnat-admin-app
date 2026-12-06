@@ -83,7 +83,7 @@ export function SummaryHero({ summary, updatedAt, refreshing, onRefresh, onOpen 
           label={t('home.refresh')}
           onPress={onRefresh}
           style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: ROW_PADDING }}>
-          <AppText variant="subhead" tone="secondary" tabular>
+          <AppText variant="subhead" tone="secondary" tabular style={{ flexShrink: 1 }}>
             {refreshing ? t('home.refreshing') : t('home.asOf', { time: formatClock(updatedAt) })}
           </AppText>
           <AppIcon name={icons.refresh} size={14} color={colors.secondaryText} />

@@ -93,22 +93,22 @@ export function useWindowLayout() {
    */
   const prefersFullSheet = height < PARTIAL_SHEET_MIN_HEIGHT || fontScale >= PARTIAL_SHEET_MAX_FONT_SCALE;
 
-  /** 손쉬운 사용 글꼴 크기(`LARGE_TEXT_FONT_SCALE` 이상): 가로로 나란한 버튼은 세로로 쌓고, 시트 위 여백을 없앤다. */
+  /** 손쉬운 사용 글꼴 크기(`LARGE_TEXT_FONT_SCALE` 이상): 가로로 나란한 버튼은 세로로 쌓고, 시트 위 여백을 없앤다. 칸 수 판단에는 쓰지 않는다. */
   const isLargeText = fontScale >= LARGE_TEXT_FONT_SCALE;
   /** 창 폭 클래스: compact(< 600) · medium(600–839, 펼친 Fold 816dp) · expanded(≥ 840, 펼친 Duo 951pt·태블릿 가로). */
   const widthClass: WindowWidthClass = width >= EXPANDED_MIN_WIDTH ? 'expanded' : isWide ? 'medium' : 'compact';
   /**
-   * 대시보드형 카드 화면(홈)의 칸 수: 넓은 창(≥ 600, medium·expanded)은 2칸, 폰·손쉬운 사용 글꼴은 1칸.
-   * 큰 글꼴에서는 두 칸에 글자가 들어가지 않아(금액·라벨이 꺾임) 한 칸으로 돌아간다. 두 칸의 폭 비율은 화면의 배치 데이터가
+   * 대시보드형 카드 화면(홈)의 칸 수: 넓은 창(≥ 600, medium·expanded)은 2칸, 폰은 1칸. 창 폭만 보고 글꼴 배율은 보지 않는다
+   * (Android 창 크기 클래스 표준, 2026-12-06 사용자 결정: 큰 글꼴에서는 카드 안 글이 줄바꿈된다). 두 칸의 폭 비율은 화면의 배치 데이터가
    * `widthClass`로 고른다(홈: medium 1:1, expanded 2:1). 폼·시트·목록은 칸 수와 상관없이 늘 한 컬럼이다.
    */
-  const dashboardColumns = isWide && !isLargeText ? DASHBOARD_WIDE_COLUMNS : 1;
+  const dashboardColumns = isWide ? DASHBOARD_WIDE_COLUMNS : 1;
   /**
-   * 로그인·인증·차단 화면의 칸 수(`PlainFormScreen`): 대시보드와 같은 넓은 창 규칙에 낮은 창(`isShort`)을 더해 2칸 또는 1칸.
-   * 넓어도 높이가 520 미만(휴대폰 가로, 분할 화면)이면 1칸: 두 칸이면 왼쪽 안내와 오른쪽 폼이 각각 따로 스크롤될 만큼 낮다.
-   * 손쉬운 사용 글꼴은 대시보드처럼 1칸(반쪽 폭에 큰 글자가 들어가지 않는다).
+   * 로그인·인증·차단 화면의 칸 수(`PlainFormScreen`): 넓은 창이면 2칸, 단 높이가 520 미만(휴대폰 가로, 분할 화면)이면 1칸:
+   * 두 칸이면 왼쪽 안내와 오른쪽 폼이 각각 따로 스크롤될 만큼 낮다(Android 문서도 높이가 낮으면 두 칸이 실용적이지 않다고 본다).
+   * 글꼴 배율은 보지 않는다(대시보드와 같음, 2026-12-06).
    */
-  const formPanes = isWide && !isLargeText && !isShort ? FORM_WIDE_PANES : 1;
+  const formPanes = isWide && !isShort ? FORM_WIDE_PANES : 1;
   /**
    * 전체 높이 시트의 위쪽 여백(dp). 0인 경우: 매우 낮은 창(`isShort`: 휴대폰 가로, 분할 화면. iOS도 compact height에서는 시트를
    * 전체 화면으로 띄운다)과 손쉬운 사용 글꼴(`isLargeText`). 둘 다 여백보다 내용이 보이는 높이가 우선이다.

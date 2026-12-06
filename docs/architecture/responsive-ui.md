@@ -36,9 +36,11 @@
 
 ### 1-1. 대시보드 칸 수 (2026-11-30 조사·결정, 2026-12-03 갱신)
 
-**2026-12-03 갱신**: 칸 수 규칙은 그대로(넓은 창 ≥ 600이고 큰 글꼴이 아니면 2칸, 2026-11-30·12-01 사용자 결정). 두 칸의 폭 비율만 창 폭 클래스로 달라진다(배치 데이터 `HOME_PANE_FLEX`, `useWindowLayout().widthClass`): expanded(≥ 840) 넓은 칸 2/3 + 좁은 칸 1/3(Android canonical supporting pane 약 70/30, Shopify 관리자 2/3 + 1/3), medium(600–839, 펼친 Fold 816dp) 1:1(Material은 medium에서 1~2단 허용. 2:1·3:2면 좁은 칸이 약 220–250dp). 전체 최대 폭 1200. 카드 배치는 `features/home/model/home-layout.ts` 표 하나(`docs/architecture/home-menu.md` "홈 표준안"). 같은 날 잠시 "두 칸은 expanded부터"로 바꿨다가 펼친 Fold에서 528 한 칸 양옆이 크게 비어(기기 확인) 되돌렸다.
+**2026-12-06 갱신(사용자 결정)**: 칸 수는 창 폭만 본다(넓은 창 ≥ 600이면 2칸, 글꼴 배율 무관). 이전의 "큰 글꼴(배율 ≥ 1.6)이면 1칸"을 없앴다: Android 창 크기 클래스 문서는 레이아웃을 창 크기로만 정하고, 큰 글꼴에서 줄이 바뀌는 것은 괜찮다(사용자). 로그인·차단 두 칸(`formPanes`)도 같고, 높이 < 520이면 1칸은 유지(Android 문서도 낮은 높이에서 두 칸이 실용적이지 않다고 본다). 홈 카드의 글은 `numberOfLines`·고정 폭이 없어 줄바꿈된다.
 
-결론: **최대 2칸**. `useWindowLayout().dashboardColumns`가 넓은 창(`isWide`, 폭 ≥ 600dp)이면서 손쉬운 사용 글꼴이 아닐 때(`!isLargeText`) 2, 그 밖(폰, 글꼴 배율 ≥ 1.6)은 1이다. 두 칸일 때 본문 최대 폭은 `DASHBOARD_MAX_WIDTH`(= `CONTENT_MAX_WIDTH` × 2 = 1056dp): 한 칸이 한 컬럼 화면과 거의 같은 폭이 되고 큰 태블릿·외부 화면에서도 카드가 한없이 넓어지지 않는다.
+**2026-12-03 갱신**: 칸 수 규칙은 그대로(당시: 넓은 창 ≥ 600이고 큰 글꼴이 아니면 2칸). 두 칸의 폭 비율만 창 폭 클래스로 달라진다(배치 데이터 `HOME_PANE_FLEX`, `useWindowLayout().widthClass`): expanded(≥ 840) 넓은 칸 2/3 + 좁은 칸 1/3(Android canonical supporting pane 약 70/30, Shopify 관리자 2/3 + 1/3), medium(600–839, 펼친 Fold 816dp) 1:1(Material은 medium에서 1~2단 허용. 2:1·3:2면 좁은 칸이 약 220–250dp). 전체 최대 폭 1200. 카드 배치는 `features/home/model/home-layout.ts` 표 하나(`docs/architecture/home-menu.md` "홈 표준안"). 같은 날 잠시 "두 칸은 expanded부터"로 바꿨다가 펼친 Fold에서 528 한 칸 양옆이 크게 비어(기기 확인) 되돌렸다.
+
+결론: **최대 2칸**. `useWindowLayout().dashboardColumns`가 넓은 창(`isWide`, 폭 ≥ 600dp)이면 2, 폰은 1이다(2026-12-06부터 글꼴 배율 무관). 두 칸일 때 본문 최대 폭은 `DASHBOARD_MAX_WIDTH`(= `CONTENT_MAX_WIDTH` × 2 = 1056dp): 한 칸이 한 컬럼 화면과 거의 같은 폭이 되고 큰 태블릿·외부 화면에서도 카드가 한없이 넓어지지 않는다.
 
 | 근거 | 내용 |
 | --- | --- |
@@ -75,7 +77,7 @@
 
 - 구조: `collapsable={false}` 래퍼(`canvas` 배경, 위 여백 `useScreenTopInset()`, 좌우 safe area) → RN `ScrollView`(`contentInsetAdjustmentBehavior="automatic"`) → 최대 폭 컬럼(상단 이름표 `HomeHeader` + 카드). 래퍼가 위 여백을 가져 스크롤 영역이 상태 표시줄 아래에서 잘린다(처음에는 스크롤 내용에 위 여백을 줬더니 Android edge-to-edge에서 글자가 시계 아래로 지나갔다, Medium Phone 실측). iOS `automatic`은 아래(탭 바·홈 인디케이터)만 더한다.
 - 상태 표시줄 보호 막(2026-12-04): 펼친 Fold에서는 래퍼 패딩이 있어도 스크롤된 카드가 투명한 상태 표시줄 영역(시계·아이콘 아래)에 그려졌다(원인 미확정, 기기 재현 전). Android edge-to-edge 가이드의 system bar protection(상태 표시줄 뒤 불투명 막, M3 상단 영역의 불투명 surface)대로 스크롤 뷰 뒤 형제로 위 여백 높이의 `canvas` 색 막(`position: absolute`, `pointerEvents: 'none'`, 접근성 숨김)을 둔다. iOS도 같은 구조다(헤더 없는 화면이라 큰 제목 내비게이션 바 대신 단색 띠, 탭 바·스크롤 연동은 그대로). 헤더 없는 RN 스크롤 화면을 새로 만들면 같은 막을 둔다(`@expo/ui` 화면은 `TabScreen`의 `overflow: 'hidden'` 래퍼가 맡는다).
-- 확인(2026-12-02): 홈 탭 다시 누르기 → 맨 위로(Android Medium Phone, 접힌 iPhone Duo, iPhone SE), iOS 내용이 탭 바 아래로 스크롤되고 끝은 탭 바 위에서 멈춤(SE), 펼친 Duo·Fold 2칸, 큰 글꼴 1칸.
+- 확인(2026-12-02): 홈 탭 다시 누르기 → 맨 위로(Android Medium Phone, 접힌 iPhone Duo, iPhone SE), iOS 내용이 탭 바 아래로 스크롤되고 끝은 탭 바 위에서 멈춤(SE), 펼친 Duo·Fold 2칸, 큰 글꼴 1칸(2026-12-06부터 큰 글꼴도 2칸).
 - 접기/펼치기 뒤 스크롤 끝 빈 공간: 사전 점검에서 RN `ScrollView` 안에 `Host matchContents`를 두었을 때 펼친 Duo에서 한 화면 넘게 비었다. `matchContents` Host는 마운트 때 정한 측정 방식으로 높이를 RN에 알려, 좁은 폭(접힘)에서 잰 높이가 넓은 폭에서 바로 줄지 않는 것으로 본다(원인 추정, 소스 확인 안 함). RN 홈은 `matchContents` Host를 두지 않는다(아이콘만 아이콘 크기 고정 `Host`). 펼친 Duo에서 접기→펼치기 2회, Fold에서 `wm size` 접힘 폭↔원래 폭 1회 뒤 스크롤 끝에 빈 공간이 없었다(첫 회차 Duo에서 약 56pt 더 스크롤되었고 두 번째에는 없었다: 접힌 상태의 아래 인셋이 잠시 남은 것으로 보임).
 - Yoga 함정: 줄바꿈(`flexWrap`) 행에서 `flexGrow`와 `flexShrink`를 둘 다 가진 자식이 하나뿐이면 Yoga가 그 자식의 flex-basis를 0으로 둔다(`computeFlexBasisForChildren` single flex child 최적화). 그러면 줄바꿈이 일어나지 않고 그 글이 한 글자 폭까지 줄었다(Duo AX5에서 "Approved 38 · Cancelled 2"가 세로로 한 글자씩). 줄바꿈 행의 글은 `flexGrow: 1`만 준다(기본 `flexShrink: 0`, flex-basis는 부모 폭 이하의 내용 폭).
 - 나란한 칸 폭: 칸마다 내용 폭(flex-basis auto) + 남는 폭을 똑같이 더하므로 두 칸 폭이 글 길이만큼 조금 다르다(`자주 쓰는 기능` 칸, 요약 타일, 고객센터 버튼). 같은 폭으로 만들려면 flex-basis를 같게(예: 0) 둬야 하는데 그러면 줄바꿈이 일어나지 않는다.

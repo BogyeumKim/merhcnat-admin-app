@@ -62,8 +62,8 @@
 
 이전 RN 홈은 `features/home/legacy-20261203/`(`legacy-*` 이름, 라우트·import 없음, 타입체크·린트만 유지)에 백업했다. 레퍼런스: 토스페이먼츠 상점관리자, KG이니시스, 카카오페이 사장님플러스, 캐시노트, Shopify·Square·Stripe 홈.
 
-- **배치는 표 하나**: `features/home/model/home-layout.ts`의 `HOME_CARDS`. 배열 순서 = 한 칸(폰·손쉬운 사용 글꼴)의 정보 우선순위, `pane` = 두 칸에서의 자리. `HomeColumns`는 이 표를 그대로 그린다(창 크기·데이터로 분기하지 않음, masonry 없음). 계정·데이터 상태와 상관없이 같은 자리.
-- **칸 수·폭**: `dashboardColumns`는 넓은 창(≥ 600)이고 손쉬운 사용 글꼴이 아니면 2, 폰·큰 글꼴은 1(528 가운데)(2026-11-30·12-01 사용자 결정 "큰 화면은 여러 칸"). 두 칸의 폭 비율은 배치 데이터 `HOME_PANE_FLEX`(`model/home-layout.ts`)를 `useWindowLayout().widthClass`로 고른다: expanded(≥ 840) 넓은 칸 2/3 + 좁은 칸 1/3(supporting pane: Android canonical layout 70/30, Shopify 관리자 2/3 + 1/3), medium(600–839, 펼친 Fold 816dp) 1:1(2:1·3:2면 좁은 칸이 약 220–250dp로 카드가 들어가지 않음). 카드 배치(`pane`)는 두 비율에서 같다. 전체 최대 폭 `DASHBOARD_MAX_WIDTH` 1200(로그인 두 칸은 `FORM_PANES_MAX_WIDTH` 1056 그대로).
+- **배치는 표 하나**: `features/home/model/home-layout.ts`의 `HOME_CARDS`. 배열 순서 = 한 칸(폰)의 정보 우선순위, `pane` = 두 칸에서의 자리. `HomeColumns`는 이 표를 그대로 그린다(창 크기·데이터로 분기하지 않음, masonry 없음). 계정·데이터 상태와 상관없이 같은 자리.
+- **칸 수·폭**: `dashboardColumns`는 넓은 창(≥ 600)이면 2, 폰은 1(528 가운데)(2026-11-30 사용자 결정 "큰 화면은 여러 칸", 2026-12-06부터 글꼴 배율 무관). 두 칸의 폭 비율은 배치 데이터 `HOME_PANE_FLEX`(`model/home-layout.ts`)를 `useWindowLayout().widthClass`로 고른다: expanded(≥ 840) 넓은 칸 2/3 + 좁은 칸 1/3(supporting pane: Android canonical layout 70/30, Shopify 관리자 2/3 + 1/3), medium(600–839, 펼친 Fold 816dp) 1:1(2:1·3:2면 좁은 칸이 약 220–250dp로 카드가 들어가지 않음). 카드 배치(`pane`)는 두 비율에서 같다. 전체 최대 폭 `DASHBOARD_MAX_WIDTH` 1200(로그인 두 칸은 `FORM_PANES_MAX_WIDTH` 1056 그대로).
 
 ```
 넓은 창(≥ 600, 최대 1200. expanded 2/3 + 1/3, medium 1:1)
@@ -80,7 +80,7 @@
                                         │ 약관·버전        │
                                         └──────────────────┘
 (2026-12-04: 결제수단별을 좁은 칸으로. 더미로 모든 카드가 찬 펼친 Fold·Duo에서 좁은 칸이 약관 아래로 크게 비었다.)
-한 칸(폰·큰 글꼴): 오늘 매출 → 확인할 일 → (첫 결제 안내) → 타일 → 이번 주 정산 → 자주 쓰는 기능 → 최근 7일 → 결제수단별
+한 칸(폰): 오늘 매출 → 확인할 일 → (첫 결제 안내) → 타일 → 이번 주 정산 → 자주 쓰는 기능 → 최근 7일 → 결제수단별
       → 매출 리포트 → 내 가맹점 → 선지급 → 부가세 → 공지 → 고객센터 → 약관
 ```
 

@@ -99,7 +99,8 @@ export function CardTitle({
           label={link}
           onPress={onLink}
           style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xxs, paddingVertical: ROW_PADDING }}>
-          <AppText variant="subhead" tone="secondary">
+          {/* 큰 글꼴·좁은 칸에서 링크 글이 아이콘을 밀어내지 않고 줄바꿈되게(줄바꿈 행이 아닌 [글 | 아이콘] 줄). */}
+          <AppText variant="subhead" tone="secondary" style={{ flexShrink: 1 }}>
             {link}
           </AppText>
           <AppIcon name={icons.chevronRight} size={14} color={colors.secondaryText} />
