@@ -32,8 +32,8 @@
 | `yesterdaySalesToNow` | int(원) | 오늘 매출 카드의 "어제 이 시간보다 N% 많아요/적어요/비슷해요"(어제 0시부터 지금 시각까지의 매출) | 문구 생략 |
 | `failedCount` | int | "확인할 일" 카드의 "오늘 결제 실패 N건"(누르면 웹 `/transactions/failed?period=today`) | 0 또는 없음이면 행 숨김 |
 | `pendingCancelRequestCount` | int | "확인할 일" 카드의 "처리 중인 취소 요청 N건"(누르면 웹 `/transactions/cancel-requests`) | 0 또는 없음이면 행 숨김. 두 항목 모두 0이면 카드에 "확인할 일이 없어요" |
-| `weeklySales` | `[{date, amount}]` 7개, 오래된 순, 마지막이 오늘 | 최근 7일 막대 + 하루 평균(오늘 제외) + 가장 많은 요일 | 카드는 그대로, 최소 높이 막대 + "아직 표시할 매출이 없어요" |
-| `paymentMethodSales` | `[{name, amount}]` 오늘, 많은 순 | "오늘 결제수단별 매출" 카드: 수단 이름(서버가 정한 표시 문구 그대로, 예: "신용·체크카드") · 비율(앱이 합계로 계산) · 금액 | 카드는 그대로, "아직 표시할 매출이 없어요" 한 줄 |
+| `weeklySales` | `[{date, amount}]` 7개, 오래된 순, 마지막이 오늘 | 최근 7일 막대 + 하루 평균(오늘 제외) + 가장 많은 요일 | 카드는 그대로, 최소 높이 막대 + "최근 7일 매출이 없어요" |
+| `paymentMethodSales` | `[{name, amount}]` 오늘, 많은 순 | "오늘 결제수단별 매출" 카드: 수단 이름(서버가 정한 표시 문구 그대로, 예: "신용·체크카드") · 비율(앱이 합계로 계산) · 금액 | 카드는 그대로, "오늘 결제가 없어요" 한 줄 |
 
 - 2026-12-02부터 앱은 선택 필드가 없어도 카드를 숨기지 않는다(모든 계정 같은 틀). `store`가 없으면 "내 가맹점" 카드의 값이 "-", `latestNotice`가 없으면 공지 행이 "새 공지가 없어요"(`docs/architecture/home-menu.md`).
 - 단일/여러 가맹점 구분은 서버 필드가 아니라 앱의 계정 유형 capability(`storeInfo: 'list'`)로 정한다(`features/home/model/home-scope.ts`). 서버는 계정 유형과 상관없이 같은 형태로 보내면 된다.
