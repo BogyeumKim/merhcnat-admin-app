@@ -4,9 +4,10 @@ import { useTranslation } from '@/shared/i18n';
 import { useAmountsHidden } from '@/shared/model/hide-amounts-store';
 import { spacing, useNativeColors } from '@/shared/theme';
 import { AppText } from '@/shared/ui/app-text';
+import { icons } from '@/shared/ui/icons';
 
 import { BarRow } from './bar-row';
-import { CardTitle, HomeCard } from './home-card';
+import { CardTitle, EmptyLine, HomeCard } from './home-card';
 import type { SalesReport } from '../model/dashboard-preview';
 import { compareSales } from '../model/sales-math';
 
@@ -32,7 +33,7 @@ type Props = {
  * 매출 리포트 미리보기(Shopify·Square 홈의 리포트 위젯, 토스페이먼츠 매출 리포트): 이번 주와 지난주 같은 기간 두 행 비교 막대
  * + 증감 한 줄 + 시간대별(2시간 단위) 미니 막대와 가장 많이 팔린 시간 한 줄. 자세한 분석은 웹 리포트로 보낸다.
  * 색은 하나만 쓴다: 이번 주·가장 바쁜 시간대는 action, 나머지는 `separator`(강조 하나 + 맥락). 뜻은 늘 글자로도 전한다.
- * 빈 상태(값 없음·모두 0원): 같은 두 행(금액 "-", 막대는 점)과 같은 미니 차트 틀(최소 높이 막대), 증감 대신 "아직 표시할 매출이 없어요".
+ * 빈 상태(값 없음·모두 0원): 같은 두 행(금액 "-", 막대는 점)과 같은 미니 차트 틀(최소 높이 막대), 증감 대신 "이번 주 매출이 없어요"(`EmptyLine`).
  */
 export function SalesReportCard({ report, onOpen }: Props) {
   const { t } = useTranslation();
@@ -71,9 +72,11 @@ export function SalesReportCard({ report, onOpen }: Props) {
           hidden={hidden}
         />
         {/* 빈 상태만 "매출이 없어요". 지난주가 0원이라 비교할 수 없으면(`compare` null) 문구 줄을 숨긴다(이번 주 매출이 있는데 "없어요"가 나오던 문제). */}
-        {empty || compare ? (
+        {empty ? (
+          <EmptyLine testID="home-report-compare" icon={icons.emptyChart} text={t('home.reportEmpty')} />
+        ) : compare ? (
           <AppText testID="home-report-compare" variant="subhead" tone="secondary">
-            {compare && !empty ? t(`home.reportCompare.${compare.direction}`, { percent: compare.percent }) : t('home.salesEmpty')}
+            {t(`home.reportCompare.${compare.direction}`, { percent: compare.percent })}
           </AppText>
         ) : null}
       </View>

@@ -4,9 +4,10 @@ import { useTranslation } from '@/shared/i18n';
 import { useAmountsHidden } from '@/shared/model/hide-amounts-store';
 import { spacing } from '@/shared/theme';
 import { AppText } from '@/shared/ui/app-text';
+import { icons } from '@/shared/ui/icons';
 
 import { BarRow } from './bar-row';
-import { CardTitle, HomeCard } from './home-card';
+import { CardTitle, EmptyLine, HomeCard } from './home-card';
 import { formatAmount, formatClock, formatDayLabel, formatDayLabelLong, formatWeekdayLong } from '../model/format';
 import { summarizeWeek } from '../model/sales-math';
 import type { HomeSummary } from '../model/schemas';
@@ -34,7 +35,7 @@ type Props = {
  * "11월 26일 목요일, 125,000원"처럼 한 번에 읽는다. 제목 줄 오른쪽에 "지난 6일 평균"(오늘은 진행 중이라 뺀 완료된 날들의 평균, 라벨에 날 수를 밝힌다), 아래에 한 줄 해석과 오늘이 진행 중이라는 캡션.
  *
  * 빈 상태(7일 모두 0원이거나 서버가 보내지 않음, 화면 훅이 `emptyWeek`로 빈 틀을 준다): 같은 7행을 그리되 금액은 "-",
- * 막대는 점 하나, 해석·캡션·평균 대신 "아직 표시할 매출이 없어요" 한 줄. 받지 않은 값을 0원으로 지어내지 않는다.
+ * 막대는 점 하나, 해석·캡션·평균 대신 "최근 7일 매출이 없어요" 한 줄(`EmptyLine`). 받지 않은 값을 0원으로 지어내지 않는다.
  */
 export function WeekCard({ days, asOf }: Props) {
   const { t } = useTranslation();
@@ -69,9 +70,7 @@ export function WeekCard({ days, asOf }: Props) {
         ))}
       </View>
       {empty ? (
-        <AppText testID="home-week-empty" variant="subhead" tone="secondary">
-          {t('home.salesEmpty')}
-        </AppText>
+        <EmptyLine testID="home-week-empty" icon={icons.emptyChart} text={t('home.weekEmpty')} />
       ) : (
         <View style={{ gap: spacing.xxs }}>
           {peak ? (

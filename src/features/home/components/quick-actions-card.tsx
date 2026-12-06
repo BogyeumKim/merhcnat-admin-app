@@ -1,19 +1,21 @@
 import { View } from 'react-native';
 
 import { useTranslation } from '@/shared/i18n';
-import { radius, spacing, useNativeColors } from '@/shared/theme';
+import { radius, spacing } from '@/shared/theme';
 import { AppIcon } from '@/shared/ui/app-icon';
 import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
 import type { DecorativeIconProps } from '@/shared/ui/decorative-icon.types';
 
-import { CardTitle, HomeCard } from './home-card';
+import { CardTitle, HomeCard, useToneColors, type Category } from './home-card';
 
 const ICON_SIZE = 24;
 
 export type QuickAction = {
   key: string;
   icon: DecorativeIconProps['name'];
+  /** 타일 색조(범주 바탕 + 범주 글리프, 토스 홈 바로가기처럼). */
+  category: Category;
   label: string;
   onPress: () => void;
 };
@@ -38,9 +40,9 @@ export function QuickActionsCard({ items }: { items: readonly QuickAction[] }) {
   );
 }
 
-/** 칸 하나: 옅은 바탕의 둥근 칸 전체가 버튼이다(아이콘 + 이름, 가운데 정렬, 위쪽부터). */
+/** 칸 하나: 범주 색 옅은 바탕의 둥근 칸 전체가 버튼이다(범주 색 아이콘 + 이름, 가운데 정렬, 위쪽부터). 이름은 본문색이다. */
 function QuickActionCell({ item }: { item: QuickAction }) {
-  const colors = useNativeColors();
+  const { glyph, surface } = useToneColors(item.category);
 
   return (
     <AppPressable
@@ -55,10 +57,10 @@ function QuickActionCell({ item }: { item: QuickAction }) {
         paddingHorizontal: spacing.sm,
         borderRadius: radius.md,
         borderCurve: 'continuous',
-        backgroundColor: colors.tonal,
+        backgroundColor: surface,
         overflow: 'hidden',
       }}>
-      <AppIcon name={item.icon} size={ICON_SIZE} color={colors.actionText} />
+      <AppIcon name={item.icon} size={ICON_SIZE} color={glyph} />
       <AppText variant="subhead" center>
         {item.label}
       </AppText>

@@ -58,7 +58,14 @@ export function HomeHeader({ title, subtitle, notificationsLabel, onNotification
         testID="home-notifications"
         label={notificationsLabel}
         onPress={onNotifications}
-        style={{ width: ICON_BUTTON_TARGET, height: ICON_BUTTON_TARGET, alignItems: 'center', justifyContent: 'center' }}>
+        style={{
+          width: ICON_BUTTON_TARGET,
+          height: ICON_BUTTON_TARGET,
+          borderRadius: ICON_BUTTON_TARGET / 2,
+          overflow: 'hidden',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
         <AppIcon name={icons.notifications} size={24} color={colors.ink} />
       </AppPressable>
     </View>

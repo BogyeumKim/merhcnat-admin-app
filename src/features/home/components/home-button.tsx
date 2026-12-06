@@ -6,12 +6,12 @@ import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
 import { BUTTON_MIN_HEIGHT } from '@/shared/ui/native-button-metrics';
 
-type Variant = 'filled' | 'tonal' | 'outlined';
+type Variant = 'filled' | 'secondary' | 'tonal';
 
 type HomeButtonProps = {
   label: string;
   onPress: () => void;
-  /** 역할 이름(`NativeButton`과 같은 뜻): 주 행동 `filled`, 보조 `tonal`, 다시 시도 `outlined`. */
+  /** 역할 이름(`NativeButton`과 같은 뜻): 주 행동 `filled`, 주가 아닌 긍정 행동(다시 시도) `secondary`, 취소·나중에 `tonal`. */
   variant?: Variant;
   /** 보이는 라벨보다 구체적인 스크린 리더 이름. */
   accessibilityLabel?: string;
@@ -30,7 +30,7 @@ export function HomeButton({ label, onPress, variant = 'filled', accessibilityLa
   const look = {
     filled: { backgroundColor: colors.action, borderColor: colors.action, color: colors.onAction },
     tonal: { backgroundColor: colors.tonal, borderColor: colors.tonal, color: colors.text },
-    outlined: { backgroundColor: 'transparent', borderColor: colors.fieldBorder, color: colors.action },
+    secondary: { backgroundColor: colors.actionSurface, borderColor: colors.actionSurface, color: colors.actionText },
   }[variant];
 
   return (

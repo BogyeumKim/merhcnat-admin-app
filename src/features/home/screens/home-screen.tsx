@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,6 +10,7 @@ import { CONTENT_WIDTHS, spacing, useNativeColors, useWindowLayout } from '@/sha
 import { FirstSaleCard } from '../components/first-sale-card';
 import { HomeColumns } from '../components/home-columns';
 import { HomeHeader } from '../components/home-header';
+import { HomeSkeletonCard } from '../components/home-skeleton';
 import { LegalFooter } from '../components/legal-footer';
 import { NoticeCard } from '../components/notice-card';
 import { PaymentMethodsCard } from '../components/payment-methods-card';
@@ -25,7 +27,7 @@ import { TodoCard } from '../components/todo-card';
 import { VatDeadlineCard } from '../components/vat-deadline-card';
 import { WeekCard } from '../components/week-card';
 import { useHomeScreen } from '../hooks/use-home-screen';
-import { HOME_PANE_FLEX } from '../model/home-layout';
+import { HOME_PANE_FLEX, type HomeCardId } from '../model/home-layout';
 
 /**
  * 홈 화면(판매자 대시보드, 2026-12-03 표준안). RN View/Text로 직접 그린다.
@@ -35,7 +37,8 @@ import { HOME_PANE_FLEX } from '../model/home-layout';
  * 두 칸(넓은 창 ≥ 600, 폭 비율 medium 1:1 · expanded 2:1 = `HOME_PANE_FLEX`)이면 넓은 칸에 매출·차트(오늘 매출 → 요약 타일 → 최근 7일 → 결제수단별 → 매출 리포트 → 내 가맹점),
  * 좁은 칸에 짧은 카드(확인할 일 → 첫 결제 → 이번 주 정산 → 자주 쓰는 기능 → 선지급 → 부가세 → 공지 → 고객센터 → 약관).
  * 요약을 받은 뒤에는 값이 있든 없든 모든 카드를 같은 자리에 그리고 빈 상태를 보인다(모든 계정 같은 틀). 첫 결제 안내만 결제가 없을 때의 다음 행동 카드다.
- * 요약 전(로딩·첫 실패)에는 요약에 기대는 카드 대신 `SummaryStatus`만 둔다(빈 상태가 로딩 중에 깜박이지 않게).
+ * 요약 전 로딩 중에는 요약에 기대는 카드 자리마다 정적 스켈레톤(`HomeSkeletonCard`, 같은 칸·비슷한 높이)을 둬 빈 상태가 깜박이지 않고 받은 뒤 화면이 크게 뛰지 않는다.
+ * 첫 불러오기가 실패하면 대표 카드 자리에 `SummaryStatus`(다시 시도)만 둔다.
  *
  * 스크롤 뷰가 화면의 첫 자식 사슬이다(`collapsable={false}` 래퍼 → `ScrollView`): `NativeTabs`가 이 스크롤 뷰로 탭 다시 누르기(맨 위로),
  * iOS 자동 인셋, 스크롤 시 탭 바 최소화를 붙인다. 래퍼가 위 여백(`useScreenTopInset`)과 좌우 safe area를 가진다.
@@ -51,8 +54,8 @@ export default function HomeScreen() {
   const topInset = useScreenTopInset();
   const tabBarInset = useTabBarInset();
   const maxWidth = CONTENT_WIDTHS[dashboardColumns > 1 ? 'dashboard' : 'form'];
-  // 요약에 기대는 카드는 요약을 받은 뒤에만 그린다.
-  const loaded = <T,>(node: T) => (summary ? node : null);
+  // 요약에 기대는 카드: 받은 뒤 실제 카드, 로딩 중 스켈레톤(로딩 문구는 대표 카드 스켈레톤 한 곳만 읽는다), 첫 실패면 비움.
+  const loaded = (id: HomeCardId, node: ReactNode) => (summary ? node : home.failed ? null : <HomeSkeletonCard id={id} />);
 
   return (
     <View
@@ -86,23 +89,29 @@ export default function HomeScreen() {
                     onRefresh={home.refresh}
                     onOpen={home.openTodaySales}
                   />
+                ) : home.failed ? (
+                  <SummaryStatus onRetry={home.retry} />
                 ) : (
-                  <SummaryStatus failed={home.failed} onRetry={home.retry} />
+                  <HomeSkeletonCard id="hero" label={t('home.loading')} />
                 ),
-                todo: loaded(<TodoCard items={home.todos} />),
+                todo: loaded('todo', <TodoCard items={home.todos} />),
                 firstSale: home.firstSale ? <FirstSaleCard onRequestPayment={home.openPaymentRequests} /> : null,
-                tiles: summary ? <SummaryTiles summary={summary} today={home.today} onDeposit={home.openDeposits} onMonth={home.openMonthSales} /> : null,
+                tiles: loaded(
+                  'tiles',
+                  summary ? <SummaryTiles summary={summary} today={home.today} onDeposit={home.openDeposits} onMonth={home.openMonthSales} /> : null,
+                ),
                 settlement: loaded(
+                  'settlement',
                   <SettlementWeekCard days={home.settlementWeek} today={home.today} onOpenCalendar={home.openSettlementCalendar} />,
                 ),
-                quickActions: loaded(<QuickActionsCard items={home.quickActions} />),
-                week: loaded(<WeekCard days={home.weekDays} asOf={home.updatedAt} />),
-                methods: loaded(<PaymentMethodsCard methods={summary?.paymentMethodSales} />),
-                report: loaded(<SalesReportCard report={home.salesReport} onOpen={home.openSalesReport} />),
-                store: loaded(<StoreInfoCard store={summary?.store} onMore={home.openMerchantInfo} />),
+                quickActions: loaded('quickActions', <QuickActionsCard items={home.quickActions} />),
+                week: loaded('week', <WeekCard days={home.weekDays} asOf={home.updatedAt} />),
+                methods: loaded('methods', <PaymentMethodsCard methods={summary?.paymentMethodSales} />),
+                report: loaded('report', <SalesReportCard report={home.salesReport} onOpen={home.openSalesReport} />),
+                store: loaded('store', <StoreInfoCard store={summary?.store} onMore={home.openMerchantInfo} />),
                 prepay: <PrepayBanner />,
-                vat: loaded(<VatDeadlineCard deadline={home.vatDeadline} />),
-                notice: loaded(<NoticeCard latestNotice={summary?.latestNotice} />),
+                vat: loaded('vat', <VatDeadlineCard deadline={home.vatDeadline} />),
+                notice: loaded('notice', <NoticeCard latestNotice={summary?.latestNotice} />),
                 support: <SupportCard />,
               }}
               footer={<LegalFooter />}

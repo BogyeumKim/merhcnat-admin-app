@@ -66,12 +66,14 @@ export function useHomeScreen() {
   // 날짜 기준은 수치를 가져온 시각(`dataUpdatedAt`): 이 카드들은 요약을 받은 뒤에만 그리고, 언어를 바꿔 키가 바뀌면 새 요약을 받을 때까지 로딩 카드라 0(1970년)이 쓰이지 않는다.
   const preview = HOME_DUMMY ? dummyDashboardPreview(dataUpdatedAt) : emptyPreview(dataUpdatedAt);
 
+  // 배지 색조(범주): 결제·취소 요청은 violet, 선지급·정산 indigo, 현금영수증·세금 teal, 실패·지급보류 danger(`colors.ts` 범주 색).
   // "확인할 일": 0이 아닌 항목만. 모두 0이거나 서버가 보내지 않으면 빈 목록(카드는 빈 상태 문구).
-  const todos: TodoItem[] = [
+  const todos = (
+    [
     {
       key: 'failed',
       icon: icons.paymentFailed,
-      tone: 'danger' as const,
+      category: 'danger',
       label: t('home.todoFailed'),
       count: summary?.failedCount ?? 0,
       onPress: () => openWebTab(WEB_PATHS.todayFailed),
@@ -79,7 +81,7 @@ export function useHomeScreen() {
     {
       key: 'cancel-requests',
       icon: icons.cancelRequest,
-      tone: 'neutral' as const,
+      category: 'violet',
       label: t('home.todoCancelRequests'),
       count: summary?.pendingCancelRequestCount ?? 0,
       onPress: () => openWebTab(WEB_PATHS.cancelRequests),
@@ -87,12 +89,13 @@ export function useHomeScreen() {
     {
       key: 'payout-holds',
       icon: icons.payoutHold,
-      tone: 'danger' as const,
+      category: 'danger',
       label: t('home.todoPayoutHolds'),
       count: preview.payoutHoldCount,
       onPress: () => openWebTab(WEB_PATHS.payoutHolds),
     },
-  ].filter((item) => item.count > 0);
+    ] satisfies TodoItem[]
+  ).filter((item) => item.count > 0);
 
   const firstSale = summary !== undefined && awaitsFirstSale(summary);
 
@@ -101,8 +104,14 @@ export function useHomeScreen() {
 
   // 자주 쓰는 기능: 모든 계정에 같은 두 개(쓸 수 없는 메뉴는 웹이 배지·이유 시트로 알린다). 거래내역·정산내역은 하단 탭과 겹쳐 두지 않는다.
   const quickActions: QuickAction[] = [
-    { key: 'payment-request', icon: icons.paymentRequest, label: t('home.quickPaymentRequest'), onPress: openPaymentRequests },
-    { key: 'cash-receipts', icon: icons.cashReceipt, label: t('home.quickCashReceipts'), onPress: () => openWebTab(WEB_PATHS.cashReceipts) },
+    { key: 'payment-request', icon: icons.paymentRequest, category: 'violet', label: t('home.quickPaymentRequest'), onPress: openPaymentRequests },
+    {
+      key: 'cash-receipts',
+      icon: icons.cashReceipt,
+      category: 'teal',
+      label: t('home.quickCashReceipts'),
+      onPress: () => openWebTab(WEB_PATHS.cashReceipts),
+    },
   ];
 
   return {

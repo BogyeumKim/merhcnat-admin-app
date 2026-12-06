@@ -69,7 +69,14 @@ export function SummaryHero({ summary, updatedAt, refreshing, onRefresh, onOpen 
           testID="home-hide-amounts"
           label={hideLabel}
           onPress={() => setHidden(!hidden)}
-          style={{ width: ICON_BUTTON_TARGET, height: ICON_BUTTON_TARGET, alignItems: 'center', justifyContent: 'center' }}>
+          style={{
+            width: ICON_BUTTON_TARGET,
+            height: ICON_BUTTON_TARGET,
+            borderRadius: ICON_BUTTON_TARGET / 2,
+            overflow: 'hidden',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
           <AppIcon name={hidden ? icons.amountsShow : icons.amountsHide} size={18} color={colors.secondaryText} />
         </AppPressable>
       </View>

@@ -18,7 +18,7 @@ export function FirstSaleCard({ onRequestPayment }: { onRequestPayment: () => vo
   return (
     <HomeCard gap={spacing.md}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm + spacing.xs }}>
-        <IconBadge icon={icons.paymentRequest} />
+        <IconBadge icon={icons.paymentRequest} tone="violet" />
         <View style={{ flex: 1, gap: spacing.xs }}>
           <AppText variant="headline">{t('home.firstSaleTitle')}</AppText>
           <AppText variant="subhead" tone="secondary">

@@ -71,6 +71,7 @@ export function SupportCard() {
         testID="home-faq"
         label={t('menu.items.faq.title')}
         onPress={() => openWebTab(WEB_PATHS.faq)}
+        highlight
         style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.xs }}>
         <AppText variant="body" style={{ flex: 1 }}>
           {t('menu.items.faq.title')}

@@ -49,7 +49,7 @@ export function HomeCard({ shape = 'section', onPress, gap = spacing.sm, label, 
 
   if (onPress) {
     return (
-      <AppPressable onPress={onPress} label={label ?? ''} testID={testID} style={[surface, { overflow: 'hidden' }]}>
+      <AppPressable onPress={onPress} label={label ?? ''} testID={testID} highlight style={[surface, { overflow: 'hidden' }]}>
         {children}
       </AppPressable>
     );
@@ -113,23 +113,58 @@ export function CardTitle({
 /** 배지 36 = 글리프 20 + 사방 8. */
 const BADGE_ICON = 20;
 
-/**
- * 행 앞의 둥근 아이콘 배지(확인할 일 행, 선지급 배너, 첫 결제 안내). 같은 크기라 여러 카드의 배지가 한 세로줄에 맞는다.
- * `danger`: 바로 봐야 하는 일(옅은 오류색 바탕 + 오류색 글리프). `neutral`: `tonal` 바탕 + 행동색 글리프.
- */
-export function IconBadge({ icon, tone = 'neutral' }: { icon: DecorativeIconProps['name']; tone?: 'danger' | 'neutral' }) {
+/** 콘텐츠 아이콘의 범주 색(`colors.ts` `category*`). `neutral`은 도구·이동 아이콘(`tonal` 위 `secondaryText`). */
+export type Category = 'violet' | 'indigo' | 'teal' | 'amber' | 'green' | 'neutral';
+/** 배지 색조: 범주 또는 바로 봐야 하는 일(`danger`). */
+export type IconTone = 'danger' | Category;
+
+type Palette = ReturnType<typeof useNativeColors>;
+
+/** 색조 → [글리프, 바탕] 토큰. 범주 색은 아이콘 전용이다(링크·선택 상태·본문 글자에 쓰지 않는다). */
+const TONE_COLORS = {
+  danger: ['danger', 'dangerSurface'],
+  violet: ['categoryViolet', 'categoryVioletSurface'],
+  indigo: ['categoryIndigo', 'categoryIndigoSurface'],
+  teal: ['categoryTeal', 'categoryTealSurface'],
+  amber: ['categoryAmber', 'categoryAmberSurface'],
+  green: ['categoryGreen', 'categoryGreenSurface'],
+  neutral: ['secondaryText', 'tonal'],
+} as const satisfies Record<IconTone, readonly [keyof Palette, keyof Palette]>;
+
+/** 색조의 글리프·바탕 색(배지, 바로가기 타일이 함께 쓴다). */
+export function useToneColors(tone: IconTone) {
   const colors = useNativeColors();
-  const danger = tone === 'danger';
+  const [glyph, surface] = TONE_COLORS[tone];
+  return { glyph: colors[glyph], surface: colors[surface] };
+}
+
+/**
+ * 행 앞의 둥근 아이콘 배지(확인할 일 행, 선지급 배너, 첫 결제 안내, 부가세). 같은 크기라 여러 카드의 배지가 한 세로줄에 맞는다.
+ * 바탕은 색조의 옅은 면, 글리프는 색조 색(토스 홈처럼 범주마다 색). 빨강 글리프는 `danger`에만 쓴다.
+ */
+export function IconBadge({ icon, tone = 'neutral' }: { icon: DecorativeIconProps['name']; tone?: IconTone }) {
+  const { glyph, surface } = useToneColors(tone);
 
   return (
-    <View
-      style={{
-        padding: spacing.sm,
-        borderRadius: radius.md,
-        borderCurve: 'continuous',
-        backgroundColor: danger ? colors.dangerSurface : colors.tonal,
-      }}>
-      <AppIcon name={icon} size={BADGE_ICON} color={danger ? colors.danger : colors.actionText} />
+    <View style={{ padding: spacing.sm, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: surface }}>
+      <AppIcon name={icon} size={BADGE_ICON} color={glyph} />
+    </View>
+  );
+}
+
+/**
+ * 카드 안 빈 상태 한 줄: 중립 아이콘(18) + 보조색 문구. 문구가 기간을 밝혀("최근 7일", "오늘") 무엇이 비었는지 글로 전한다.
+ * 행동 버튼은 두지 않는다(토스·Stripe 위젯 빈 상태). 아이콘은 장식이라 스크린 리더는 문구만 읽는다.
+ */
+export function EmptyLine({ icon, text, testID, style }: { icon: DecorativeIconProps['name']; text: string; testID?: string; style?: StyleProp<ViewStyle> }) {
+  const colors = useNativeColors();
+
+  return (
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }, style]}>
+      <AppIcon name={icon} size={18} color={colors.secondaryText} />
+      <AppText testID={testID} variant="subhead" tone="secondary" style={{ flexShrink: 1 }}>
+        {text}
+      </AppText>
     </View>
   );
 }

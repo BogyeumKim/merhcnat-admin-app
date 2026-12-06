@@ -9,13 +9,13 @@ import { AppText } from '@/shared/ui/app-text';
 import type { DecorativeIconProps } from '@/shared/ui/decorative-icon.types';
 import { icons } from '@/shared/ui/icons';
 
-import { CardTitle, HomeCard, IconBadge, ROW_PADDING, RowDivider } from './home-card';
+import { CardTitle, EmptyLine, HomeCard, IconBadge, ROW_PADDING, RowDivider, type IconTone } from './home-card';
 
 export type TodoItem = {
   key: string;
   icon: DecorativeIconProps['name'];
-  /** `danger`: 실패처럼 바로 봐야 하는 일(옅은 오류색 배지). `neutral`: 진행 중인 일. */
-  tone: 'danger' | 'neutral';
+  /** 배지 색조: `danger`는 실패처럼 바로 봐야 하는 일, 그 밖은 내용 범주(`IconTone`). */
+  category: IconTone;
   label: string;
   count: number;
   onPress: () => void;
@@ -38,9 +38,7 @@ export function TodoCard({ items }: { items: readonly TodoItem[] }) {
       {items.length === 0 ? (
         <>
           <RowDivider />
-          <AppText testID="home-todo-empty" variant="subhead" tone="secondary" style={{ paddingVertical: ROW_PADDING }}>
-            {t('home.todoEmpty')}
-          </AppText>
+          <EmptyLine testID="home-todo-empty" icon={icons.emptyTodo} text={t('home.todoEmpty')} style={{ paddingVertical: ROW_PADDING }} />
         </>
       ) : null}
       {items.map((item) => {
@@ -52,8 +50,9 @@ export function TodoCard({ items }: { items: readonly TodoItem[] }) {
               testID={`home-todo-${item.key}`}
               label={`${item.label}, ${count}`}
               onPress={item.onPress}
+              highlight
               style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm + spacing.xs, paddingVertical: ROW_PADDING }}>
-              <IconBadge icon={item.icon} tone={item.tone} />
+              <IconBadge icon={item.icon} tone={item.category} />
               {/* 문구 | 건수(목록 행 표준): 건수는 늘 오른쪽 끝·세로 가운데, 길면 문구만 줄바꿈한다(접힌 Duo 영어에서 건수가 아래 줄로 내려갔다). */}
               <AppText variant="body" style={{ flex: 1 }}>
                 {item.label}

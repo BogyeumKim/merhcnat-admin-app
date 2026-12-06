@@ -5,8 +5,9 @@ import { useTranslation } from '@/shared/i18n';
 import { useAmountsHidden } from '@/shared/model/hide-amounts-store';
 import { spacing } from '@/shared/theme';
 import { AppText } from '@/shared/ui/app-text';
+import { icons } from '@/shared/ui/icons';
 
-import { CardTitle, HomeCard, ROW_PADDING, RowDivider } from './home-card';
+import { CardTitle, EmptyLine, HomeCard, ROW_PADDING, RowDivider } from './home-card';
 import { formatAmount } from '../model/format';
 import { withShares } from '../model/sales-math';
 import type { HomeSummary } from '../model/schemas';
@@ -15,7 +16,7 @@ import type { HomeSummary } from '../model/schemas';
  * "오늘 결제수단별 매출"(Square Dashboard의 결제 수단 위젯): 수단마다 [이름 / 비율] [금액] 한 행.
  * 수단 이름은 서버가 정한 표시 이름 그대로, 비율은 앱이 계산한다(`withShares`). 금액 숨기기에서는 금액만 가린다.
  * 한 줄에 들어가지 않으면 금액이 이름 아래 줄로 내려간다(`flexWrap`).
- * 서버가 보내지 않았거나 빈 목록이면 카드는 그대로 두고 수단 행 자리에 "아직 표시할 매출이 없어요" 한 줄(7일 카드와 같은 문구).
+ * 서버가 보내지 않았거나 빈 목록이면 카드는 그대로 두고 수단 행 자리에 "오늘 결제가 없어요" 한 줄(`EmptyLine`).
  */
 export function PaymentMethodsCard({ methods }: { methods: HomeSummary['paymentMethodSales'] }) {
   const { t } = useTranslation();
@@ -29,9 +30,7 @@ export function PaymentMethodsCard({ methods }: { methods: HomeSummary['paymentM
       {methods?.length ? null : (
         <>
           <RowDivider />
-          <AppText testID="home-methods-empty" variant="subhead" tone="secondary" style={{ paddingVertical: ROW_PADDING }}>
-            {t('home.salesEmpty')}
-          </AppText>
+          <EmptyLine testID="home-methods-empty" icon={icons.emptyChart} text={t('home.methodsEmpty')} style={{ paddingVertical: ROW_PADDING }} />
         </>
       )}
       {withShares(methods ?? []).map((method) => (

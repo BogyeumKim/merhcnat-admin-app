@@ -33,7 +33,7 @@ export function VatDeadlineCard({ deadline }: { deadline: VatDeadline | null }) 
         accessible
         accessibilityLabel={[t('home.vatTitle'), detail, spokenDays].filter(Boolean).join(', ')}
         style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm + spacing.xs }}>
-        <IconBadge icon={icons.taxDeadline} />
+        <IconBadge icon={icons.taxDeadline} tone="teal" />
         {/* 제목·기한 | D-n. 한 줄에 들어가지 않으면 D-n이 아래 줄로 내려간다. */}
         <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.sm + spacing.xs }}>
           <View style={{ flexGrow: 1, gap: spacing.xxs }}>

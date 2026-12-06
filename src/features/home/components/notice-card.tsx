@@ -20,6 +20,7 @@ function TagRow({ tag, text, testID, onPress }: { tag: string; text: string; tes
       testID={testID}
       label={`${tag}, ${text}`}
       onPress={onPress}
+      highlight
       style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm + spacing.xs, paddingVertical: ROW_PADDING }}>
       <View
         style={{
