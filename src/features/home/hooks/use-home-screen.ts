@@ -67,8 +67,9 @@ export function useHomeScreen() {
   /** 금액 한 칸: 못 불러옴 "-", 숨김 "••••••", 아니면 "1,250,000원". */
   const amount = (value: number | null | undefined) => {
     if (value == null) return { shown: '-', spoken: t('home.notLoadedA11y') };
-    if (amountsHidden) return { shown: t('home.hiddenAmount'), spoken: t('home.hiddenAmountA11y') };
     const shown = t('home.amount', { amount: formatAmount(value) });
+    // 숨김: 실제 금액 글자의 자리(높이·줄 수)를 그대로 잡아 둔다. "원"(한글 대체 글꼴)이 빠지면 줄 높이가 달라 카드가 움직였다.
+    if (amountsHidden) return { shown: t('home.hiddenAmount'), spoken: t('home.hiddenAmountA11y'), reserve: shown };
     return { shown, spoken: shown };
   };
 
@@ -83,17 +84,25 @@ export function useHomeScreen() {
         }
       : { title: summary?.storeName, subtitle: undefined, reserveSubtitle: false };
 
-  // "어제 이 시간보다 +N원": 금액을 숨기면 차액도 금액이라 생략한다.
+  // "어제 이 시간보다 +N원": 금액을 숨기면 차액도 가리되 줄은 남긴다(숨기기 전후 카드 높이가 같게).
   const yesterday = summary?.yesterdaySalesToNow;
   const todayDiff =
-    summary && yesterday != null && !amountsHidden
-      ? (() => {
-          const diff = summary.todaySales - yesterday;
-          const direction = diff > 0 ? 'up' : diff < 0 ? 'down' : 'same';
-          return t(`home.todayDiff.${direction}`, { amount: formatAmount(Math.abs(diff)) });
-        })()
+    summary && yesterday != null
+      ? amountsHidden
+        ? { shown: t('home.todayDiff.hidden'), spoken: t('home.todayDiff.hiddenA11y') }
+        : (() => {
+            const diff = summary.todaySales - yesterday;
+            const direction = diff > 0 ? 'up' : diff < 0 ? 'down' : 'same';
+            const shown = t(`home.todayDiff.${direction}`, { amount: formatAmount(Math.abs(diff)) });
+            return { shown, spoken: shown };
+          })()
       : undefined;
-  const hero: AmountView = { label: t('home.todaySales'), ...amount(summary?.todaySales), sub: todayDiff };
+  const hero: AmountView = {
+    label: t('home.todaySales'),
+    ...amount(summary?.todaySales),
+    sub: todayDiff?.shown,
+    subSpoken: todayDiff?.spoken,
+  };
 
   // 정산 예정: 입금일이 오늘이면 "오늘 입금 예정", 아니면 "다음 입금 12월 8일". 예정이 없으면 "예정 없음".
   const depositDate = summary?.nextDepositDate;

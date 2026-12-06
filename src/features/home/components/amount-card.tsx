@@ -6,8 +6,11 @@ import { AppText } from '@/shared/ui/app-text';
 
 import { CardAction, HomeCard } from './home-card';
 
-/** 화면 훅이 만든 금액 한 칸: 보이는 글자와 스크린 리더 문장(숨김 "금액 숨김", 못 불러옴 "불러오지 못함"). */
-export type AmountView = { label: string; shown: string; spoken: string; sub?: string };
+/**
+ * 화면 훅이 만든 금액 한 칸: 보이는 글자와 스크린 리더 문장(숨김 "금액 숨김", 못 불러옴 "불러오지 못함").
+ * `reserve`: 금액을 숨겼을 때 자리만 잡아 둘 실제 금액(보이지 않게 깔아 숨기기 전후로 카드 크기가 같다).
+ */
+export type AmountView = { label: string; shown: string; spoken: string; reserve?: string; sub?: string; subSpoken?: string };
 
 type Props = PropsWithChildren<{
   testID: string;
@@ -31,14 +34,28 @@ export function AmountCard({ testID, view, action, hero = false, children }: Pro
         <View
           testID={`${testID}-amount`}
           accessible
-          accessibilityLabel={[view.label, view.spoken, view.sub].filter(Boolean).join(', ')}
+          accessibilityLabel={[view.label, view.spoken, view.subSpoken ?? view.sub].filter(Boolean).join(', ')}
           style={{ flexGrow: 1, gap: spacing.xs }}>
           <AppText variant={hero ? 'label' : 'subhead'} tone="secondary">
             {view.label}
           </AppText>
-          <AppText variant={hero ? 'display' : 'figure'} tabular>
-            {view.shown}
-          </AppText>
+          {view.reserve ? (
+            <View>
+              <AppText variant={hero ? 'display' : 'figure'} tabular style={{ opacity: 0 }}>
+                {view.reserve}
+              </AppText>
+              {/* 줄 높이가 달라(한글 대체 글꼴 없음) 위에 붙지 않게 잡아 둔 자리의 세로 가운데에 둔다. */}
+              <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, justifyContent: 'center' }}>
+                <AppText variant={hero ? 'display' : 'figure'} tabular>
+                  {view.shown}
+                </AppText>
+              </View>
+            </View>
+          ) : (
+            <AppText variant={hero ? 'display' : 'figure'} tabular>
+              {view.shown}
+            </AppText>
+          )}
           {view.sub ? (
             <AppText variant="subhead" tone="secondary" tabular>
               {view.sub}

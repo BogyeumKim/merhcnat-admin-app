@@ -302,6 +302,8 @@ export const en = {
       up: '+₩{{amount}} vs. this time yesterday',
       down: '-₩{{amount}} vs. this time yesterday',
       same: 'Same as this time yesterday',
+      hidden: '•••••• vs. this time yesterday',
+      hiddenA11y: 'Change vs. this time yesterday hidden',
     },
     nextDepositOn: 'Next payout {{date}}',
     shortcutsTitle: 'Shortcuts',

@@ -305,6 +305,9 @@ export const ko: typeof en = {
       up: '어제 이 시간보다 +{{amount}}원',
       down: '어제 이 시간보다 -{{amount}}원',
       same: '어제 이 시간과 같아요',
+      /** 금액 숨김: 줄을 남겨 숨기기 전후로 카드 높이가 같다. */
+      hidden: '어제 이 시간보다 ••••••',
+      hiddenA11y: '어제 이 시간 대비 금액 숨김',
     },
     nextDepositOn: '다음 입금 {{date}}',
     shortcutsTitle: '바로가기',
