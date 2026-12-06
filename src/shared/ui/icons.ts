@@ -64,6 +64,10 @@ export const icons = {
   taxDeadline: Icon.select({ ios: 'calendar.badge.clock', android: import('@expo/material-symbols/event.xml') }),
   /** 처리 중인 취소 요청("확인할 일" 행). 되돌리기 화살표 = 결제 취소. */
   cancelRequest: Icon.select({ ios: 'arrow.uturn.backward', android: import('@expo/material-symbols/undo.xml') }),
+  /** 홈 카드 빈 상태 줄: 매출 차트 카드(최근 7일·결제수단별·리포트)에 보일 값이 없음. */
+  emptyChart: Icon.select({ ios: 'chart.bar', android: import('@expo/material-symbols/bar_chart.xml') }),
+  /** 홈 확인할 일 빈 상태 줄: 할 일이 없음. */
+  emptyTodo: Icon.select({ ios: 'checkmark.circle', android: import('@expo/material-symbols/check_circle.xml') }),
 
   // 홈 자주 쓰는 기능(웹 거래 탭 화면)
   paymentRequest: Icon.select({ ios: 'paperplane', android: import('@expo/material-symbols/send.xml') }),
