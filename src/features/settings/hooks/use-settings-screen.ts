@@ -3,11 +3,12 @@ import { Linking } from 'react-native';
 
 import { setLanguage, SUPPORTED_LANGUAGES, useCurrentLanguage, useTranslation } from '@/shared/i18n';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
+import { useAmountsHidden, useSetAmountsHidden } from '@/shared/model/hide-amounts-store';
 
 import { usePushPermission } from './use-push-permission';
 
 /**
- * 설정 화면의 동작: 알림 권한 표시 문구, OS 설정 열기, 비밀번호 변경 이동, 언어 변경.
+ * 설정 화면의 동작: 알림 권한 표시 문구, OS 설정 열기, 비밀번호 변경 이동, 언어 변경, 금액 숨기기(홈 맨 아래 링크와 같은 설정).
  * 화면(`settings-screen.tsx`)은 렌더링만 한다.
  */
 export function useSettingsScreen() {
@@ -22,8 +23,13 @@ export function useSettingsScreen() {
     unavailable: t('settings.pushUnavailable'),
   }[push];
 
+  const amountsHidden = useAmountsHidden();
+  const setAmountsHidden = useSetAmountsHidden();
+
   return {
     language,
+    amountsHidden,
+    setAmountsHidden,
     pushLabel,
     openSystemSettings: () => void Linking.openSettings(),
     openChangePassword: () => navigateOnce(() => router.push('/settings-password')),

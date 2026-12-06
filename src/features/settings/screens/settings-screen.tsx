@@ -42,6 +42,11 @@ export default function SettingsScreen() {
                 menu: { options: LANGUAGE_OPTIONS, selected: settings.language, onSelect: settings.changeLanguage },
                 testID: 'settings-language',
               },
+              {
+                label: t('settings.hideAmounts'),
+                toggle: { value: settings.amountsHidden, onValueChange: settings.setAmountsHidden },
+                testID: 'settings-hide-amounts',
+              },
               { label: t('settings.appNotifications'), value: settings.pushLabel, onPress: settings.openSystemSettings, testID: 'settings-open-system' },
             ]}
           />
