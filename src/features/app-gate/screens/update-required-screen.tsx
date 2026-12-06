@@ -1,14 +1,14 @@
-import { Column, Row, Spacer } from '@expo/ui';
+import { Column } from '@expo/ui';
 import { Redirect } from 'expo-router';
 
 import { useTranslation } from '@/shared/i18n';
 import { useBlockBackButton } from '@/shared/lib/use-block-back-button';
 import { blockingFallbackHref } from '@/shared/model/blocking-payload';
-import { radius, spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
+import { radius, spacing, useNativeColors } from '@/shared/theme';
 import { BlockingScreenLayout } from '@/shared/ui/blocking-screen-layout';
 import { DecorativeIcon } from '@/shared/ui/decorative-icon';
+import { FitRow } from '@/shared/ui/fit-row';
 import { icons } from '@/shared/ui/icons';
-import { EXPAND_SIZE } from '@/shared/ui/list-row-metrics';
 import { NativeText } from '@/shared/ui/native-text';
 
 import { useUpdateRequired } from '../hooks/use-update-required';
@@ -39,49 +39,26 @@ export default function UpdateRequiredScreen() {
 const CARD_PADDING = spacing.md + spacing.xs;
 
 /**
- * "지금 1.0.0 → 최신 1.1.0" 카드. 큰 글꼴(`isLargeText`)에서는 한 줄에 들어가지 않아(Compose `Row`는 앞 문구가 폭을 먼저 가져가
- * 뒤 문구가 0 폭이 된다) 위아래로 쌓고 화살표를 아래 방향으로 바꾼다.
+ * "지금 1.0.0 → 최신 1.1.0" 카드. 한 줄에 들어가지 않으면(큰 글꼴·좁은 창) `FitRow`가 위아래로 쌓는다(글꼴 배율로 분기하지 않음).
  */
 function VersionCompare({ current, required }: { current: string; required: string | undefined }) {
   const { t } = useTranslation();
   const colors = useNativeColors();
-  const { isLargeText } = useWindowLayout();
   const card = { width: '100%' as const, padding: CARD_PADDING, borderRadius: radius.lg, backgroundColor: colors.infoSurface };
-  const currentText = (
-    <NativeText variant="subhead" tone="secondary" tabular>
-      {t('updateRequired.current', { version: current })}
-    </NativeText>
-  );
-  const latestText = required ? (
-    <NativeText variant="label" tabular>
-      {t('updateRequired.latest', { version: required })}
-    </NativeText>
-  ) : null;
 
-  if (isLargeText) {
-    return (
-      <Column alignment="center" spacing={spacing.xs} style={card}>
-        {currentText}
-        {latestText ? (
-          <>
-            <DecorativeIcon name={icons.chevronDown} size={EXPAND_SIZE} color={colors.secondaryText} />
-            {latestText}
-          </>
-        ) : null}
-      </Column>
-    );
-  }
   return (
-    <Row alignment="center" spacing={spacing.md} style={card}>
-      <Spacer flexible />
-      {currentText}
-      {latestText ? (
-        <>
-          <DecorativeIcon name={icons.arrowRight} size={16} color={colors.secondaryText} />
-          {latestText}
-        </>
-      ) : null}
-      <Spacer flexible />
-    </Row>
+    <Column alignment="center" style={card}>
+      <FitRow spacing={spacing.md} stackedSpacing={spacing.xs}>
+        <NativeText variant="subhead" tone="secondary" tabular>
+          {t('updateRequired.current', { version: current })}
+        </NativeText>
+        {required ? <DecorativeIcon name={icons.arrowRight} size={16} color={colors.secondaryText} /> : null}
+        {required ? (
+          <NativeText variant="label" tabular>
+            {t('updateRequired.latest', { version: required })}
+          </NativeText>
+        ) : null}
+      </FitRow>
+    </Column>
   );
 }
