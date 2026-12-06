@@ -6,8 +6,9 @@ import { DecorativeIcon } from '@/shared/ui/decorative-icon';
 import { Divider } from '@/shared/ui/divider';
 import { FILL_ROW } from '@/shared/ui/fill-row';
 import { icons } from '@/shared/ui/icons';
+import { EXPAND_SIZE } from '@/shared/ui/list-row-metrics';
 import { NativeText } from '@/shared/ui/native-text';
-import { pressableA11y } from '@/shared/ui/pressable-a11y';
+import { PressableBox } from '@/shared/ui/pressable-box';
 
 import type { HelpItemId } from '../hooks/use-login-help';
 
@@ -27,18 +28,14 @@ export function HelpItem({ id, open, onToggle }: { id: HelpItemId; open: boolean
     <Column style={{ width: '100%' }}>
       <Divider color={colors.hairline} />
       <Column spacing={spacing.sm} style={{ width: '100%', paddingVertical: spacing.sm + spacing.xs }}>
-        <Row
-          testID={`help-${id}`}
-          alignment="center"
-          spacing={spacing.sm}
-          onPress={onToggle}
-          modifiers={pressableA11y(title, state)}
-          style={{ width: '100%', paddingVertical: spacing.xs }}>
-          <Column modifiers={FILL_ROW}>
-            <NativeText variant="headline">{title}</NativeText>
-          </Column>
-          <DecorativeIcon name={open ? icons.chevronUp : icons.chevronDown} size={22} color={colors.secondaryText} />
-        </Row>
+        <PressableBox testID={`help-${id}`} onPress={onToggle} label={title} value={state} style={{ width: '100%', paddingVertical: spacing.xs }}>
+          <Row alignment="center" spacing={spacing.sm} style={{ width: '100%' }}>
+            <Column modifiers={FILL_ROW}>
+              <NativeText variant="headline">{title}</NativeText>
+            </Column>
+            <DecorativeIcon name={open ? icons.chevronUp : icons.chevronDown} size={EXPAND_SIZE} color={colors.secondaryText} />
+          </Row>
+        </PressableBox>
         {open ? (
           <>
             <NativeText tone="secondary">{t(`auth.help.items.${id}.body`)}</NativeText>

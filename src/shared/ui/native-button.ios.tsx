@@ -63,8 +63,9 @@ export function NativeButton({
           : [SHAPE];
   const buttonModifiers = accessibilityLabel ? [...shapeModifiers, accessibilityLabelModifier(accessibilityLabel)] : shapeModifiers;
   const contentColor =
-    variant === 'secondary' ? colors.actionText : variant === 'filled' ? colors.onAction : variant === 'tonal' ? colors.ink : colors.action;
-  const labelModifiers = variant === 'secondary' ? [LABEL, foregroundStyle(colors.actionText)] : [LABEL];
+    variant === 'secondary' ? colors.actionText : variant === 'filled' ? colors.onAction : variant === 'tonal' ? colors.ink : colors.secondaryText;
+  // text: 중립 회색(빨강은 주 행동에만, 2026-12-06). 시스템 tint 대신 라벨 색을 직접 준다.
+  const labelModifiers = variant === 'secondary' || variant === 'text' ? [LABEL, foregroundStyle(contentColor)] : [LABEL];
   const text = <Text modifiers={labelModifiers}>{label}</Text>;
   const content = leading ? (
     <Row

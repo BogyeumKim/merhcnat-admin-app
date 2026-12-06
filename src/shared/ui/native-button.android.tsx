@@ -77,7 +77,7 @@ export function NativeButton({
   const common = { onClick: disabled ? undefined : loading ? noop : onPress, enabled: !disabled, modifiers };
   const padded = { ...common, contentPadding: CONTENT_PADDING };
   const contentColor =
-    variant === 'tonal' ? colors.text : variant === 'secondary' ? colors.actionText : variant === 'filled' ? colors.onAction : colors.action;
+    variant === 'tonal' ? colors.text : variant === 'secondary' ? colors.actionText : variant === 'filled' ? colors.onAction : colors.secondaryText;
   const content = (
     <Box
       contentAlignment="center"
@@ -116,7 +116,8 @@ export function NativeButton({
   }
   if (variant === 'text') {
     return (
-      <TextButton {...common} colors={{ contentColor: colors.action }}>
+      // 중립 회색 텍스트 버튼(빨강은 주 행동에만, 2026-12-06).
+      <TextButton {...common} colors={{ contentColor: colors.secondaryText }}>
         {content}
       </TextButton>
     );

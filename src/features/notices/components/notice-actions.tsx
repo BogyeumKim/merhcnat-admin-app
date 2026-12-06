@@ -5,7 +5,7 @@ import { spacing, useNativeColors } from '@/shared/theme';
 import { Divider } from '@/shared/ui/divider';
 import { NativeHost } from '@/shared/ui/native-host';
 import { NativeText } from '@/shared/ui/native-text';
-import { pressableA11y } from '@/shared/ui/pressable-a11y';
+import { PressableBox } from '@/shared/ui/pressable-box';
 
 type NoticeActionsProps = { onHideToday: () => void; onClose: () => void; bottomInset: number };
 
@@ -22,20 +22,15 @@ export function NoticeActions({ onHideToday, onClose, bottomInset }: NoticeActio
       <Column style={{ width: '100%', paddingBottom: bottomInset }}>
         <Divider color={colors.tonal} />
         <Row alignment="center" style={{ width: '100%' }}>
-          <Column
-            testID="notice-hide-today"
-            alignment="center"
-            onPress={onHideToday}
-            modifiers={pressableA11y()}
-            style={{ width: '49.5%', paddingVertical: spacing.md }}>
+          <PressableBox testID="notice-hide-today" alignment="center" onPress={onHideToday} style={{ width: '49.5%', paddingVertical: spacing.md }}>
             <NativeText tone="secondary">{t('notices.hideToday')}</NativeText>
-          </Column>
+          </PressableBox>
           <Column style={{ width: 1, height: 20, backgroundColor: colors.tonal }}>
             <Spacer />
           </Column>
-          <Column testID="notice-close" alignment="center" onPress={onClose} modifiers={pressableA11y()} style={{ width: '49.5%', paddingVertical: spacing.md }}>
+          <PressableBox testID="notice-close" alignment="center" onPress={onClose} style={{ width: '49.5%', paddingVertical: spacing.md }}>
             <NativeText variant="headline">{t('notices.close')}</NativeText>
-          </Column>
+          </PressableBox>
         </Row>
       </Column>
     </NativeHost>

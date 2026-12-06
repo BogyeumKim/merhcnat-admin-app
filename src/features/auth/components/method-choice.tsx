@@ -12,9 +12,10 @@ import { FormAlert } from '@/shared/ui/form-alert';
 import { IconButton } from '@/shared/ui/icon-button';
 import { icons } from '@/shared/ui/icons';
 import { LinkText } from '@/shared/ui/link-text';
+import { DISCLOSURE_SIZE } from '@/shared/ui/list-row-metrics';
 import { NativeButton } from '@/shared/ui/native-button';
 import { NativeText } from '@/shared/ui/native-text';
-import { pressableA11y } from '@/shared/ui/pressable-a11y';
+import { PressableBox } from '@/shared/ui/pressable-box';
 import { SheetFormScreen } from '@/shared/ui/sheet-form-screen';
 import { Spinner } from '@/shared/ui/spinner';
 
@@ -51,7 +52,7 @@ const GLYPHS = {
 const TILE = 44;
 const GLYPH = 22;
 const CARD_RING = 1.5;
-const TRAILING = 18;
+const TRAILING = DISCLOSURE_SIZE;
 /** 발송 중 다른 카드: 눌리지 않음을 흐림으로 보인다(색만이 아니라 탭도 막는다). */
 const DIMMED = 0.5;
 
@@ -160,13 +161,13 @@ export function MethodChoice({ methods, recentMethod, sendingMethod, errorMessag
           // 카드 하나를 버튼 하나로 읽는다: "카카오톡, 최근 사용, 010-****-0000 알림톡으로 받기".
           const a11yLabel = [name, recent ? t('auth.verify.recent') : null, hintOf(option)].filter((part) => part !== null).join(', ');
           return (
-            <Column
+            <PressableBox
               key={option.method}
               testID={`channel-${option.method}`}
               onPress={() => {
                 if (!sending) onChoose(option.method);
               }}
-              modifiers={pressableA11y(a11yLabel)}
+              label={a11yLabel}
               style={{
                 width: '100%',
                 padding: CARD_RING,
@@ -197,7 +198,7 @@ export function MethodChoice({ methods, recentMethod, sendingMethod, errorMessag
                   <DecorativeIcon name={icons.chevronRight} size={TRAILING} color={colors.secondaryText} />
                 )}
               </Row>
-            </Column>
+            </PressableBox>
           );
         })}
       </Column>

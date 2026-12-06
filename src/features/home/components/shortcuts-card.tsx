@@ -8,6 +8,7 @@ import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
 import type { DecorativeIconProps } from '@/shared/ui/decorative-icon.types';
 import { icons } from '@/shared/ui/icons';
+import { DISCLOSURE_SIZE } from '@/shared/ui/list-row-metrics';
 
 import { CardTitle, HomeCard, IconBadge, ROW_PADDING, RowDivider, type Category } from './home-card';
 
@@ -74,7 +75,7 @@ function ShortcutRow({ item }: { item: Shortcut }) {
           </AppText>
         </View>
       ) : null}
-      {item.onPress ? <AppIcon name={icons.chevronRight} size={18} color={colors.secondaryText} /> : null}
+      {item.onPress ? <AppIcon name={icons.chevronRight} size={DISCLOSURE_SIZE} color={colors.secondaryText} /> : null}
     </>
   );
   const row = { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + spacing.xs, paddingVertical: ROW_PADDING } as const;

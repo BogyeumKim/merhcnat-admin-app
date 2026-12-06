@@ -7,6 +7,7 @@ import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
 import type { DecorativeIconProps } from '@/shared/ui/decorative-icon.types';
 import { icons } from '@/shared/ui/icons';
+import { DISCLOSURE_SIZE } from '@/shared/ui/list-row-metrics';
 
 import { CardTitle, EmptyLine, HomeCard, IconBadge, ROW_PADDING, RowDivider, type IconTone } from './home-card';
 
@@ -67,7 +68,7 @@ export function TodoCard({ items }: { items: readonly TodoItem[] | null }) {
                   {count}
                 </AppText>
               ) : null}
-              <AppIcon name={icons.chevronRight} size={18} color={colors.secondaryText} />
+              <AppIcon name={icons.chevronRight} size={DISCLOSURE_SIZE} color={colors.secondaryText} />
             </AppPressable>
           </Fragment>
         );

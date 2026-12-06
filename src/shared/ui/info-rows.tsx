@@ -6,7 +6,7 @@ import { Divider } from './divider';
 import { FILL_ROW } from './fill-row';
 import { FitRow } from './fit-row';
 import { icons } from './icons';
-import { LIST_ROW_INSET, LIST_ROW_PADDING } from './list-row-metrics';
+import { DISCLOSURE_SIZE, LIST_ROW_INSET, LIST_ROW_PADDING } from './list-row-metrics';
 import { MenuRow } from './menu-row';
 import type { MenuRowOption } from './menu-row.types';
 import { NativeSwitch } from './native-switch';
@@ -37,7 +37,6 @@ type InfoRow = {
  */
 type InfoRowsVariant = 'status' | 'settings';
 
-const CHEVRON = 14;
 /** 스위치 행의 위아래 여백: 스위치 자체가 글자 줄보다 높아(Android 48dp 터치 영역, iOS 31pt) 글자 행보다 줄인다. */
 const TOGGLE_PADDING = spacing.xs;
 
@@ -107,7 +106,7 @@ export function InfoRows({ rows, variant = 'status' }: { rows: readonly InfoRow[
 /** 행 끝 표시 아이콘(쉐브론·메뉴 표시, 장식). */
 function Accessory({ icon }: { icon: typeof icons.chevronRight }) {
   const colors = useNativeColors();
-  return <Icon name={icon} size={CHEVRON} color={colors.secondaryText} />;
+  return <Icon name={icon} size={DISCLOSURE_SIZE} color={colors.secondaryText} />;
 }
 
 /** 라벨(왼쪽)과 값(오른쪽 끝). 한 줄에 들어가지 않으면 라벨 아래에 값을 쌓는다. 값이 없으면 라벨만. */

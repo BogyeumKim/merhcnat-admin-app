@@ -8,6 +8,7 @@ import { radius, spacing, useNativeColors, useWindowLayout } from '@/shared/them
 import { BlockingScreenLayout } from '@/shared/ui/blocking-screen-layout';
 import { DecorativeIcon } from '@/shared/ui/decorative-icon';
 import { icons } from '@/shared/ui/icons';
+import { EXPAND_SIZE } from '@/shared/ui/list-row-metrics';
 import { NativeText } from '@/shared/ui/native-text';
 
 import { useUpdateRequired } from '../hooks/use-update-required';
@@ -64,7 +65,7 @@ function VersionCompare({ current, required }: { current: string; required: stri
         {currentText}
         {latestText ? (
           <>
-            <DecorativeIcon name={icons.chevronDown} size={16} color={colors.secondaryText} />
+            <DecorativeIcon name={icons.chevronDown} size={EXPAND_SIZE} color={colors.secondaryText} />
             {latestText}
           </>
         ) : null}

@@ -7,7 +7,7 @@ export type NativeButtonProps = {
   onPress: () => void;
   /**
    * 역할: `filled` 주 행동(action 빨강, 화면에 하나), `secondary` 주가 아닌 긍정 행동(옅은 빨강 tonal: 다시 시도 등),
-   * `tonal` 취소·닫기·나중에(옅은 회색 pill), `text` 키보드 위 폼 footer의 보조 동작.
+   * `tonal` 취소·닫기·나중에(옅은 회색 pill), `text` 키보드 위 폼 footer의 보조 동작(중립 회색 글자, 2026-12-06).
    */
   variant?: 'filled' | 'secondary' | 'tonal' | 'text';
   disabled?: boolean;
