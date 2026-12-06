@@ -32,8 +32,13 @@ export const ko: typeof en = {
   },
   /** WebView 탭(거래·정산·전체메뉴)의 네이티브 로딩·오류 화면. */
   web: {
+    loadFailedLater: '잠시 후 다시 시도해 주세요.',
+    loadFailedTitle: {
+      transactions: '거래내역을 불러오지 못했어요',
+      settlement: '정산내역을 불러오지 못했어요',
+      menu: '전체메뉴를 불러오지 못했어요',
+    },
     loading: '화면을 불러오는 중',
-    loadFailedTitle: '화면을 불러오지 못했어요',
     loadFailedMessage: '인터넷 연결을 확인한 뒤 다시 시도해 주세요.',
   },
   validation: {

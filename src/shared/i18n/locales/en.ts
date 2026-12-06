@@ -29,8 +29,13 @@ export const en = {
   },
   /** WebView 탭(거래·정산·전체메뉴)의 네이티브 로딩·오류 화면. */
   web: {
+    loadFailedLater: 'Please try again in a moment.',
+    loadFailedTitle: {
+      transactions: "Couldn't load transactions",
+      settlement: "Couldn't load settlements",
+      menu: "Couldn't load the menu",
+    },
     loading: 'Loading the screen',
-    loadFailedTitle: "Couldn't load this screen",
     loadFailedMessage: 'Check your internet connection and try again.',
   },
   validation: {

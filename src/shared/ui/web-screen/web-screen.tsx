@@ -10,7 +10,7 @@ import { useNativeColors } from '@/shared/theme';
 
 import { parseWebMessage, serializeAppMessage, type AppMessage, type WebMessage } from './bridge-messages';
 import { isWebOrigin, originOf, WEB_ORIGIN, webUrl } from './web-origin';
-import { WebScreenStatus } from './web-screen-status';
+import { WebScreenStatus, type WebFailure } from './web-screen-status';
 
 /** 문서는 받았는데 웹이 첫 화면(`nav.state`)을 알리지 않으면 실패로 본다. 토큰 왕복과 lazy chunk를 받기에 충분한 시간. */
 const READY_TIMEOUT_MS = 15_000;
@@ -38,9 +38,11 @@ type WebScreenProps = {
   /** 문서를 처음부터 다시 불러오기 시작했다(재시도, 프로세스 종료 후 복구). 웹 상태(경로·뒤로가기)를 잊어야 한다. */
   onReload?: () => void;
   ref?: Ref<WebScreenController>;
+  /** 실패 화면 제목: 어느 화면을 못 불러왔는지("거래내역을 불러오지 못했어요"). */
+  failureTitle: string;
 };
 
-type Phase = 'loading' | 'ready' | 'error';
+type Phase = 'loading' | 'ready' | WebFailure;
 
 /**
  * 모든 웹 화면이 거치는 단 하나의 `react-native-webview` 호스트(`.claude/rules/webview.md`).
@@ -56,7 +58,7 @@ type Phase = 'loading' | 'ready' | 'error';
  *   Android WebView `textZoom`은 100으로 고정한다. 기본값은 시스템 배율을 따라 글자가 두 번 커진다.
  * 토큰은 URL·쿠키·`injectedJavaScript`로 넣지 않는다. 브리지(`post`)로만 보내며, 보내는 쪽(`features/web-tabs`)이 시점을 정한다.
  */
-export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload, ref }: WebScreenProps) {
+export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload, ref, failureTitle }: WebScreenProps) {
   const webViewRef = useRef<WebView<object>>(null);
   /** 지금 WebView에 열린 문서 주소. 메시지·토큰은 이 주소가 웹 출처일 때만 주고받는다. */
   const currentUrlRef = useRef<string | undefined>(undefined);
@@ -82,7 +84,8 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
   function fail(reason: string) {
     // 개발 로그만(주소·토큰 없음). warn은 개발 화면에 LogBox 알림을 띄워 오류 화면을 가린다.
     if (__DEV__) console.info('[web-screen] 불러오기 실패', reason);
-    setPhase('error');
+    // 연결 실패만 "인터넷 연결을 확인"; HTTP 오류·준비 시간 초과는 "잠시 후 다시 시도"(사용자가 고칠 수 없는 쪽).
+    setPhase(reason.startsWith('network:') ? 'network' : 'server');
   }
 
   function remount() {
@@ -167,7 +170,7 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
           onContentProcessDidTerminate={remount}
           onRenderProcessGone={remount}
         />
-        {phase === 'ready' ? null : <WebScreenStatus failed={phase === 'error'} onRetry={remount} />}
+        {phase === 'ready' ? null : <WebScreenStatus failure={phase === 'loading' ? null : phase} failureTitle={failureTitle} onRetry={remount} />}
       </View>
     </View>
   );

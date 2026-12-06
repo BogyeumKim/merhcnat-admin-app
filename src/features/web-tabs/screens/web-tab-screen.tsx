@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { useTranslation } from '@/shared/i18n';
 import { useNativeColors } from '@/shared/theme';
 import { WebScreen } from '@/shared/ui/web-screen';
 
@@ -10,6 +11,7 @@ import type { WebTab } from '../model/web-paths';
 function WebTabScreen({ tab }: { tab: WebTab }) {
   const { initialPath, rootPath, controllerRef, initialQuery, onMessage, onReload } = useWebTab(tab);
   const { canvas } = useNativeColors();
+  const { t } = useTranslation();
 
   if (initialPath === null) return <View style={{ flex: 1, backgroundColor: canvas }} />;
   return (
@@ -20,6 +22,7 @@ function WebTabScreen({ tab }: { tab: WebTab }) {
       initialQuery={initialQuery}
       onMessage={onMessage}
       onReload={onReload}
+      failureTitle={t(`web.loadFailedTitle.${tab}`)}
     />
   );
 }
