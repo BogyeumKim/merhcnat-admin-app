@@ -1,4 +1,4 @@
-import type { NativeStackNavigationOptions } from 'expo-router';
+import { useRootNavigationState, type NativeStackNavigationOptions } from 'expo-router';
 import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 import { Stack } from 'expo-router/stack';
 
@@ -72,6 +72,18 @@ const REQUIRED_NOTICE: NativeStackNavigationOptions = { presentation: 'transpare
 const SCREEN_DEFAULTS_LIGHT: NativeStackNavigationOptions = { headerShown: false, statusBarStyle: 'dark' };
 const SCREEN_DEFAULTS_DARK: NativeStackNavigationOptions = { headerShown: false, statusBarStyle: 'light' };
 
+type StateLike = { routes: readonly { name: string; key?: string; params?: object; state?: StateLike }[] };
+
+/** 중첩된 내비게이션 상태에서 이름이 같은 첫 라우트(깊이 우선). */
+function findRoute(state: StateLike, name: string): StateLike['routes'][number] | undefined {
+  for (const route of state.routes) {
+    if (route.name === name) return route;
+    const nested = route.state ? findRoute(route.state, name) : undefined;
+    if (nested) return nested;
+  }
+  return undefined;
+}
+
 export function RootNavigator() {
   const { t } = useTranslation();
   useSessionEndedRedirect();
@@ -81,6 +93,10 @@ export function RootNavigator() {
   const { prefersFullSheet, fullSheetDetent } = useWindowLayout();
   // Android: 시트 모양(폭, 위 여백)은 `SheetSurface` 카드가 그린다(`sheetOptions`). iOS는 네이티브 시트.
   const floatingSheet = process.env.EXPO_OS === 'android';
+  // 옵션 함수 안의 `navigation.getState()`는 렌더 중 호출이라 경고가 난다. 루트 상태는 expo-router 훅으로 구독한다
+  // (컨테이너 상태라 이 스택은 expo-router 내부 루트 아래에 있어 이름으로 찾아 내려간다).
+  const tabsRoute = findRoute(useRootNavigationState(), '(tabs)');
+  const tabsTitle = t(tabLabelKey(tabsRoute ? getFocusedRouteNameFromRoute(tabsRoute) : undefined));
 
   return (
     <Stack screenOptions={scheme === 'dark' ? SCREEN_DEFAULTS_DARK : SCREEN_DEFAULTS_LIGHT}>
@@ -94,13 +110,7 @@ export function RootNavigator() {
           설정은 언어를 바꾸는 화면이다. iOS 뒤로 버튼은 기본적으로 이전 화면(헤더를 숨긴 `(tabs)`)의 제목을 쓰는데, 숨긴 헤더의 제목 변경은
           네이티브에 다시 반영되지 않아 언어를 바꿔도 이전 언어로 남았다. 보이는 화면의 `headerBackTitle`로 같은 값을 직접 넘긴다.
         */}
-        <Stack.Screen
-          name="settings/index"
-          options={({ navigation }) => {
-            const tabs = navigation.getState()?.routes.find((route: { name: string }) => route.name === '(tabs)');
-            return { headerBackTitle: t(tabLabelKey(tabs ? getFocusedRouteNameFromRoute(tabs) : undefined)) };
-          }}
-        />
+        <Stack.Screen name="settings/index" options={{ headerBackTitle: tabsTitle }} />
         {/* 설정 > 생체 인증 로그인. 뒤로 버튼 제목은 보이는 설정 화면의 제목이라 언어 변경도 따라간다. */}
         <Stack.Screen name="settings/biometric" />
         <Stack.Screen name="settings-password" />
