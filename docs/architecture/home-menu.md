@@ -1,6 +1,6 @@
 # 홈 / 전체메뉴 / 탭 구성
 
-레거시(`mms-mobile`)는 홈에 카드·차트·배너를 길게 늘어놓고 타입별 분기를 화면마다 했다. 새 앱은 **카테고리로 묶고**, 홈은 짧게 둔다.
+레거시(`mms-mobile`)는 홈에 카드·차트·배너를 길게 늘어놓고 타입별 분기를 화면마다 했다. 새 앱은 **카테고리로 묶고**, 홈은 "금액 카드 + 할 일 + 바로가기"만 두며 차트·목록·안내 카드는 웹 화면으로 보낸다(2026-12-06 재구성, 아래 "홈 재구성"). 홈은 앞으로 내용이 더 길어질 수 있다(내용은 사용자 실기 시연 후 결정).
 
 ## 구조
 
@@ -9,7 +9,7 @@
 - **홈**: 매출 요약 카드 등(아래 "현재 구현"). 상단 바: 알림만. 설정 진입점은 웹 전체메뉴 "설정"(`nav.openNative`) 하나다(임시 홈 톱니는 2026-11-29 제거).
 - **전체메뉴**: 웹이 그린다(메뉴 정의는 웹 `entities/menu/model/catalog.ts`, 로그아웃은 브리지 `auth.signOutRequest` → 앱 확인 대화상자). 네이티브 전체메뉴 화면(`menu-screen`, 카테고리 행)은 삭제했다.
 - 네이티브 `features/menu`에는 카탈로그(`MENU_CATALOG`, `/feature/[id]`의 id 검사)·`openMenuItem`·`/feature/[id]` 임시 화면만 남았다. 혜택·선지급·알림(공지 placeholder)은 화면이 생기기 전까지 임시 화면으로 연다.
-- 홈 카드 → 웹 탭 경로(`openWebTab(WEB_PATHS.x)`, 브리지 `nav.open`, 전달 방식은 `webview.md` "홈 카드 → 웹 경로"): 오늘 매출 → 거래 `/transactions/history?period=today`, 확인할 일: 결제 실패 → `/transactions/failed?period=today`, 처리 중인 취소 요청 → `/transactions/cancel-requests`(웹 nav 경로는 `period` 쿼리만 받아 상태 필터 없이 목록 전체가 열린다), 자주 쓰는 기능: 결제 요청 → 거래 탭 첫 화면 `/transactions`(웹에 문자·카카오톡을 합친 경로가 없음), 현금영수증 → `/transactions/cash-receipts`, 내 가맹점 > → `/menu/merchant-info`, 최신 공지 → `/menu/notices/<id>`, FAQ → `/menu/faq`, 확인할 일: 미입금·지급보류 → `/settlement/payout-holds`, 이번 주 정산 > 정산 달력 → `/settlement/calendar`, 매출 리포트 > 리포트 → `/transactions/sales-report`(세 경로는 2026-12-03 웹 세션 확정, 쿼리 없음). 이번 달 매출·입금 예정은 탭 루트만 연다. 웹 라우트 값은 `features/web-tabs/model/web-paths.ts` 한 곳(웹 카탈로그 `entities/menu/model/catalog.ts`의 page id와 맞춘다).
+- 홈 카드 → 웹 탭 경로(2026-12-06 재구성 뒤 홈에서 쓰는 경로: 오늘 매출 "내역", 확인할 일 세 행 + 가맹점 상태 → `/menu/merchant-info`, 정산 예정 "정산 달력", 이번 달 "리포트", 바로가기 결제 요청·현금영수증. 내 가맹점·공지·FAQ 카드는 홈에서 빠졌다. 이전 기록: `openWebTab(WEB_PATHS.x)`, 브리지 `nav.open`, 전달 방식은 `webview.md` "홈 카드 → 웹 경로"): 오늘 매출 → 거래 `/transactions/history?period=today`, 확인할 일: 결제 실패 → `/transactions/failed?period=today`, 처리 중인 취소 요청 → `/transactions/cancel-requests`(웹 nav 경로는 `period` 쿼리만 받아 상태 필터 없이 목록 전체가 열린다), 자주 쓰는 기능: 결제 요청 → 거래 탭 첫 화면 `/transactions`(웹에 문자·카카오톡을 합친 경로가 없음), 현금영수증 → `/transactions/cash-receipts`, 내 가맹점 > → `/menu/merchant-info`, 최신 공지 → `/menu/notices/<id>`, FAQ → `/menu/faq`, 확인할 일: 미입금·지급보류 → `/settlement/payout-holds`, 이번 주 정산 > 정산 달력 → `/settlement/calendar`, 매출 리포트 > 리포트 → `/transactions/sales-report`(세 경로는 2026-12-03 웹 세션 확정, 쿼리 없음). 이번 달 매출·입금 예정은 탭 루트만 연다. 웹 라우트 값은 `features/web-tabs/model/web-paths.ts` 한 곳(웹 카탈로그 `entities/menu/model/catalog.ts`의 page id와 맞춘다).
 
 ## 단일 출처
 
@@ -116,7 +116,7 @@
 
 ## 레퍼런스 기반 디자인 정리 (2026-12-06)
 
-근거: `docs/ui-references/`(토스·SOL·당근 실기 조사). 이전 홈 컴포넌트는 `features/home/components/legacy-20261206/`에 백업(import 없음, 타입체크·린트만).
+근거: `docs/ui-references/`(토스·SOL·당근 실기 조사). 이전 홈 컴포넌트는 `features/home/components/legacy-20261206/`에 백업(import 없음. 재구성 뒤 지운 모델·키를 참조해 `tsconfig`·ESLint에서 `legacy-*` 폴더를 제외했다). 아래 오류·[다시 시도]·빈 상태(7일·결제수단·리포트)·내 가맹점 항목은 "홈 재구성"으로 대체됐다.
 
 - **범주 아이콘 색**: 콘텐츠 아이콘 배지·바로가기 타일은 범주 색(`colors.ts` `category*`, 글리프 / 옅은 바탕). 결제·취소 요청·첫 결제 violet, 선지급·정산 indigo, 현금영수증·부가세 teal, 공지 amber·혜택 green(지금 배지 없음), 실패·지급보류 danger. 도구·이동 아이콘은 중립(`tonal` 위 `secondaryText`). 범주 색은 아이콘 전용이고 링크·선택·본문 글자에 쓰지 않는다. 표는 `use-home-screen.ts`의 `todos`/`quickActions` 데이터(`category`)와 `home-card.tsx` `TONE_COLORS`.
 - **버튼**: 첫 불러오기 실패의 [다시 시도]는 `secondary`(옅은 빨강 tonal). 홈 `HomeButton`의 `outlined`는 삭제(다크 라벨 대비 3.40).
@@ -125,3 +125,16 @@
 - **빈 상태 줄**: `EmptyLine`(중립 18 아이콘 + 보조색 문구)이 기간을 밝힌다: 최근 7일 "최근 7일 매출이 없어요", 결제수단 "오늘 결제가 없어요", 리포트 "이번 주 매출이 없어요", 확인할 일 "확인할 일이 없어요".
 - **내 가맹점 상태 행**: 늘 보인다. 정상이 아니면 본문색 "확인 필요" + 주의 아이콘(warning). 문구는 더미(`docs/pending-decisions.md`).
 - **누름 표시**: iOS 카드·목록 행은 `tonal` 바탕, 작은 대상은 0.7 투명도. 원형 아이콘 버튼은 원 안에서만 리플.
+
+## 홈 재구성 (2026-12-06, 사용자 승인)
+
+근거: `docs/ui-references/`(토스 홈 "12월에 쓴 돈 [내역]", 신한 SOL "12월 소비 ↻"·하단 "금액 숨기기", 당근페이 잔액 ↻). 토스를 그대로 베끼지 않고 가맹점 업무(정산·할 일)에 맞춘다. 재구성 전 화면은 `legacy-20261206/`.
+
+- **카드(한 칸 순서 = `HOME_CARDS`)**: 상단 이름표 + 알림 → **오늘 매출**(큰 금액, "어제 이 시간보다 +N원", 오른쪽 회색 [내역], 맨 아래 "HH:mm 기준 ↻") → **확인할 일**(결제 실패·취소 요청·미입금·지급보류 + 가맹점 상태가 정상이 아니면 "가맹점 상태 확인 필요" amber 행, 0건 행은 숨김) → **정산 예정**("다음 입금 12월 8일"/"오늘 입금 예정" + 큰 금액 + [정산 달력]) → **이번 달 매출**(큰 금액 + 지난달 같은 날 비교 한 줄 + [리포트]) → **바로가기**(범주 배지 + 제목 + 회색 한 줄 설명 + 쉐브론: 결제 요청·현금영수증·선지급 신청(모든 계정)·부가세 신고(D-day 이름표, 누를 수 없는 안내 행)) → **첫 결제 안내**(결제가 없을 때만) → 가운데 글자 링크 "금액 숨기기/금액 보기".
+- **두 칸**: 넓은 칸 = 오늘 매출 → 확인할 일 → 이번 달 매출, 좁은 칸 = 정산 예정 → 바로가기 → 첫 결제. 확인할 일을 이번 달 매출보다 위에 둔 것은 한 칸 순서(할 일이 금액 카드 사이에서 먼저 보임)를 두 칸에서도 지키기 위해서다.
+- **삭제**: 모든 차트(최근 7일·결제수단별·매출 리포트 미리보기·이번 주 정산 목록), 내 가맹점, 공지, 고객센터, 약관 줄, 대표 카드 눈 아이콘, 오류 카드(`SummaryStatus`). 관련 컴포넌트·i18n 키·스키마 필드(`approvalCount` 등)·스켈레톤 id를 지웠다. knip은 설치돼 있지 않아 grep으로 확인했다.
+- **새로고침·실패(오류 카드 없음)**: 대표 카드 맨 아래 "HH:mm 기준 ↻"가 늘 보인다(↻ 44 터치, 중립색, 새로고침 중 회전, 동작 줄이기면 회전 없음). 당겨서 새로고침(`RefreshControl`)도 같은 새로고침이다. 첫 불러오기가 실패하면 스켈레톤을 계속 두지 않고 같은 카드를 그리되 금액은 "-"(스크린 리더 "불러오지 못함"), 상태 글자는 "불러오지 못했어요 ↻", 확인할 일은 "불러오지 못했어요" 한 줄이다. 배치는 바뀌지 않는다. 캐시가 있는 새로고침 실패는 이전 값을 유지하고 토스트로만 알린다.
+- **금액 숨기기**: 홈 맨 아래 글자 링크와 설정 > 일반의 스위치가 같은 store(`shared/model/hide-amounts-store.ts`, 기기에 기억, 웹 탭 `prefs.hideAmounts`)를 바꾼다. 숨기면 어제 대비 차액도 금액이라 숨긴다.
+- **아이콘**: 상단·도구 아이콘(알림, ↻, 뒤로, 닫기)은 중립색 채움/둥근 계열(SF `.fill`, Material Symbols Rounded), 콘텐츠 아이콘은 범주 색 `IconBadge`. 아이콘은 `shared/ui/icons.ts`에서만.
+- **컴포넌트**: `AmountCard`(금액 카드 공용: 라벨·큰 금액·한 줄 + 회색 알약 `CardAction`), `SummaryHero`(대표 카드 = `AmountCard` + 상태 줄), `TodoCard`, `ShortcutsCard`, `FirstSaleCard`, `HomeSkeletonCard`(hero·todo·settlement·month).
+
