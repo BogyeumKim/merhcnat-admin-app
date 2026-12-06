@@ -7,7 +7,6 @@ import { useBlockBackButton } from '@/shared/lib/use-block-back-button';
 import { spacing } from '@/shared/theme';
 
 import { REQUIRED_DIALOG } from '../components/config/required-dialog';
-import { pageHeightOf } from '../model/notice-layout';
 import { requiredNoticesOf } from '../model/notice-queue';
 import { usePopupNoticesData } from '../queries/use-popup-notices-data';
 
@@ -37,7 +36,6 @@ export function useRequiredNotice() {
     notice,
     width,
     maxImageHeight,
-    pageHeight: notice ? pageHeightOf(notice, width, maxImageHeight) : 0,
     /** 여러 건이면 "1 / 2". 한 건이면 `null`. */
     position: notices.length > 1 ? { index: index + 1, count: notices.length } : null,
     confirm: () => {
