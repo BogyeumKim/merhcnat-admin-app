@@ -1,5 +1,5 @@
 import { Column } from '@expo/ui';
-import { View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTranslation } from '@/shared/i18n';
@@ -50,7 +50,8 @@ export default function BiometricOfferScreen() {
 
   return (
     <SheetSurface dismissible>
-      <View style={{ paddingLeft: insets.left, paddingRight: insets.right }}>
+      {/* 내용 높이 시트는 창보다 높아질 수 없다: 큰 글꼴에서 넘치면 스크롤해 버튼까지 닿게 한다(펼친 Duo + 가장 큰 글꼴에서 버튼이 화면 밖에 잘렸다). */}
+      <ScrollView bounces={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingLeft: insets.left, paddingRight: insets.right }}>
         <SheetGrabber />
         <NativeHost>
           {/* 넓은 시트(펼친 폴더블)에서도 폼 폭으로 가운데 둔다. */}
@@ -86,7 +87,7 @@ export default function BiometricOfferScreen() {
             </Column>
           </ContentColumn>
         </NativeHost>
-      </View>
+      </ScrollView>
     </SheetSurface>
   );
 }
