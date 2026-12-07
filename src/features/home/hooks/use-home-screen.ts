@@ -97,7 +97,7 @@ export function useHomeScreen() {
     const label = t(`home.noticeLabel.${key}`);
     if (failed) return { key, label, text: '-', spoken: t('home.notLoadedA11y') };
     if (summary === undefined) return { key, label };
-    const notice = summary.notices?.find((item) => item.category === key);
+    const notice = key === 'installment' ? summary.installmentNotice : summary.latestNotice;
     return notice
       ? { key, label, text: notice.title, onPress: () => openWebTab(WEB_PATHS.notice(notice.id)) }
       : { key, label, text: t(`home.noticeEmpty.${key}`) };

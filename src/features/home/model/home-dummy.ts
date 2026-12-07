@@ -93,12 +93,9 @@ export function dummyHomeSummary(asOf: number): HomeSummary {
     pendingCancelRequestCount: 1,
     weeklySales: DAILY_SALES.slice(-7).map((amount, index) => ({ date: daysAgo(asOf, 6 - index), amount })),
     store: { normal: true },
-    notices: [
-      // 웹 공지 더미의 같은 글(id·제목 고정, 웹 `notice-dummy.ts`).
-      { id: 'notice-installment-202612', title: '[예시] 12월 카드사 무이자 할부 안내', category: 'installment' },
-      // 웹 공지 더미의 가장 최근 글(같은 id·제목).
-      { id: 'notice-1', title: '[예시] 문자 결제 요청 기능 개선 (샘플 공지 1)', category: 'general' },
-    ],
+    // 웹 공지 더미의 같은 글(id·제목, 웹 `notice-dummy.ts`): 가장 최근 일반 공지와 무이자 할부 안내.
+    latestNotice: { id: 'notice-1', title: '[예시] 문자 결제 요청 기능 개선 (샘플 공지 1)' },
+    installmentNotice: { id: 'notice-installment-202612', title: '[예시] 12월 카드사 무이자 할부 안내' },
   };
 }
 
