@@ -80,7 +80,7 @@ export function useHomeScreen() {
     scope === 'all'
       ? {
           title: t('home.scopeAll'),
-          subtitle: summary?.merchantCount != null ? t('home.merchantCount', { count: formatAmount(summary.merchantCount) }) : undefined,
+          subtitle: summary?.merchantCount != null ? t('home.merchantCount', { count: summary.merchantCount, formatted: formatAmount(summary.merchantCount) }) : undefined,
           // 받기 전에는 "가맹점 N곳" 줄 자리를 비워 둔다: 받은 뒤 두 줄이 되며 아래 카드가 밀리지 않게.
           reserveSubtitle: summary === undefined && !failed,
           onOpen: () => openWebTab(WEB_PATHS.merchantInfo),
@@ -204,7 +204,7 @@ export function useHomeScreen() {
   const vatBadge = vat
     ? vat.daysLeft === 0
       ? { shown: t('home.vatDueToday'), spoken: t('home.vatDueTodayA11y') }
-      : { shown: t('home.vatDays', { days: vat.daysLeft }), spoken: t('home.vatDaysA11y', { days: vat.daysLeft }) }
+      : { shown: t('home.vatDays', { days: vat.daysLeft }), spoken: t('home.vatDaysA11y', { count: vat.daysLeft }) }
     : undefined;
 
   // 바로가기: 모든 계정에 같은 네 줄(쓸 수 없는 메뉴는 웹이 배지·이유 시트로 알린다). 거래내역·정산내역은 하단 탭과 겹쳐 두지 않는다.

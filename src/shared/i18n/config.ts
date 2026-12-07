@@ -1,3 +1,6 @@
+// Hermes에는 Intl.PluralRules가 없어 i18next 복수형(`_one`/`_other`)이 동작하지 않는다(i18next React Native 안내).
+import 'intl-pluralrules';
+
 import { getLocales } from 'expo-localization';
 import { createInstance } from 'i18next';
 import { initReactI18next, useTranslation } from 'react-i18next';

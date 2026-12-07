@@ -342,7 +342,9 @@ export const ko: typeof en = {
     todoFailed: '오늘 결제 실패',
     todoCount: '{{count}}건',
     scopeAll: '전체 가맹점',
-    merchantCount: '가맹점 {{count}}곳',
+    /** 한국어 복수 규칙은 `other`뿐이다: `_one`은 `typeof en` 키 모양을 맞추려고 같은 문구로 둔다. */
+    merchantCount_one: '가맹점 {{formatted}}곳',
+    merchantCount_other: '가맹점 {{formatted}}곳',
     depositToday: '오늘 입금 예정',
     monthSince: '{{date}}부터 오늘까지',
     monthCompare: {
@@ -366,7 +368,8 @@ export const ko: typeof en = {
     },
     vatDue: '{{period}} · {{date}}까지',
     vatDays: 'D-{{days}}',
-    vatDaysA11y: '신고 기한까지 {{days}}일 남음',
+    vatDaysA11y_one: '신고 기한까지 {{count}}일 남음',
+    vatDaysA11y_other: '신고 기한까지 {{count}}일 남음',
     vatDueToday: 'D-day',
     vatDueTodayA11y: '오늘이 신고 기한',
     reportLink: '리포트',
