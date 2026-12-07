@@ -22,6 +22,8 @@ const DEV_PATTERNS: readonly RegExp[] = [/^feature\/[a-z0-9-]+$/i];
  * 링크에서 라우트 경로만 꺼낸다(`account-locked`, `feature/x`). 그룹 세그먼트 `(tabs)`와 빈 세그먼트는 버린다.
  * 커스텀 스킴은 `://` 뒤 전체(host 포함)가 경로, `exp://…/--/x`는 `/--/` 뒤, http(s)는 pathname(expo-router와 같은 해석).
  * 해석할 수 없으면 `null`.
+ * 표준 `URL`/`Linking.parse`를 쓰지 않는 이유: 앞 공백·줄바꿈·`\`·사용자 정보(`a@settings`)·`scheme:path`를 고쳐 받아들이고,
+ * expo-router가 넘기는 상대 경로(`/settings`, Expo Go·redirect)를 해석하지 못한다(`scripts/check-bridge.mjs` 링크 표).
  */
 function routePathOf(link: string): { path: string; query: string } | null {
   const url = unwrapDevLaunchURL(link);

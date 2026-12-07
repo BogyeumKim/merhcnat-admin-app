@@ -1,6 +1,9 @@
 // 브리지 `nav.openTab` 자체 검사. 실행: `npm run check:bridge` (Node 23.6+ 타입 제거로 .ts를 바로 불러온다).
 // 스키마(`parseWebMessage`) + 앱 경로 검사(`tabPathOf`): 올바른 메시지, 모르는 탭, 잘못된 경로.
+// 토큰을 받는 출처 검사(`isWebOrigin`)와 외부 링크 허용 목록(`redirectSystemPath`)의 공격 입력 표.
 import assert from 'node:assert/strict';
+
+import './test-setup.mjs';
 
 const { parseWebMessage } = await import('../src/shared/ui/web-screen/bridge-messages.ts');
 const { tabPathOf } = await import('../src/features/web-tabs/model/web-paths.ts');
@@ -32,5 +35,107 @@ assert.equal(mockDevScenarioOf('totp', true), 'group');
 assert.equal(mockDevScenarioOf('merchant', false), undefined);
 assert.equal(mockDevScenarioOf('other', true), undefined);
 assert.equal(mockDevScenarioOf(null, true), undefined);
+
+// 웹 출처(`https://web.example.test`, test-setup). 토큰·브리지 메시지를 받는 문서인지 정한다.
+// 표의 결과는 이전 문자열 비교(정규식) 구현과 같다(2026-12-07, 표준 `URL.origin`으로 바꾸기 전에 기록).
+const { isWebOrigin, originOf, webUrl } = await import('../src/shared/ui/web-screen/web-origin.ts');
+const ACCEPTED_ORIGINS = ['https://web.example.test', 'https://web.example.test/', 'https://web.example.test/transactions?x=1#h', 'HTTPS://WEB.Example.TEST/x', 'https://web.example.test/\n'];
+const REJECTED_ORIGINS = [
+  'https://web.example.test:443/', // 기본 포트를 적은 주소(같은 출처지만 이전에도 거부)
+  'https://web.example.test:8443/',
+  'http://web.example.test/',
+  'https://web.example.test@evil.test/', // 사용자 정보
+  'https://evil.test@web.example.test/',
+  'https://web.example.test:@evil.test/',
+  'https://web.example.test.evil.test/',
+  'https://web.example.test./', // 끝 점
+  'https://web.example.test\\@evil.test/', // 역슬래시
+  'https:\\\\web.example.test/',
+  'https:\\\\evil.test/',
+  'https:/web.example.test/',
+  'https:web.example.test',
+  ' https://web.example.test/', // 앞 공백·줄바꿈
+  '\nhttps://web.example.test/',
+  '\thttps://web.example.test/',
+  'https://web.example.te\nst/',
+  'https://web.example.test%2F@evil.test/', // 인코딩된 %2F
+  'https://web.example.test%2Fpath',
+  'https://web%2Eexample.test/',
+  'https://xn--wb-9ia.example.test/', // IDN·punycode, 전각 문자
+  'https://wéb.example.test/',
+  'https://ｗeb.example.test/',
+  'javascript:alert(1)',
+  'javascript://web.example.test/%0aalert(1)',
+  'data:text/html,<b>x</b>',
+  'about:blank',
+  'web.example.test/x', // 스킴 없음
+  '//web.example.test/x',
+  '',
+  'intent://web.example.test#Intent;scheme=https;end',
+];
+for (const url of ACCEPTED_ORIGINS) assert.equal(isWebOrigin(url), true, JSON.stringify(url));
+for (const url of REJECTED_ORIGINS) assert.equal(isWebOrigin(url), false, JSON.stringify(url));
+assert.equal(isWebOrigin(undefined), false);
+
+// 웹 밖의 https 링크만 OS 브라우저로 연다(`web-screen.tsx`). 표준 해석이 고쳐 주는 주소는 열지 않는다
+// (이전 구현은 `:443`·사용자 정보·`%2F`·IDN 원문도 https로 보고 열었다: 더 엄격해진 차이).
+for (const url of ['https://other.test/x', 'HTTPS://Other.test']) assert.ok(originOf(url)?.startsWith('https://'), url);
+for (const url of ['http://other.test/x', 'mailto:a@example.test', 'tel:0000', 'javascript:alert(1)', 'https://user@other.test/', 'https://other.test:443/']) {
+  assert.ok(!originOf(url)?.startsWith('https://'), url);
+}
+
+// 첫 주소: 경로의 쿼리 뒤에 `query`를 붙인다.
+assert.equal(webUrl('/transactions', { theme: 'dark', lang: 'ko' }), 'https://web.example.test/transactions?theme=dark&lang=ko');
+assert.equal(webUrl('/transactions/history?period=today', { lang: 'en' }), 'https://web.example.test/transactions/history?period=today&lang=en');
+assert.equal(webUrl('/menu'), 'https://web.example.test/menu');
+assert.equal(webUrl('/menu', {}), 'https://web.example.test/menu');
+assert.equal(webUrl('/menu', { 'a&b': 'c=d' }), 'https://web.example.test/menu?a%26b=c%3Dd');
+
+// 외부 링크 허용 목록(릴리스 빌드, 실행 중 링크: 막히면 `null`). 결과는 이전과 같다(문자열 해석 유지, `native-intent.ts` 주석).
+const { redirectSystemPath } = await import('../src/core/navigation/native-intent.ts');
+const LINKS = {
+  'korpaymerchantadmin://': '/',
+  'korpaymerchantadmin://settings': '/settings',
+  'korpaymerchantadmin:///settings': '/settings',
+  'korpaymerchantadmin://settings/': '/settings',
+  'korpaymerchantadmin://(tabs)/settings': '/settings',
+  'korpaymerchantadmin://settings?x=1#y': '/settings',
+  'KORPAYMERCHANTADMIN://settings': '/settings',
+  'korpaymerchantadmin://%73ettings': '/settings',
+  'https://korpay.example.test/settings': '/settings',
+  'https://good@evil.test/settings': '/settings', // http(s)는 경로만 본다(앱 링크 없음, 열리는 것은 허용 목록 화면뿐)
+  'HTTPS://EVIL.TEST/settings': '/settings',
+  'https://evil.test:8443/menu': '/menu',
+  'exp://127.0.0.1:8081/--/settings': '/settings',
+  'settings': '/settings', // expo-router가 넘기는 상대 경로
+  '/settings': '/settings',
+  '/(tabs)/menu': '/menu',
+  'korpaymerchantadmin://account-locked': null,
+  'korpaymerchantadmin://verify': null,
+  'korpaymerchantadmin://maintenance': null,
+  'korpaymerchantadmin://Settings': null,
+  'korpaymerchantadmin://settings:443': null,
+  'korpaymerchantadmin://good@settings': null,
+  'korpaymerchantadmin://settings@account-locked': null,
+  'https:\\\\evil.test\\settings': null,
+  'korpaymerchantadmin://x/--/account-locked': null,
+  'javascript:alert(1)': null,
+  'data:text/html,settings': null,
+  '/account-locked': null,
+  ' korpaymerchantadmin://settings': null,
+  '\nkorpaymerchantadmin://settings': null,
+  'korpaymerchantadmin://set\ntings': null,
+  'korpaymerchantadmin://settings%2Fx': null,
+  'korpaymerchantadmin://settings%2F': null,
+  'korpaymerchantadmin://account%2Dlocked': null,
+  'korpaymerchantadmin://%E0%A4%A': null,
+  'korpaymerchantadmin://feature%2Fx': null,
+  'korpaymerchantadmin:settings': null,
+  'korpaymerchantadmin://korpaymerchantadmin://verify': null,
+  'korpaymerchantadmin://expo-development-client/?url=korpaymerchantadmin%3A%2F%2Fverify': null,
+  'korpaymerchantadmin://settings?__expo_url=korpaymerchantadmin%3A%2F%2Fverify': null,
+};
+for (const [link, expected] of Object.entries(LINKS)) assert.equal(redirectSystemPath({ path: link, initial: false }), expected, JSON.stringify(link));
+assert.equal(redirectSystemPath({ path: 'korpaymerchantadmin://verify', initial: true }), '/');
 
 console.log('check:bridge ok');
