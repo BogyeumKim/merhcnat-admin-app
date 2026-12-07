@@ -1,4 +1,5 @@
-import { focusManager, MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, MutationCache, onlineManager, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { addNetworkStateListener } from 'expo-network';
 import { useEffect, type PropsWithChildren } from 'react';
 import { AppState } from 'react-native';
 
@@ -57,12 +58,22 @@ const queryClient = new QueryClient({
   queryCache: new QueryCache({ onError: onQueryError }),
   mutationCache: new MutationCache({ onError: onMutationError }),
   defaultOptions: {
+    // 'always': 오프라인이어도 요청을 멈춰 두지 않고 바로 실패시킨다. 기본값('online')은 쿼리·mutation을 일시정지해
+    // 첫 로딩이 끝나지 않고(홈 "-" + 다시 시도 대신 로딩 유지) 로그인 버튼이 진행 중으로 남는다(`feedback-ux.md` 네트워크 오류 규칙).
     queries: {
       staleTime: 60 * 1000,
       retry: shouldRetry,
+      networkMode: 'always',
     },
-    mutations: { retry: false },
+    mutations: { retry: false, networkMode: 'always' },
   },
+});
+
+// 네트워크 연결을 React Query의 online 상태로 연결한다(TanStack Query React Native 문서의 expo-network 예).
+// 연결이 돌아오면 실패한(stale) 쿼리를 다시 불러온다(`refetchOnReconnect`). 연결 여부를 모르면(undefined) 온라인으로 둔다.
+onlineManager.setEventListener((setOnline) => {
+  const subscription = addNetworkStateListener((state) => setOnline(state.isConnected !== false));
+  return () => subscription.remove();
 });
 
 // 이 기기에 다른 사용자가 이어서 로그인할 수 있으므로 이전 사용자의 캐시는 하나도 남기지 않는다.
