@@ -1,7 +1,7 @@
 import { Column, Row, type TextInputProps } from '@expo/ui';
 import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { useTranslation } from '@/shared/i18n';
 import { spacing } from '@/shared/theme';
@@ -24,6 +24,9 @@ type LabeledFieldProps = TextInputProps & {
  *  라벨을 접근성 이름으로도 전달한다. 보안 필드는 끝에 눈 아이콘이 붙는다(토글해도 포커스·키보드 유지: `NativeFieldBase`).
  *  `error`는 입력란 아래 빨간 문장으로만 보인다(입력란 자체는 칠하지 않는다).
  */
+/** RN 관례: 비밀번호 보기용 키보드는 Android `visible-password`, iOS `ascii-capable`(iOS의 `visible-password`는 기본 자판이 된다). */
+const PASSWORD_KEYBOARD = Platform.select({ android: 'visible-password', default: 'ascii-capable' } as const);
+
 export function LabeledField({ label, error, secureTextEntry, trailing, ...props }: LabeledFieldProps) {
   const { t } = useTranslation();
   const [revealed, setRevealed] = useState(false);
@@ -47,8 +50,8 @@ export function LabeledField({ label, error, secureTextEntry, trailing, ...props
         invalid={Boolean(error)}
         secureTextEntry={secureTextEntry && !revealed}
         // 비밀번호를 보이게 해도 iOS는 ASCII 키보드를 유지한다(한글 자판으로 바뀌지 않게). SecureField는 원래 ASCII라 영향 없다.
-        // Android universal TextInput은 이 값을 'text'로 바꾼다: 보이는 동안 Gboard 추천을 끄는 옵션이 없다(58.0.29, docs/architecture/login-ui.md).
-        keyboardType={secureTextEntry ? 'ascii-capable' : undefined}
+        // Android는 보이는 동안 `visible-password`(Compose `KeyboardType.PasswordVisible`, @expo/ui 58.1.0부터): Gboard가 입력값을 추천 줄에 띄우지 않는다.
+        keyboardType={secureTextEntry ? PASSWORD_KEYBOARD : undefined}
         trailing={
           secureTextEntry ? (
             <Row alignment="center">

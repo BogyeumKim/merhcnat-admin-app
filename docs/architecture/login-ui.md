@@ -15,7 +15,7 @@
 
 레이아웃/키보드/글꼴은 `shared/ui/plain-form-screen.tsx`(배경 + safe area + `NativeFormScroll`, 칸 수 `formPanes`, `aside` 슬롯), `branded-form-screen.tsx`(`aside` = `BrandHero`), `brand-hero.tsx`, `native-*.tsx`에서 정한다 (`responsive-ui.md`). 로그인 폼(`login-form.tsx`)은 창 크기로 분기하지 않는다.
 
-비밀번호 보기(눈 아이콘, `LabeledField`): 모든 보안 필드(로그인, 비밀번호 변경)는 `keyboardType="ascii-capable"`·`autoCorrect={false}`·`autoCapitalize="none"`이다. iOS는 보이게 한 동안 SwiftUI `TextField`로 바뀌어도 ASCII 키보드를 유지한다(이전에는 한글 자판으로 바뀜, iPhone SE 실측). Android는 `@expo/ui` 58.0.29 universal `TextInput`이 `secureTextEntry`일 때만 Compose `KeyboardType.Password`(추천·학습 없음)를 쓰고, 보이게 하면 `text`가 되어 Gboard가 입력값을 추천 줄에 띄운다(2026-12-01 에뮬레이터 실측). universal에는 마스킹 없이 password 키보드를 고르는 옵션이 없다(`visible-password` → `text`). Compose 레벨 `BasicTextField`는 `keyboardOptions.keyboardType: 'password'` + `visualTransformation: 'none'`을 지원하므로, 막으려면 Android 입력란을 그것으로 바꾸는 별도 작업이 필요하다(미결).
+비밀번호 보기(눈 아이콘, `LabeledField`): 모든 보안 필드(로그인, 비밀번호 변경)는 `keyboardType="ascii-capable"`·`autoCorrect={false}`·`autoCapitalize="none"`이다. iOS는 보이게 한 동안 SwiftUI `TextField`로 바뀌어도 ASCII 키보드를 유지한다(이전에는 한글 자판으로 바뀜, iPhone SE 실측). Android는 보이게 한 동안 `keyboardType="visible-password"`(Compose `KeyboardType.PasswordVisible`)를 쓴다: `@expo/ui` 58.1.0부터 universal `TextInput`이 이 값을 지원해 Gboard가 입력값을 추천 줄에 띄우지 않는다(이전 58.0.29는 `text`로 바꿔 추천이 떴다, 2026-12-01 실측). 가려진 동안은 `secureTextEntry`라 Compose `KeyboardType.Password`. iOS는 `ascii-capable` 유지(iOS의 `visible-password`는 기본 자판).
 
 ## 흐름
 

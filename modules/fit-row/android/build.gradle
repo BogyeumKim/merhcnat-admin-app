@@ -40,7 +40,7 @@ dependencies {
   }
   // @expo/ui `ModifierList`가 RN `Dynamic`을 쓴다.
   implementation 'com.facebook.react:react-android'
-  // @expo/ui 58.0.29와 같은 Compose 버전.
+  // @expo/ui 58.1.0과 같은 Compose 버전.
   implementation 'androidx.compose.foundation:foundation-android:1.12.1'
   implementation 'androidx.compose.ui:ui-android:1.12.1'
 }

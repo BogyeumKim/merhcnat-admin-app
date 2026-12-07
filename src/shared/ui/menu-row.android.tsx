@@ -16,7 +16,7 @@ const CHECK = 20;
 /**
  * Android: Material 3 노출형 메뉴 대신 목록 행 + `DropdownMenu`(M3 설정 표준: 행 전체가 눌리고 현재 값은 보조 텍스트, 누르면 행에 붙은 메뉴).
  * universal `Picker`(ExposedDropdownMenuBox)는 칸 폭의 채운 입력란이라 다른 설정 행과 모양이 달랐다(펼친 Fold 실측).
- * 메뉴는 행 끝 표시(값 쪽)에 붙는다: 행 전체를 기준점으로 두면 행 왼쪽 시작점에 붙어 열렸다(펼친 Fold 실측). `@expo/ui` 58.0.29 `DropdownMenu`에는
+ * 메뉴는 행 끝 표시(값 쪽)에 붙는다: 행 전체를 기준점으로 두면 행 왼쪽 시작점에 붙어 열렸다(펼친 Fold 실측). `@expo/ui` 58.1.0 `DropdownMenu`에도
  * Compose `offset`·정렬 옵션이 없어(`DropdownMenuPopup`의 `anchorPosition`도 위·아래·옆 방향만) 기준점 위치로 맞춘다.
  * 메뉴 배경은 카드 색, 고른 항목 끝에 체크 아이콘. 고르면 메뉴를 닫고 값을 알린다. 스크린 리더는 행을 "언어, 한국어"로 읽는다.
  */
