@@ -56,9 +56,9 @@ type Phase = 'loading' | 'ready' | WebFailure;
  * - 오류: 연결 실패(`onError`), 문서 HTTP 오류(`onHttpError`), 시간 초과는 네이티브 오류 + 다시 시도(`key`로 다시 마운트).
  *   웹 프로세스 종료(iOS `onContentProcessDidTerminate`, Android `onRenderProcessGone`)는 빈 화면이 되므로 바로 다시 마운트한다.
  * - 웹 안의 인셋: 위쪽 상태 표시줄·좌우는 여기서 패딩으로 처리한다(웹의 `env(safe-area-inset-*)`는 0이 된다).
- *   아래쪽: iOS는 WebView가 Liquid Glass 탭 바 뒤까지 깔리고 WKWebView 스크롤 뷰가 하단 safe area(탭 바 + 홈 인디케이터)만큼
- *   스스로 인셋한다(`contentInsetAdjustmentBehavior`, UIKit 표준). Android는 컨테이너 아래 패딩 `useTabBarInset()`(탭 바 + 내비게이션 인셋)으로
- *   WebView가 탭 바 위에서 끝난다(expo-router 자동 감싸기는 react-native-screens#4664로 0을 받아 끔, `core/navigation/app-tabs`).
+ *   아래쪽: 두 플랫폼 모두 WebView 프레임이 탭 바 위에서 끝난다(웹의 `position: fixed; bottom: 0` 시트가 탭 바에 가리지 않게).
+ *   iOS는 컨테이너 아래 패딩 `insets.bottom`(`NativeTabs`가 탭마다 감싸는 `SafeAreaProvider`의 값 = 탭 바 + 홈 인디케이터).
+ *   Android는 `useTabBarInset()`(탭 바 + 내비게이션 인셋, expo-router 자동 감싸기는 react-native-screens#4664로 0을 받아 끔, `core/navigation/app-tabs`).
  *   키보드가 열리면 그 높이가 더 크므로 WebView가 키보드 위에서 끝난다(`useKeyboardInset`, edge-to-edge에서 `adjustResize`가 창을 줄이지 않음).
  * - 글꼴: 시스템 글꼴 배율은 두 플랫폼 모두 브리지 `prefs.fontScale`로 보내고 웹이 루트 글꼴 크기로 적용한다(웹 레이아웃이 배율을 알고 열 수를 정한다).
  *   Android WebView `textZoom`은 100으로 고정한다. 기본값은 시스템 배율을 따라 글자가 두 번 커진다.
@@ -140,7 +140,8 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
         paddingTop: topInset,
         paddingLeft: insets.left,
         paddingRight: insets.right,
-        paddingBottom: Math.max(tabBarInset, keyboardInset),
+        // 아래를 가리는 것(safe area·탭 바·키보드) 중 가장 높은 것 위에서 끝난다. iOS는 `insets.bottom`이 탭 바를 포함하고 `tabBarInset`은 0.
+        paddingBottom: Math.max(insets.bottom, tabBarInset, keyboardInset),
       }}>
       {/* 상태 화면(`absoluteFill`)이 패딩 안쪽(상태 표시줄 아래)만 덮도록 한 층을 더 둔다. */}
       <View style={{ flex: 1 }}>
@@ -155,9 +156,8 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
           javaScriptCanOpenWindowsAutomatically={false}
           // iOS 전용 prop: 가장자리 스와이프로 웹 히스토리 뒤로·앞으로(탭 루트에서는 아무 일 없음). Android는 무시한다.
           allowsBackForwardNavigationGestures
-          // iOS 전용 prop(Android는 무시): 기본값 `never`라 탭 바 뒤 마지막 줄이 가려진다. `automatic`이면 UIKit이 safe area(탭 바 높이 포함)로
-          // 하단 인셋을 정한다. `NativeTabs`의 자동 인셋은 화면의 첫 스크롤 뷰만 바꾸고, 지연 마운트된 WKWebView 스크롤 뷰에는 닿지 않는다.
-          contentInsetAdjustmentBehavior="automatic"
+          // iOS 전용: 프레임이 이미 탭 바 위에서 끝나므로 스크롤 인셋을 더하지 않는다(`automatic`이면 고정 시트가 탭 바 뒤에 깔리고 여백이 겹친다).
+          contentInsetAdjustmentBehavior="never"
           allowsLinkPreview={false}
           webviewDebuggingEnabled={__DEV__}
           incognito={false}
