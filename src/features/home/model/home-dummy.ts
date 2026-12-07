@@ -7,7 +7,7 @@ import type { HomeSummary } from './schemas';
  * **홈 더미 데이터 한 벌(2026-12-04, 2026-12-06 홈 개편으로 줄임).** 서버 연결 전 홈 전체(요약 수치 + 서버 계약 전 값)를 이 한 곳에서 만든다.
  * 카드끼리 숫자가 맞도록 같은 표에서 계산한다:
  * - 오늘 매출 = 최근 7일의 마지막 날(125만). 이번 달 = 1일부터 오늘까지 일별 매출의 합, 지난달 같은 날까지도 같은 표에서 계산한다.
- * - 다음 정산 = 오늘 이후 첫 입금일과 그날 입금액(웹 정산 더미와 같은 요일별 값). 보류 1건은 웹 정산 더미와 같다.
+ * - 다음 정산 = 오늘 이후 첫 평일과 웹 정산 더미의 오늘 입금 예정액. 보류 1건은 웹 정산 더미와 같다.
  * 날짜는 기기 시간대의 오늘을 기준으로 매번 만든다(어느 날 열어도 "오늘"이 실제 달력과 맞다). 상호는 서버 콘텐츠라 번역하지 않는다.
  * 금액은 예시임을 알 수 있는 둥근 값(웹 더미와 같은 값)만 쓰고, 가맹점·사람을 가리키는 값은 넣지 않는다.
  * 쓰는 곳은 개발 빌드뿐이다(`api/home-api.ts`의 `HOME_DUMMY = __DEV__`). 릴리스는 서버 값, 서버 계약 전 값은 0.
@@ -19,8 +19,8 @@ const DAILY_SALES: readonly number[] = [
 ];
 const TODAY_SALES = DAILY_SALES[DAILY_SALES.length - 1] ?? 0;
 
-/** 요일별 입금액(원, 일요일부터. D+1 영업일 정산에서 수수료를 뺀 값, 월요일은 금·토·일 매출). 주말은 입금 없음. 웹 정산 더미와 같은 값. */
-const DEPOSIT_BY_WEEKDAY: readonly (number | null)[] = [null, 2_390_000, 640_000, 680_000, 600_000, 1_110_000, null];
+/** 다음 입금액(원). 웹 정산 더미의 "오늘 입금 예정" 값(`HOME_ALIGNED_DEPOSITS`의 0일)과 같아 어느 요일에 열어도 두 화면이 맞다. */
+const NEXT_DEPOSIT_AMOUNT = 1_110_000;
 
 
 /** 기준 시각에서 `offset`일 전의 ISO 날짜(기기 시간대). */
@@ -33,8 +33,8 @@ function daysAgo(asOf: number, offset: number): string {
 /** ISO 날짜의 요일(일 0 … 토 6). */
 const weekdayOf = (isoDate: string) => new Date(`${isoDate}T00:00:00`).getDay();
 
-/** 그날의 입금액. 주말은 `null`. */
-const depositOn = (isoDate: string) => DEPOSIT_BY_WEEKDAY[weekdayOf(isoDate)] ?? null;
+/** 주말은 입금일이 아니다. */
+const isWeekend = (isoDate: string) => [0, 6].includes(weekdayOf(isoDate));
 
 /** `offset`일 전의 매출. 14일보다 앞선 날은 같은 14일 흐름을 되풀이한다(이번 달·지난달 합계용). */
 function salesDaysAgo(offset: number): number {
@@ -68,8 +68,7 @@ function monthToDate(asOf: number): { month: number; lastMonth: number } {
 function nextDeposit(asOf: number): { date: string; amount: number | null } {
   for (let offset = 0; offset < 7; offset += 1) {
     const date = daysAgo(asOf, -offset);
-    const amount = depositOn(date);
-    if (amount != null) return { date, amount };
+    if (!isWeekend(date)) return { date, amount: NEXT_DEPOSIT_AMOUNT };
   }
   return { date: todayIsoDate(new Date(asOf)), amount: null };
 }
