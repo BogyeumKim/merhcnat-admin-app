@@ -114,3 +114,4 @@
 | 2026-12-06 | (사용자) 아이디·비밀번호 찾기는 고객센터로만 한다. 앱 안 본인확인 찾기는 없다 | 사용자 결정 |
 | 2026-12-06 | (사용자) 앱 아이콘 교체는 추후(실제 이미지를 받은 뒤, `docs/pending-decisions.md` T5) | 사용자 결정 |
 | 2026-12-06 | (사용자) nav.openTab 추가: 웹 → 앱 `{ tab, path }`로 다른 웹 탭 화면을 연다(허용 탭 + 기존 `nav.open` 경로 검사, 기존 `openWebTab` 전달, 잘못된 메시지는 조용히 버림). WebView `tel:` 링크는 OS 전화 앱으로 | 사용자 승인, `docs/architecture/webview.md` |
+| 2026-12-07 | (사용자 승인) 홈에 "공지" 카드(바로가기 다음, 좁은 칸): 카드사 무이자 할부 안내 + 최근 공지 두 줄, 둘 다 범주가 있는 공지(`installment`/`general`, 요약 `notices`), 누르면 웹 공지 상세. 모든 계정·상태에서 두 줄 고정(로딩 막대, 실패 "-", 없음 빈 문구). 상단 이름표를 눌러 웹 가맹점 정보(단일 상세 `/menu/merchant-info/:mid`, 여러 곳 목록). 가맹점 전환 없음. 더미만(웹 공지 더미에 무이자 글이 없어 다른 예시 공지 id를 연다) | `docs/architecture/home-menu.md`, `docs/backend-contract/home-summary.md` |

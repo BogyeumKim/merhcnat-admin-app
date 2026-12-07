@@ -26,7 +26,8 @@
 
 | 필드 | 형식 | 앱이 쓰는 곳 | 없을 때 |
 |---|---|---|---|
-| `merchantId` | string | 단일 가맹점 계정 홈 상단, 상호 아래 작은 글씨 | 상호만 |
+| `merchantId` | string | 단일 가맹점 계정 홈 상단 상호를 누르면 웹 `/menu/merchant-info/:mid`(2026-12-07부터 화면에 글자로 보이지 않음) | `/menu/merchant-info` |
+| `notices` | `[{id, title, category}]`, `category`: `installment`(이번 달 카드사 무이자 할부 안내) · `general`(일반 공지) | 홈 "공지" 카드 두 줄(범주별 첫 글, 누르면 웹 `/menu/notices/:id`, 2026-12-07) | 행마다 "이번 달 무이자 안내가 없어요"/"새 공지가 없어요". 모르는 범주는 무시 |
 | `merchantCount` | int | 여러 가맹점 계정 홈 상단 "전체 가맹점" 아래 "가맹점 N곳" | "전체 가맹점"만 |
 | `lastMonthSalesToDate` | int(원) | 이번 달 매출 타일의 "지난달 같은 날보다 N% 많아요/적어요" | "M월 1일부터 오늘까지" |
 | `yesterdaySalesToNow` | int(원) | 오늘 매출 카드의 "어제 이 시간보다 +N원"(어제 0시부터 지금 시각까지의 매출, 2026-12-06부터 차액) | 문구 생략 |
@@ -36,6 +37,6 @@
 | `store` | `{ normal: boolean }` | `normal: false`면 "확인할 일"에 "가맹점 상태 확인 필요" 행(웹 가맹점 정보로 이동) | 행 없음 |
 
 - 2026-12-02부터 앱은 선택 필드가 없어도 카드를 숨기지 않는다(모든 계정 같은 틀).
-- **2026-12-06 홈 재구성으로 앱이 더 이상 읽지 않는 필드**: `approvalCount`, `cancellationCount`, `latestNotice`, `paymentMethodSales`, `store`의 상태 외 항목(사업자번호·정산 주기·계좌·서비스 등). 보내도 무시한다(`docs/architecture/home-menu.md` "홈 재구성").
+- **2026-12-06 홈 재구성으로 앱이 더 이상 읽지 않는 필드**: `approvalCount`, `cancellationCount`, `latestNotice`(2026-12-07부터 `notices`로 대체), `paymentMethodSales`, `store`의 상태 외 항목(사업자번호·정산 주기·계좌·서비스 등). 보내도 무시한다(`docs/architecture/home-menu.md` "홈 재구성").
 - 단일/여러 가맹점 구분은 서버 필드가 아니라 앱의 계정 유형 capability(`storeInfo: 'list'`)로 정한다(`features/home/model/home-scope.ts`). 서버는 계정 유형과 상관없이 같은 형태로 보내면 된다.
 - 최근 거래(`recentTransactions`)는 2026-11-30 홈에서 뺐다(웹 거래내역과 중복). 앱은 더 이상 읽지 않는다. `prepayAvailable`도 같다.
