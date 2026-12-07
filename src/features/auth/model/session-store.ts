@@ -5,11 +5,14 @@ import { useShallow } from 'zustand/react/shallow';
 import { ApiError, type ErrorCode } from '@/shared/api/errors';
 import { resetSessionActivity } from '@/shared/api/session-activity';
 import { getAccessToken, setAccessToken, setUnauthorizedHandler } from '@/shared/api/session-token';
+import { env } from '@/shared/config/env';
 import { dismissKeyboard } from '@/shared/lib/focused-field';
+
 
 import { authFlowActions } from './auth-flow-store';
 import { resetBiometricFollowUp, startBiometricFollowUp } from './biometric-follow-up';
 import { resetBiometricGate } from './biometric-gate';
+import { mockDevScenarioOf } from './dev-scenario';
 import type { Authenticated } from './schemas';
 import { clearStepUpFlow } from './step-up-store';
 import { clearTempPasswordToken } from './temp-password-vault';
@@ -70,6 +73,9 @@ export const acknowledgeSessionEnded = () => useSessionStore.getState().actions.
 
 /** 로그인한 아이디(모르면 `null`). 비밀번호 규칙 힌트 전용: 로그나 화면에 내보내지 않는다. */
 export const useSignedInUserId = () => useSessionStore((store) => store.userId);
+
+/** 웹 탭 첫 주소에 붙일 mock 계정의 dev 시나리오(mock 모드가 아니면 `undefined`). */
+export const useMockDevScenario = () => useSessionStore((store) => mockDevScenarioOf(store.userId, env.apiMock));
 
 const signOutHandlers = new Set<() => void>();
 

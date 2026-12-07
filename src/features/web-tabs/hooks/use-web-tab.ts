@@ -3,7 +3,7 @@ import type { NavigationProp, NavigationState, ParamListBase } from 'expo-router
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 
-import { useConfirmSignOut } from '@/features/auth';
+import { useConfirmSignOut, useMockDevScenario } from '@/features/auth';
 import { APP_VERSION_INFO } from '@/shared/api/client';
 import { ApiError, toErrorCode } from '@/shared/api/errors';
 import { markSessionActivity } from '@/shared/api/session-activity';
@@ -265,7 +265,9 @@ export function useWebTab(tab: WebTab) {
   }
 
   /** 첫 렌더 전에 웹이 읽는 표시 값(테마·언어). 토큰은 절대 넣지 않는다. `WebScreen`은 마운트·재시도 때만 이 값을 읽는다. */
-  const initialQuery = { theme: scheme, lang: language };
+  // mock 모드에서만 웹 dev 더미 시나리오를 고른다(`devScenario`, 웹 운영 빌드는 무시).
+  const devScenario = useMockDevScenario();
+  const initialQuery = { theme: scheme, lang: language, ...(devScenario ? { devScenario } : {}) };
 
   return { initialPath, rootPath: WEB_TAB_ROOTS[tab], controllerRef, initialQuery, onMessage, onReload };
 }

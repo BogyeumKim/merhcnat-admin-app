@@ -25,4 +25,12 @@ for (const path of ['https://evil.test/menu', '//evil.test/menu', '/menu/../tran
 // 다른 탭의 경로.
 assert.equal(tabPathOf('menu', '/transactions/history'), null);
 
+// mock 계정 → 웹 dev 시나리오: mock 모드에서만, 모르는 계정은 없음.
+const { mockDevScenarioOf } = await import('../src/features/auth/model/dev-scenario.ts');
+assert.equal(mockDevScenarioOf('merchant', true), 'keyin');
+assert.equal(mockDevScenarioOf('totp', true), 'group');
+assert.equal(mockDevScenarioOf('merchant', false), undefined);
+assert.equal(mockDevScenarioOf('other', true), undefined);
+assert.equal(mockDevScenarioOf(null, true), undefined);
+
 console.log('check:bridge ok');
