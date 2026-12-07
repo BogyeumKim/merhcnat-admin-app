@@ -9,7 +9,7 @@ import { NativeHost } from '@/shared/ui/native-host';
 import { NativeText } from '@/shared/ui/native-text';
 import { PressableBox } from '@/shared/ui/pressable-box';
 
-type NoticeActionsProps = { onHideToday: () => void; onClose: () => void; bottomInset: number };
+type NoticeActionsProps = { onHideToday: () => void; onClose: () => void };
 
 const CELL_PRESS = { width: '100%', paddingVertical: spacing.md } as const;
 
@@ -18,14 +18,14 @@ const CELL_PRESS = { width: '100%', paddingVertical: spacing.md } as const;
  * 더 강한 톤으로 반반 둔다. 반 폭에 한 줄로 들어가지 않으면(큰 글꼴, 긴 언어) `FitRow equalWidths`가 위아래로 쌓는다
  * (`SupportContactButtons`와 같은 방식, 쌓이면 "닫기"는 아래: iOS 시트·알림의 닫기·취소는 맨 아래). 칸 전체가 터치 영역이다.
  */
-export function NoticeActions({ onHideToday, onClose, bottomInset }: NoticeActionsProps) {
+export function NoticeActions({ onHideToday, onClose }: NoticeActionsProps) {
   const { t } = useTranslation();
   const colors = useNativeColors();
   const equal = useEqualHeights();
 
   return (
     <NativeHost>
-      <Column style={{ width: '100%', paddingBottom: bottomInset }}>
+      <Column style={{ width: '100%' }}>
         <Divider color={colors.tonal} />
         <FitRow equalWidths>
           <Column modifiers={equal.cellModifiers}>

@@ -36,7 +36,7 @@ export function useNoticePopup() {
   const maxImageHeight = Math.round(windowHeight * MAX_IMAGE_SHARE);
   // 페이지는 시트 최대 높이(창 위 safe area + large detent 여백 아래)에서 아래 영역(점·버튼)을 뺀 만큼까지만: 큰 글꼴로 버튼이
   // 쌓여도 버튼이 화면 밖으로 밀리지 않고 페이지 본문이 안에서 스크롤된다.
-  const pagerRoom = windowHeight - insets.top - IOS_LARGE_DETENT_TOP - footerHeight;
+  const pagerRoom = windowHeight - insets.top - IOS_LARGE_DETENT_TOP - insets.bottom - footerHeight;
   const tallestPage = Math.max(0, ...notices.map((notice) => pageHeightOf(notice, width, maxImageHeight)));
   const pagerHeight = Math.max(0, Math.min(pagerRoom, tallestPage));
 
@@ -44,16 +44,15 @@ export function useNoticePopup() {
     notices,
     index,
     setIndex,
-    insets,
     width,
     maxImageHeight,
     pagerHeight,
-    /** 시트 내용 컨테이너(좌우 inset 패딩 포함)의 폭을 재 페이저 폭으로 쓴다. */
+    /** 시트 내용 컨테이너(좌우 safe area 안쪽)의 폭을 재 페이저 폭으로 쓴다. */
     onContainerLayout: (event: LayoutChangeEvent) => {
-      const next = Math.round(event.nativeEvent.layout.width - insets.left - insets.right);
+      const next = Math.round(event.nativeEvent.layout.width);
       if (next > 0 && next !== measuredWidth) setMeasuredWidth(next);
     },
-    /** 페이저 아래 영역(페이지 점·버튼, 아래 inset 포함)의 높이. */
+    /** 페이저 아래 영역(페이지 점·버튼)의 높이. 아래 safe area는 `pagerRoom`이 창 기준으로 따로 뺀다. */
     onFooterLayout: (event: LayoutChangeEvent) => setFooterHeight(Math.ceil(event.nativeEvent.layout.height)),
     // 연타로 `back()`이 두 번 불리면 시트 아래 화면까지 닫힌다: 이동 잠금을 거친다.
     close: () => navigateOnce(() => router.back()),

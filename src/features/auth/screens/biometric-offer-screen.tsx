@@ -1,6 +1,6 @@
 import { Column } from '@expo/ui';
 import { ScrollView } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { useTranslation } from '@/shared/i18n';
 import { spacing } from '@/shared/theme';
@@ -23,6 +23,9 @@ const COPY = {
   foreignKey: { title: 'auth.biometricLogin.foreignKey.title', body: 'auth.biometricLogin.foreignKey.body', register: 'auth.biometricLogin.reenroll.register' },
 } as const;
 
+/** 좌우·아래 safe area는 시트 자신의 프레임 기준(`SheetFormScreen`의 좌우와 같음): 창 기준 인셋은 창 가운데 뜬 시트(펼친 Duo)를 한쪽으로 밀고 아래를 비웠다. */
+const SHEET_EDGES: readonly Edge[] = ['left', 'right', 'bottom'];
+
 /**
  * 로그인 직후 생체 인증 등록 제안(내용 높이 바텀 시트). [등록하기] · [나중에] · 작은 회색 링크 "다시 보지 않기".
  * 키 무효화 뒤에는 같은 시트의 재등록 안내 변형("생체 정보가 바뀌었어요", [다시 등록하기] · [나중에]).
@@ -32,7 +35,6 @@ const COPY = {
  */
 export default function BiometricOfferScreen() {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   const offer = useBiometricOffer();
   const copy = COPY[offer.kind];
 
@@ -51,11 +53,12 @@ export default function BiometricOfferScreen() {
   return (
     <SheetSurface dismissible>
       {/* 내용 높이 시트는 창보다 높아질 수 없다: 큰 글꼴에서 넘치면 스크롤해 버튼까지 닿게 한다(펼친 Duo + 가장 큰 글꼴에서 버튼이 화면 밖에 잘렸다). */}
-      <ScrollView bounces={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingLeft: insets.left, paddingRight: insets.right }}>
+      <SafeAreaView edges={SHEET_EDGES} style={{ flexShrink: 1 }}>
+      <ScrollView bounces={false} style={{ flexGrow: 0 }}>
         <SheetGrabber />
         <NativeHost>
           {/* 넓은 시트(펼친 폴더블)에서도 폼 폭으로 가운데 둔다. */}
-          <ContentColumn spacing={spacing.lg} paddingTop={spacing.lg} paddingBottom={insets.bottom + spacing.md}>
+          <ContentColumn spacing={spacing.lg} paddingTop={spacing.lg} paddingBottom={spacing.md}>
             <StatusHeader
               icon={icons.shieldLock}
               tone={offer.kind === 'offer' ? 'neutral' : 'warning'}
@@ -88,6 +91,7 @@ export default function BiometricOfferScreen() {
           </ContentColumn>
         </NativeHost>
       </ScrollView>
+      </SafeAreaView>
     </SheetSurface>
   );
 }
