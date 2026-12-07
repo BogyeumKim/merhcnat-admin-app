@@ -1,20 +1,4 @@
-import { getCurrentLanguage, type Language } from '@/shared/i18n';
-
-const LOCALES: Record<Language, string> = { ko: 'ko-KR', en: 'en-US' };
-
-/** `Intl` 포맷터 생성은 비싸므로 언어별로 한 번만 만든다(행마다 금액을 포맷한다). 언어를 바꾸면 새 언어의 포맷터를 쓴다. */
-function perLanguage<T>(create: (locale: string) => T): () => T {
-  const cache = new Map<Language, T>();
-  return () => {
-    const language = getCurrentLanguage();
-    let formatter = cache.get(language);
-    if (formatter === undefined) {
-      formatter = create(LOCALES[language]);
-      cache.set(language, formatter);
-    }
-    return formatter;
-  };
-}
+import { perLanguage } from '@/shared/i18n';
 
 const amountFormat = perLanguage((locale) => new Intl.NumberFormat(locale));
 const monthDayFormat = perLanguage((locale) => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }));
