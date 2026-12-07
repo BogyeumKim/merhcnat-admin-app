@@ -78,7 +78,9 @@ export function dummyHomeSummary(asOf: number): HomeSummary {
   const next = nextDeposit(asOf);
   const { month, lastMonth } = monthToDate(asOf);
   return {
-    storeName: '테스트 가맹점',
+    // 웹 가맹점 더미의 첫 가맹점과 같은 상호·MID: 상단 상호를 누르면 웹 가맹점 정보 상세가 이 가맹점을 연다.
+    storeName: '테스트 가맹점 1호점',
+    merchantId: 'TESTMID0001',
     // 여러 가맹점 계정의 상단 범위 이름표("가맹점 22곳"): 웹 더미 가맹점 목록(전체 22곳)과 같은 수.
     merchantCount: 22,
     todaySales: TODAY_SALES,
@@ -91,6 +93,12 @@ export function dummyHomeSummary(asOf: number): HomeSummary {
     pendingCancelRequestCount: 1,
     weeklySales: DAILY_SALES.slice(-7).map((amount, index) => ({ date: daysAgo(asOf, 6 - index), amount })),
     store: { normal: true },
+    notices: [
+      // shortcut: 웹 공지 더미에 무이자 안내 글이 없어 다른 예시 공지(notice-2)를 연다. 웹 더미에 생기면 그 id로 바꾼다.
+      { id: 'notice-2', title: `[예시] ${new Date(asOf).getMonth() + 1}월 카드사 무이자 할부 안내`, category: 'installment' },
+      // 웹 공지 더미의 가장 최근 글(같은 id·제목).
+      { id: 'notice-1', title: '[예시] 문자 결제 요청 기능 개선 (샘플 공지 1)', category: 'general' },
+    ],
   };
 }
 

@@ -311,6 +311,11 @@ export const ko: typeof en = {
     },
     nextDepositOn: '다음 입금 {{date}}',
     shortcutsTitle: '바로가기',
+    noticesTitle: '공지',
+    noticeLabel: { installment: '카드사 무이자', general: '최근 공지' },
+    noticeEmpty: { installment: '이번 달 무이자 안내가 없어요', general: '새 공지가 없어요' },
+    /** 상단 이름표(상호·"전체 가맹점")를 누르면 가는 곳: 스크린 리더가 이름 뒤에 읽는다. */
+    openMerchantInfo: '가맹점 정보 보기',
     shortcutPaymentRequestBody: '손님에게 결제 링크를 보내요',
     shortcutCashReceiptsBody: '현금 결제에 영수증을 발급해요',
     todoStoreCheck: '가맹점 상태 확인 필요',

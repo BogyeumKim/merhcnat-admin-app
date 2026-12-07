@@ -3,6 +3,8 @@ import { z } from 'zod';
 /** `GET /api/home/summary` `data` (docs/backend-contract/home-summary.md). 금액은 원 단위 정수. */
 export const homeSummarySchema = z.object({
   storeName: z.string(),
+  /** 선택. 단일 가맹점 계정의 MID: 상단 상호를 누르면 웹 가맹점 정보 상세(`/menu/merchant-info/:mid`). 없으면 가맹점 정보 첫 화면. */
+  merchantId: z.string().nullish(),
   /** 선택. 여러 가맹점 계정이 보는 가맹점 수: 홈 상단 "전체 가맹점" 옆. */
   merchantCount: z.number().int().nullish(),
   todaySales: z.number().int(),
@@ -23,6 +25,11 @@ export const homeSummarySchema = z.object({
   weeklySales: z.array(z.object({ date: z.string(), amount: z.number().int() })).nullish(),
   /** 가맹점 상태: 정상이 아니면 홈 "확인할 일"에 "가맹점 상태 확인 필요" 행. 상세 정보는 웹 전체메뉴(가맹점 정보)가 보인다. */
   store: z.object({ normal: z.boolean() }).nullish(),
+  /**
+   * 선택. 홈 "공지" 블록에 보일 공지(범주별 최신 하나씩, 서버가 고른다). `installment` = 이번 달 카드사 무이자 할부 안내, `general` = 최근 공지.
+   * 범주는 문자열로 받는다: 모르는 범주가 와도 요약 전체가 실패하지 않고 그 공지만 쓰지 않는다.
+   */
+  notices: z.array(z.object({ id: z.string(), title: z.string(), category: z.string() })).nullish(),
 });
 
 export type HomeSummary = z.infer<typeof homeSummarySchema>;

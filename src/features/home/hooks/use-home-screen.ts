@@ -13,6 +13,7 @@ import { showErrorToast } from '@/shared/ui/toast';
 
 import { HOME_DUMMY } from '../api/home-api';
 import type { AmountView } from '../components/amount-card';
+import type { NoticeRowView } from '../components/notices-card';
 import type { Shortcut } from '../components/shortcuts-card';
 import type { TodoItem } from '../components/todo-card';
 import type { DashboardPreview } from '../model/dashboard-preview';
@@ -73,7 +74,8 @@ export function useHomeScreen() {
     return { shown, spoken: shown };
   };
 
-  // 상단 이름표: 단일 가맹점은 상호만, 여러 가맹점은 "전체 가맹점" + 수(서버가 보낸 경우, 범위 안내). 누를 수 없는 글자다.
+  // 상단 이름표: 단일 가맹점은 상호만, 여러 가맹점은 "전체 가맹점" + 수(서버가 보낸 경우, 범위 안내).
+  // 누르면 웹 가맹점 정보: 단일은 그 가맹점 상세(MID를 모르면 첫 화면, 웹이 1곳이면 바로 상세), 여러 곳은 목록.
   const header =
     scope === 'all'
       ? {
@@ -81,8 +83,25 @@ export function useHomeScreen() {
           subtitle: summary?.merchantCount != null ? t('home.merchantCount', { count: formatAmount(summary.merchantCount) }) : undefined,
           // 받기 전에는 "가맹점 N곳" 줄 자리를 비워 둔다: 받은 뒤 두 줄이 되며 아래 카드가 밀리지 않게.
           reserveSubtitle: summary === undefined && !failed,
+          onOpen: () => openWebTab(WEB_PATHS.merchantInfo),
         }
-      : { title: summary?.storeName, subtitle: undefined, reserveSubtitle: false };
+      : {
+          title: summary?.storeName,
+          subtitle: undefined,
+          reserveSubtitle: false,
+          onOpen: () => openWebTab(summary?.merchantId ? WEB_PATHS.merchantInfoDetail(summary.merchantId) : WEB_PATHS.merchantInfo),
+        };
+
+  // "공지" 두 행(카드사 무이자, 최근 공지): 로딩은 막대, 첫 로딩 실패는 "-", 공지가 없으면 빈 문구(누를 수 없음). 행은 늘 두 개다.
+  const noticeRow = (key: NoticeRowView['key']): NoticeRowView => {
+    const label = t(`home.noticeLabel.${key}`);
+    if (failed) return { key, label, text: '-', spoken: t('home.notLoadedA11y') };
+    if (summary === undefined) return { key, label };
+    const notice = summary.notices?.find((item) => item.category === key);
+    return notice
+      ? { key, label, text: notice.title, onPress: () => openWebTab(WEB_PATHS.notice(notice.id)) }
+      : { key, label, text: t(`home.noticeEmpty.${key}`) };
+  };
 
   // "어제 이 시간보다 +N원": 금액을 숨기면 차액도 가리되 줄은 남긴다(숨기기 전후 카드 높이가 같게).
   const yesterday = summary?.yesterdaySalesToNow;
@@ -234,6 +253,7 @@ export function useHomeScreen() {
     month,
     todos,
     shortcuts,
+    notices: [noticeRow('installment'), noticeRow('general')],
     /** 대표 카드 맨 아래 상태 글자: "14:40 기준" 또는 "불러오지 못했어요"(같은 자리, 배치 그대로). */
     status: failed ? t('home.loadFailedShort') : t('home.asOf', { time: formatClock(dataUpdatedAt) }),
     /** 아직 받은 결제가 없다: 첫 결제 안내 카드(다음 행동)를 보인다. */

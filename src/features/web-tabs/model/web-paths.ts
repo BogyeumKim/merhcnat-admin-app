@@ -29,7 +29,9 @@ export const WEB_PATHS = {
   payoutHolds: '/settlement/payout-holds',
   /** 매출 리포트(전주 대비·시간대·요일). 웹 세션 확정 경로(2026-12-03). */
   salesReport: '/transactions/sales-report',
+  /** 가맹점 정보 첫 화면(1곳이면 웹이 바로 상세, 여러 곳이면 가맹점 목록). */
   merchantInfo: '/menu/merchant-info',
+  merchantInfoDetail: (mid: string) => `/menu/merchant-info/${encodeURIComponent(mid)}`,
   /** 알림함(토스식 받은 알림 목록, 홈 종 버튼). 전체메뉴 탭 카탈로그 안 경로(2026-12-06 사용자 결정, 웹 세션이 더미로 만든다). */
   notifications: '/menu/notifications',
   notices: '/menu/notices',

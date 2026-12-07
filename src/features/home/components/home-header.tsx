@@ -1,12 +1,14 @@
 import { View } from 'react-native';
 
-import { spacing, useNativeColors } from '@/shared/theme';
+import { useTranslation } from '@/shared/i18n';
+import { radius, spacing, useNativeColors } from '@/shared/theme';
 import { AppIcon } from '@/shared/ui/app-icon';
 import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
 import { BrandLogo } from '@/shared/ui/brand-logo';
 import { ICON_BUTTON_TARGET } from '@/shared/ui/icon-button.types';
 import { icons } from '@/shared/ui/icons';
+import { DISCLOSURE_SIZE } from '@/shared/ui/list-row-metrics';
 
 import { CARD_INSET } from './home-card';
 
@@ -14,11 +16,13 @@ import { CARD_INSET } from './home-card';
 const TITLE_INSET = spacing.md + CARD_INSET;
 
 type Props = {
-  /** 이름표(상호 또는 "전체 가맹점"). 없으면(불러오는 중) 워드마크. 누를 수 없는 글자다. */
+  /** 이름표(상호 또는 "전체 가맹점"). 없으면(불러오는 중) 워드마크(누를 수 없음). */
   title?: string;
   subtitle?: string;
   /** 부제가 곧 올 수 있다(여러 가맹점 계정, 받기 전): 그 줄 높이를 미리 비워 둔다. */
   reserveSubtitle?: boolean;
+  /** 이름표를 누르면: 웹 가맹점 정보(단일은 상세, 여러 곳은 목록). */
+  onOpenTitle: () => void;
   notificationsLabel: string;
   /** 읽지 않은 알림이 있다: 종 위 빨간 점(숫자 없이 점만, 토스 홈 종). */
   unread?: boolean;
@@ -34,7 +38,8 @@ const DOT = 8;
  * 받기 전에는 워드마크를 제목 한 줄 높이(보이지 않는 `figure` 글자, 글꼴 배율을 따름) 안에 두고, 부제가 올 계정은 그 줄도 비워 둔다:
  * 이름표가 들어와도 높이가 그대로라 아래 카드가 뛰지 않는다.
  */
-export function HomeHeader({ title, subtitle, reserveSubtitle = false, notificationsLabel, unread = false, onNotifications }: Props) {
+export function HomeHeader({ title, subtitle, reserveSubtitle = false, onOpenTitle, notificationsLabel, unread = false, onNotifications }: Props) {
+  const { t } = useTranslation();
   const colors = useNativeColors();
 
   return (
@@ -49,10 +54,42 @@ export function HomeHeader({ title, subtitle, reserveSubtitle = false, notificat
         paddingBottom: spacing.sm,
         minHeight: ICON_BUTTON_TARGET + spacing.sm,
       }}>
-      <View style={{ flex: 1, gap: spacing.xxs }}>
-        {title ? (
-          <AppText variant="figure">{title}</AppText>
-        ) : (
+      {title ? (
+        // 이름표 + 쉐브론 = 가맹점 정보로 가는 버튼(토스·배민 사장님 홈의 가게 이름 >). 큰 글꼴이면 상호가 두 줄로 줄바꿈된다.
+        // 누름 표시가 글자에 붙지 않게 왼쪽 여백만큼 바깥으로 넓히고 같은 만큼 안쪽 여백을 준다(글자 위치 그대로).
+        <AppPressable
+          testID="home-merchant-info"
+          label={[title, subtitle, t('home.openMerchantInfo')].filter(Boolean).join(', ')}
+          onPress={onOpenTitle}
+          style={{
+            flex: 1,
+            minHeight: ICON_BUTTON_TARGET,
+            justifyContent: 'center',
+            gap: spacing.xxs,
+            marginLeft: -spacing.sm,
+            paddingHorizontal: spacing.sm,
+            borderRadius: radius.md,
+            borderCurve: 'continuous',
+            overflow: 'hidden',
+          }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+            <AppText variant="figure" style={{ flexShrink: 1 }}>
+              {title}
+            </AppText>
+            <AppIcon name={icons.chevronRight} size={DISCLOSURE_SIZE} color={colors.secondaryText} />
+          </View>
+          {subtitle ? (
+            <AppText variant="subhead" tone="secondary">
+              {subtitle}
+            </AppText>
+          ) : reserveSubtitle ? (
+            <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              <AppText variant="subhead">{' '}</AppText>
+            </View>
+          ) : null}
+        </AppPressable>
+      ) : (
+        <View style={{ flex: 1, gap: spacing.xxs }}>
           <View>
             <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
               <AppText variant="figure" style={{ opacity: 0 }}>
@@ -63,17 +100,13 @@ export function HomeHeader({ title, subtitle, reserveSubtitle = false, notificat
               <BrandLogo height={26} />
             </View>
           </View>
-        )}
-        {subtitle ? (
-          <AppText variant="subhead" tone="secondary">
-            {subtitle}
-          </AppText>
-        ) : reserveSubtitle ? (
-          <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            <AppText variant="subhead">{' '}</AppText>
-          </View>
-        ) : null}
-      </View>
+          {reserveSubtitle ? (
+            <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              <AppText variant="subhead">{' '}</AppText>
+            </View>
+          ) : null}
+        </View>
+      )}
       <AppPressable
         testID="home-notifications"
         label={notificationsLabel}
