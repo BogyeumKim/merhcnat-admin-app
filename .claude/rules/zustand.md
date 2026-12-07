@@ -19,6 +19,8 @@ onebite-log의 패턴을 React Native에 맞게 옮긴 것. 설치는 첫 store�
 
 ## 이 프로젝트의 store (구현됨)
 
-- `features/auth/model/session-store.ts`: `userType`만 보관(영속 저장 없음). `useSession()`은 `useShallow`로 `{ userType, isSignedIn }`을 돌려주고, 로그인 여부는 `userType !== null`. 액션은 `completeSignIn`/`signOutLocally` 함수로 노출한다.
+- `features/auth/model/session-store.ts`: `userType`과 로그인 아이디 `userId`(비밀번호 규칙 힌트 전용, 로그·화면 출력 금지)만 보관(영속 저장 없음). `useSession()`은 `useShallow`로 `{ userType, isSignedIn }`을 돌려주고, 로그인 여부는 `userType !== null`. 액션은 `completeSignIn`/`signOutLocally` 함수로 노출한다.
 - `features/auth/model/auth-flow-store.ts`: 진행 중인 추가 인증(챌린지). 메모리 전용.
-- 토큰은 store가 아니라 `shared/api/session-token.ts`(모듈 변수)에 있다: API 클라이언트가 React 밖에서 읽고 교체해야 해서.
+- `shared/model/alert-modal-store.ts`: 앱 전역 확인 알림. 상태는 `{ isOpen: false } | { isOpen: true; title; description?; confirmLabel; cancelLabel?; destructive?; onConfirm; onCancel? }`(얕은 병합 때문에 `alert` 키 아래 통째로 교체). 훅 `useAlertModal`/`useOpenAlertModal`/`useCloseAlertModal`만 export. 호스트 `core/providers/alert-modal-host`가 루트(`AppProviders`)에서 한 번 그린다: iOS는 RN `Alert.alert`(= `UIAlertController`, SwiftUI `.alert`와 같은 시스템 알림이지만 트리거 뷰·`Host`가 필요 없음), Android는 `@expo/ui/jetpack-compose` M3 `AlertDialog`(RN `Alert`는 M3 테마를 따르지 않음). 버튼은 닫은 뒤 콜백을 부르고, 바깥 탭·뒤로가기는 취소. 이미 열려 있으면 `open`을 무시한다(연타 중복 방지). 전체메뉴 로그아웃 확인에 쓴다.
+- 액세스 토큰은 `shared/api/session-token.ts`의 zustand **vanilla** store(`createStore`, `persist` 없음)에 있다. API 클라이언트(shared)가 React 밖에서 읽고 교체해야 하고, shared는 feature를 import할 수 없어서 `session-store`와 분리돼 있다. 외부에서는 `getAccessToken`/`setAccessToken`만 쓴다.
+- 차단 화면 표시 값은 `shared/model/blocking-payload.ts`의 일반 모듈 변수다(zustand 아님): 이동 직전 한 번 쓰고 화면이 마운트 때 한 번 읽을 뿐 구독할 일이 없어 `challenge-vault`와 같은 방식으로 둔다. 외부에서는 `holdBlockingPayload`/`useBlockingPayload`/`blockingFallbackHref`만 쓴다.

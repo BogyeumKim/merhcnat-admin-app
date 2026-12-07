@@ -1,0 +1,46 @@
+buildscript {
+  repositories {
+    mavenCentral()
+  }
+  dependencies {
+    classpath("org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:${kotlinVersion}")
+  }
+}
+
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+group = 'expo.modules.fitrow'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.fitrow"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  buildFeatures {
+    compose true
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  // @expo/ui 확장 뷰: ExpoUIView 등록, UIComposableScope(자식 modifier의 Row 범위), ModifierRegistry를 쓴다.
+  // Expo 문서 "Extending Expo UI" 방식: 소스 프로젝트가 있으면 그것을, 없으면(기본: @expo/ui 미리 빌드된 local-maven-repo) 아티팩트를 쓴다.
+  if (findProject(':expo-ui') != null) {
+    implementation project(':expo-ui')
+  } else {
+    implementation 'expo.modules.ui:expo.modules.ui:+'
+  }
+  // @expo/ui `ModifierList`가 RN `Dynamic`을 쓴다.
+  implementation 'com.facebook.react:react-android'
+  // @expo/ui 58.1.0과 같은 Compose 버전.
+  implementation 'androidx.compose.foundation:foundation-android:1.12.1'
+  implementation 'androidx.compose.ui:ui-android:1.12.1'
+}

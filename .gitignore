@@ -10,6 +10,8 @@ web-build/
 expo-env.d.ts
 
 # Native
+# Local Expo module build outputs (Gradle)
+modules/*/android/build/
 .kotlin/
 *.orig.*
 *.jks
@@ -58,3 +60,6 @@ credentials.json
 .idea/
 *.log
 coverage/
+# @generated expo skills start
+.claude/skills/expo-sqlite
+# @generated expo skills end

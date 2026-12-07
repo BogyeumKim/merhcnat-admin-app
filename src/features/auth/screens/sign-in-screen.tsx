@@ -1,69 +1,26 @@
-import { router } from 'expo-router';
-import { useRef, useState } from 'react';
-
-import { maintenanceHref } from '@/features/maintenance';
-import { presentationOf } from '@/shared/api/error-presentation';
-import { useTranslation } from '@/shared/i18n';
-import { BrandedFormScreen } from '@/shared/ui/branded-form-screen';
-import { showErrorToast } from '@/shared/ui/toast';
-import { useAnnounce } from '@/shared/ui/use-announce';
+import { useDoubleBackToExit } from '@/shared/lib/use-double-back-to-exit';
 
 import { LoginForm } from '../components/login-form';
-import { useLogin } from '../mutations/use-login';
+import { SessionEndedNotice } from '../components/session-ended-notice';
+import { useSignIn } from '../hooks/use-sign-in';
 
+/** 로그인 화면. 서버가 세션을 종료한 뒤에는 먼저 로그아웃 안내를 보여주고, 그 버튼이 폼을 드러낸다. 칸 수(폰 한 컬럼, 넓은 창 2칸)는 셸(`BrandedFormScreen`)이 정한다. */
 export default function SignInScreen() {
-  const { t } = useTranslation();
-  const [formError, setFormError] = useState<string | null>(null);
-  const [passwordResetKey, setPasswordResetKey] = useState(0);
-  const inFlight = useRef(false);
+  const { pending, formError, passwordResetKey, sessionEnded, submit, dismissFormError, acknowledgeSessionEnded } = useSignIn();
+  // 자동 포커스 없음: 화면에 들어와도 키보드를 올리지 않는다. 사용자가 입력란을 눌러 시작한다.
+  // Android 뒤로가기: 로그인 폼이 보일 때만 한 번 더 눌러야 앱을 닫는다(디자인 1-1). 세션 종료 안내가 보이는 동안은
+  // 끄고, 안내의 `useBlockBackButton(true, 'exit')`가 한 번에 앱을 끝낸다(차단 화면 공통).
+  useDoubleBackToExit(!sessionEnded);
 
-  useAnnounce(formError);
-
-  const login = useLogin({
-    onMutate: () => setFormError(null),
-    onSuccess: (result) => {
-      setPasswordResetKey((key) => key + 1);
-      if (result.status === 'CHALLENGE_REQUIRED') router.push('/verify');
-    },
-    onError: (error) => {
-      const title = t(`errors.${error.code}`);
-      switch (presentationOf(error.code)) {
-        case 'maintenance':
-          router.push(maintenanceHref(error));
-          return;
-        case 'toast':
-          // Same id per error code: repeated failures update one toast instead of piling up copies.
-          showErrorToast({ id: `error:${error.code}`, title });
-          return;
-        case 'inline':
-          setFormError(title);
-          if (error.code === 'INVALID_CREDENTIALS') setPasswordResetKey((key) => key + 1);
-          return;
-      }
-    },
-  });
-
-  // `inFlight` blocks a second submit fired before React re-renders with `isPending`; `reset()` drops the
-  // mutation's variables (the password) from memory as soon as the call is settled.
-  const submit = (input: { userId: string; password: string }) => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    login.mutate(input, {
-      onSettled: () => {
-        inFlight.current = false;
-        login.reset();
-      },
-    });
-  };
-
+  if (sessionEnded) return <SessionEndedNotice onContinue={acknowledgeSessionEnded} />;
+  // 인증 흐름(2단계 인증 시트, 로그인 전 비밀번호 변경)이 성공 없이 끝나 돌아와도 폼은 그대로다(아이디·비밀번호 유지).
   return (
-    <BrandedFormScreen>
-      <LoginForm
-        pending={login.isPending}
-        formError={formError}
-        passwordResetKey={passwordResetKey}
-        onSubmit={submit}
-      />
-    </BrandedFormScreen>
+    <LoginForm
+      pending={pending}
+      formError={formError}
+      passwordResetKey={passwordResetKey}
+      onSubmit={submit}
+      onEdit={dismissFormError}
+    />
   );
 }

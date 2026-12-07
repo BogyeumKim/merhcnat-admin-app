@@ -1,0 +1,52 @@
+import { usePathname } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect, useRef, useState } from 'react';
+
+import { checkDeviceSecurity, type DeviceSecurityVerdict } from '@/features/app-gate';
+import { insecureDeviceRoute } from '@/shared/api/blocking-error-route';
+
+import { showBlockingScreen } from './route-blocking-error';
+
+/** 앱 실행은 항상 로그아웃 상태라(토큰은 메모리 전용) 시작 화면은 로그인 화면으로 정해진다. */
+const STARTUP_PATH = '/sign-in';
+/** 시작 화면이 끝내 로그인 화면이 아니어도(예상 밖 경로) 차단 화면을 띄우기까지 기다리는 상한. */
+const SETTLE_TIMEOUT_MS = 1000;
+
+/**
+ * 네이티브 스플래시를 시작 검사(기기 보안)가 끝날 때까지 유지한다(`preventAutoHideAsync`는 루트 레이아웃 모듈에서 호출).
+ * 위험 기기면 보안 위험 기기 화면을 로그인 화면 위에 띄운 뒤 스플래시를 내려 로그인 화면이 비치지 않게 한다.
+ * 검사는 상한(1.5초)이 있어 멈춰도 앱 시작을 막지 않는다(그때는 서버 무결성이 판단).
+ *
+ * 차단 화면은 시작 경로가 로그인 화면으로 정해진 뒤에 띄운다: 첫 경로 `/`는 로그인 후 그룹(`Stack.Protected`)이라 Expo Router가
+ * 이어서 로그인 화면으로 보내는데, 그 전에 `push`하면 로그인 화면이 차단 화면 위에 쌓였다(Galaxy Fold, 2026-11-29).
+ */
+export function useStartupGate() {
+  const pathname = usePathname();
+  const [verdict, setVerdict] = useState<DeviceSecurityVerdict | null>(null);
+  const [settleExpired, setSettleExpired] = useState(false);
+  const finished = useRef(false);
+
+  useEffect(() => {
+    checkDeviceSecurity()
+      .catch((): DeviceSecurityVerdict => 'unknown')
+      .then(setVerdict);
+  }, []);
+
+  useEffect(() => {
+    if (verdict !== 'insecure') return;
+    const timer = setTimeout(() => setSettleExpired(true), SETTLE_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [verdict]);
+
+  const ready = verdict !== null && (verdict !== 'insecure' || pathname === STARTUP_PATH || settleExpired);
+
+  useEffect(() => {
+    if (!ready || finished.current) return;
+    finished.current = true;
+    if (verdict === 'insecure') showBlockingScreen(insecureDeviceRoute());
+    // 이동이 커밋되어 차단 화면이 그려진 다음 프레임에 내린다.
+    requestAnimationFrame(() => {
+      SplashScreen.hideAsync();
+    });
+  }, [ready, verdict]);
+}

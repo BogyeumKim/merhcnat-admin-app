@@ -10,29 +10,31 @@
 - 기기가 바뀌면 "다른 기기에서 로그인했다"는 안내와 함께 인증하고, 통과하면 서버가 기기 정보를 교체한다.
 - 한 기기에는 **한 userId만** (1:1). 다른 ID로 로그인하면 인증 후 기존 바인딩을 덮어쓴다 (아래 참고).
 - 기기 정보(기기 값, push token 등)는 새 테이블에 저장한다. PK는 `userId`. DB는 MySQL.
-- 기기 키쌍과 루팅 탐지는 이번에 구현하지 않는다.
+- 기기 키쌍은 이번에 구현하지 않는다. 루팅·탈옥은 앱 시작 시 클라이언트 검사로 막는다(아래 "시작 시 루팅·탈옥 검사", 2026-11-29).
 
-## 재설치를 같은 기기로 알아보려면 (이전 권장안 변경)
+## 재설치 = 새 기기 (2026-11 사용자 결정)
 
-이전에는 "재설치 = 새 기기"를 권장했다. 그건 모든 로그인에 OTP가 있다는 잘못된 전제였다. **그 외(1) 사용자는 최초 1회만 인증하므로 재설치를 새 기기로 취급하면 매번 재인증이 필요해 비용이 크다.** 그래서 재설치 후에도 알아보는 쪽으로 바꾼다.
+**재설치는 iOS/Android 모두 새 기기로 취급하고 다시 인증한다.** 결제 앱이므로 "앱을 지웠다 깔면 처음부터"가 더 안전하고 설명하기 쉽다. 그 외(1) 사용자는 재설치 후 한 번 더 인증하는 비용을 감수한다. (2026-10의 "재설치를 같은 기기로 알아본다" 결정을 대체한다.)
 
-| 플랫폼 | 수단 | 재설치 후 | 근거 |
-| --- | --- | --- | --- |
-| Android | `getAndroidId()` (`expo-application`) | **유지된다.** 앱 서명 키·사용자·기기 조합별 값. 공장 초기화/서명 키 변경 시 바뀜 | Expo Application 문서 |
-| iOS | Keychain에 저장한 UUID (`expo-secure-store`) | **대개 남는다. 그러나 보장되지 않는다.** Apple DTS가 "구현 세부사항이며 문서화된 기능이 아니다"라고 했고, Expo 문서도 의존하지 말라고 한다 | Expo SecureStore 문서, Apple 개발자 포럼, Expo GitHub 이슈 |
-| iOS | IDFV (`getIosIdForVendorAsync`) | **이 앱이 해당 벤더의 유일한 앱이면 재설치 때 바뀐다** (벤더의 앱이 모두 삭제되면 변경) | Expo Application 문서 |
+| 플랫폼 | 앱 삭제 시 기기 값(`device.id`, `device.secret`) | 앱의 처리 |
+| --- | --- | --- |
+| Android | SharedPreferences + Keystore 키가 함께 지워진다(백업 규칙도 SecureStore 제외) | 추가 처리 없이 재인증 |
+| iOS | Keychain 항목이 **앱 삭제 후에도 남는다**(문서화되지 않은 동작이라 보장도 안 됨) | 설치 후 첫 실행에 지운다(아래) |
 
-결론: **Android는 안정적으로 가능하고, iOS는 "대개 가능하지만 보장 불가"다.** iOS는 IDFV로는 안 되고 Keychain UUID가 현실적인 유일한 수단이다.
+**구현 (`features/auth/model/fresh-install.ts`)**
+- 설치 표식을 앱 삭제 때 함께 지워지는 `shared/lib/storage`(kv-store, `STORAGE_KEYS.installMarker`)에 둔다.
+- 표식이 없으면(설치 후 첫 실행) SecureStore의 `device.id`, `device.secret`, 레거시 `login.savedUserId`를 지우고 표식을 쓴다. 앱 시작 시(`src/app/_layout.tsx`) 호출하고, `getDeviceInfo()`·`loadDeviceSecret()`·`saveDeviceSecret()`도 같은 promise를 기다린다(동시 호출 경쟁 방지, 실패는 캐시하지 않음).
+- 삭제가 실패하면 표식을 쓰지 않고 다음 접근에서 다시 시도하며, 로그인은 막지 않는다(남은 값이 쓰여도 서버가 판단한다).
+- iOS IDFV는 쓰지 않는다. `androidId`는 서버가 제거해서 보내지 않는다.
 
-**서버가 기준이고, 못 알아본 경우의 안전한 폴백이 있다**: 식별자가 사라져 못 알아보면 "기기 변경"과 같은 경로(안내 + 인증)로 처리한다. 즉 보존은 편의이고 틀려도 안전하다.
+**서버가 기준이다**: 앱이 보내는 `deviceId`/`deviceSecret`이 없거나 맞지 않으면 "기기 변경"과 같은 경로(안내 + 인증)로 처리한다.
 
 **클라이언트가 보내는 신호**
 - `deviceId`: 앱이 처음 만든 랜덤 UUID(v4). `expo-secure-store`에 저장, iOS는 `keychainAccessible: WHEN_UNLOCKED_THIS_DEVICE_ONLY`(백업 복원으로 다른 기기에 따라가지 않음).
-- `androidId`: Android만, `getAndroidId()` 값. **서버가 해시(HMAC)로만 저장**한다 (원본 저장 금지).
-- 서버 판정: `deviceId` 일치 **또는** Android에서 `androidId` 해시 일치 → 같은 기기.
-- 위조 위험: 보안 벤더 글은 식별자 바인딩이 위조에 약하다고 한다. 다만 `ANDROID_ID`는 앱 서명 키별로 범위가 정해진 값이라 다른 앱이 같은 값을 읽을 수 없고, 공격자가 피해자 기기의 값을 알아야 한다. 루팅된 피해자 기기에서의 추출은 막지 못한다 (이번에 구현하지 않는 항목).
-- 개발 중 주의: 디버그/릴리스 빌드는 서명 키가 달라 `ANDROID_ID`가 다르다. 빌드를 바꾸면 새 기기로 보일 수 있다.
-- **스토어 정책:** `ANDROID_ID` 등 기기 식별자는 Google Play/Apple의 개인정보·사용자 데이터 정책과 앱 개인정보 고지 요건이 있을 수 있다. 이 세션에서는 확인하지 못했다. 출시 전에 확인한다.
+- `androidId`: 서버가 제거해서 더는 보내지 않는다.
+- 서버 판정: `deviceId` 일치 → 같은 기기.
+- 위조 위험: 보안 벤더 글은 식별자 바인딩이 위조에 약하다고 한다. 그래서 등록 때 서버가 주는 `deviceSecret`을 함께 보낸다. 루팅된 기기에서의 추출은 막지 못한다 (이번에 구현하지 않는 항목).
+- **스토어 정책:** 기기 식별자는 Google Play/Apple의 개인정보·사용자 데이터 정책과 앱 개인정보 고지 요건이 있을 수 있다. 이 세션에서는 확인하지 못했다. 출시 전에 확인한다.
 - 식별자 값은 로그/커밋/문서/예시에 남기지 않는다.
 
 ## 한 기기 = 한 userId (1:1) 정책
@@ -72,7 +74,7 @@
 - 챌린지는 사용자·기기에 묶인다. 다른 시도에서 받은 코드는 통과하지 않는다.
 - **발송 목적지는 서버가 유저 테이블에서 꺼낸다.** 앱은 수단(`SMS|EMAIL|KAKAO`)만 고르고 번호/주소를 보내지 않는다. 화면에 보이는 목적지는 서버가 마스킹해서 준다.
 - 앱은 "인증됨"을 판단하지 않는다. 서버만 판단한다. 인증 단계에서 요청을 자동 재시도하지 않는다.
-- 입력 화면: 숫자 키패드, SMS 자동 입력(`textContentType="oneTimeCode"`, Android `autoComplete="sms-otp"`), 재전송 버튼(쿨다운), 입력값 로그 금지.
+- 입력 화면: 숫자 키패드, SMS 자동 입력(`textContentType="oneTimeCode"`, Android `autoComplete="sms-otp"`), 재전송 버튼(`resendAfterSeconds` UI 타이머, 서버의 같은 채널 대기는 없음), 입력값 로그 금지.
 
 ## 앱 구현 위치 (예정)
 
@@ -90,6 +92,35 @@
 - 푸시 토큰은 식별자이므로 로그/커밋/문서에 남기지 않는다.
 - **지금 앱에는 푸시를 쓰는 기능이 정해져 있지 않다.** 무엇을 알릴지(거래 알림 등)가 정해질 때 구현한다. `user_device.push_token`은 비워 둬도 된다.
 
+## 기기 무결성 (2026-11-29)
+
+계약·오류 처리 상세: `docs/backend-contract/app-migration-server-login.md` "기기 무결성".
+
+| 단계 | 서버 | 앱 |
+| --- | --- | --- |
+| 1단계 (지금) | AUDIT: `device.integrity`를 기록만 함. nonce API 제공 | 구조만: `model/device-integrity.ts`(provider 인터페이스, provider 없음), `api/integrity-api.ts`(nonce 요청). provider가 없어 nonce도 요청하지 않고 `integrity`를 보내지 않는다 |
+| 2단계 | Play Integrity·App Attest 검증, iOS 키 등록 `POST /api/auth/integrity/attest`. 운영은 ENFORCE로 전환 가능(개발은 AUDIT 유지) | 플랫폼 provider만 추가(로그인 흐름 변경 없음): Android Play Integrity standard request(`requestHash` = nonce), iOS App Attest(`keyId` + assertion) |
+
+- 로그인 시도마다 새 nonce(1회용, 이 `deviceId`에 묶임). 실패·시간 초과·길이 초과는 필드 생략(최선 노력)이며 로그인을 막지 않는다. 막을지는 서버가 `DEVICE_INSECURE`로 정한다 → 보안 위험 기기 화면.
+- 2단계에 필요한 것: **Google Cloud 프로젝트 번호**(Play Integrity standard request, Play Console 연결), **Apple App Attest capability + entitlement**(`appattest-environment`, config plugin). 둘 다 네이티브 모듈이라 prebuild 재빌드가 필요하고, 에뮬레이터·시뮬레이터에서는 동작하지 않는다.
+
+## 시작 시 루팅·탈옥 검사 (클라이언트, 2026-11-29)
+
+앱을 열면 네이티브 스플래시를 유지한 채 기기를 검사하고, 위험 기기면 로그인 화면 대신 **보안 위험 기기 화면**(서버 `DEVICE_INSECURE`와 같은 화면)을 띄운다. 서버 무결성(위 2단계)을 **대체하지 않고 보완**한다: 클라이언트 검사는 흔한 루팅·탈옥을 서버 왕복 없이 바로 막고, 숨긴 루팅·변조된 앱은 서버 증명이 잡는다.
+
+| 구분 | 내용 |
+| --- | --- |
+| 구현 | 로컬 Expo 모듈 `modules/device-security`(Kotlin·Swift, `getCompromiseSignalsAsync()` → 신호 이름 목록). 정책 `features/app-gate/model/device-security.ts`(`checkDeviceSecurity`, 실행마다 1회, 결과 저장 안 함). 시작 연결 `core/navigation/use-startup-gate.ts`(검사 → 위험이면 시작 경로가 `/sign-in`으로 정해진 뒤 `showBlockingScreen(insecureDeviceRoute())` → 다음 프레임에 `SplashScreen.hideAsync()`). 첫 경로 `/`는 로그인 후 그룹이라 Expo Router가 이어서 로그인 화면으로 보내는데, 그 전에 `push`하면 로그인 화면이 차단 화면 위에 쌓였다(Galaxy Fold 확인). 로그인 화면이 1초 안에 정해지지 않으면 그대로 띄운다 |
+| Android 차단 신호 | `su` 바이너리(알려진 경로 + `PATH`), Magisk·KernelSU·APatch·SuperSU 파일, 루팅 관리 앱 패키지(모듈 매니페스트 `<queries>`, `QUERY_ALL_PACKAGES` 안 씀), `Build.TAGS`의 `test-keys`, `/proc/self/mounts`의 Magisk·KernelSU 흔적, 쓰기 가능하게 마운트된 시스템 파티션 |
+| iOS 차단 신호 (실기기만) | Cydia·Sileo·Zebra·Filza·루트리스 `/var/jb` 등 경로, 샌드박스 밖 쓰기 성공, 주입된 후킹 라이브러리(Substrate·libhooker·ElleKit·Frida 등, dyld 이미지 목록), 탈옥 앱 URL 스킴(`app.json` `LSApplicationQueriesSchemes`에 선언) |
+| **허용** | 개발자 옵션, USB 디버깅(ADB), iOS 개발자 모드. 검사하지 않는다(대부분의 금융 앱과 같은 정책. 일부 은행은 막지만 가맹점 관리자 앱에서 막을 이유가 약하고 실사용자 불만이 크다) |
+| 에뮬레이터·시뮬레이터 | 개발 빌드는 허용(에뮬레이터 이미지의 `su`·`test-keys` 신호는 로그만). **릴리스 빌드는 차단**(`expo-device` `isDevice === false`): 자동화·후킹 도구의 주 환경이고 실사용자가 쓸 이유가 없다. iOS 시뮬레이터는 릴리스 배포 대상이 아니다 |
+| 실패 처리 | 모듈이 없는 옛 빌드·네이티브 오류·1.5초 초과는 `unknown` → 막지 않고 진행(서버가 판단). 앱 시작이 검사 때문에 멈추지 않는다 |
+| 개발 확인 | `EXPO_PUBLIC_FORCE_INSECURE=1`(개발 빌드만, `shared/config/env.ts`) → 검사 없이 위험 판정 |
+
+- 화면 이동은 서버 차단 오류와 같은 함수(`core/navigation/route-blocking-error.ts` `showBlockingScreen`)를 쓴다: 표시 값은 메모리(`holdBlockingPayload`), 로그인 화면 위에 `push`, 뒤로가기는 앱 종료, 스와이프 없음.
+- **한계(클라이언트 검사는 우회 가능)**: Magisk DenyList·Zygisk·Shamiko는 이 앱 프로세스에서 마운트·파일·패키지를 숨기고, Magisk "앱 숨기기"는 관리 앱을 무작위 이름으로 다시 설치한다. iOS는 Shadow·xCon 같은 트윅이 파일·dyld·URL 조회 자체를 후킹한다. Frida로 네이티브 함수 반환값을 바꾸거나 앱을 다시 패키징하면 검사를 건너뛸 수 있다. 그래서 **차단 결정의 최종 기준은 서버**다: 2단계의 Play Integrity(`MEETS_DEVICE_INTEGRITY`·앱 인식·설치 출처)와 App Attest(정품 앱·정품 기기 키)는 기기 밖(Google/Apple)에서 서명되어 앱 안에서 위조할 수 없고, 서버가 `DEVICE_INSECURE`로 같은 화면을 띄운다.
+
 ## 이번에 하지 않는 것
 
-하드웨어 키 기반 바인딩, 챌린지 서명, 앱 무결성 증명(Play Integrity / App Attest), 루팅 탐지.
+하드웨어 키 기반 바인딩, 챌린지 서명, 앱 무결성 증명의 네이티브 구현(Play Integrity / App Attest, 위 2단계).

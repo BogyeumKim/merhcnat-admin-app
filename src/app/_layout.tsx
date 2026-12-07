@@ -1,72 +1,47 @@
 import '@/shared/i18n';
 
-import type { ErrorBoundaryProps, NativeStackNavigationOptions } from 'expo-router';
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
-import { Stack } from 'expo-router/stack';
+import type { ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { LogBox } from 'react-native';
 
-import { QueryProvider } from '@/core/providers/query-provider';
-import { useIsSignedIn } from '@/features/auth';
-import { colors } from '@/shared/theme';
+import { RootNavigator } from '@/core/navigation/root-stack';
+import { useStartupGate } from '@/core/navigation/use-startup-gate';
+import { AppProviders } from '@/core/providers/app-providers';
+import { checkDeviceSecurity } from '@/features/app-gate';
+import { ensureFreshInstallHandled } from '@/features/auth';
 import { ErrorScreen } from '@/shared/ui/error-screen';
-import { ToastHost } from '@/shared/ui/toast-host';
 
 SplashScreen.preventAutoHideAsync();
 
-/** Last-resort screen for errors thrown while rendering any route (Expo Router wraps the layout with it). */
+/** 재설치 직후 iOS Keychain에 남은 이전 설치의 기기 값을 로그인 전에 지운다(실패해도 로그인을 막지 않는다). */
+ensureFreshInstallHandled();
+
+/** 기기 보안 검사를 첫 렌더와 나란히 시작한다(실행마다 한 번). 결과는 `useStartupGate`가 기다려 스플래시를 내린다. */
+checkDeviceSecurity();
+
+/**
+ * 로그인 시트는 로그인 화면 위에 의도적으로 띄운다. 로그인 그룹이 스택의 첫 화면일 때 Expo Router가 경고하므로 이를 감수한다.
+ * 차단 화면(점검·업데이트)은 스택을 비우고 단독으로 남기므로(뒤로 돌아갈 화면이 없어야 함) 카드로 그려진다는 같은 경고를 감수한다.
+ */
+LogBox.ignoreLogs([
+  'uses presentation "formSheet" but is the first screen in its native stack',
+  'uses presentation "fullScreenModal" but is the first screen in its native stack',
+  'Sending `onAnimatedValueUpdate` with no listeners registered',
+]);
+
+/** 어떤 라우트든 렌더링 중 던져진 오류를 받는 최후의 화면 (Expo Router가 레이아웃을 이 화면으로 감싼다). */
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   return <ErrorScreen onRetry={retry} />;
 }
 
-/**
- * `verify` is the second authentication step: a sheet over the sign-in screen. Swiping it away is off so a
- * half-finished challenge is only left through Cancel. iOS 26 draws a transparent sheet as Liquid Glass; Android
- * has no glass, so it gets the solid background.
- */
-const VERIFY_SHEET_OPTIONS: NativeStackNavigationOptions = {
-  presentation: 'formSheet',
-  sheetGrabberVisible: true,
-  sheetAllowedDetents: [0.7, 1],
-  gestureEnabled: false,
-  contentStyle: { backgroundColor: process.env.EXPO_OS === 'ios' ? 'transparent' : colors.background },
-};
-
-function RootNavigator() {
-  const isSignedIn = useIsSignedIn();
-
-  return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={isSignedIn}>
-        <Stack.Screen name="(tabs)" />
-      </Stack.Protected>
-      <Stack.Protected guard={!isSignedIn}>
-        <Stack.Screen name="sign-in" />
-        <Stack.Screen name="verify" options={VERIFY_SHEET_OPTIONS} />
-      </Stack.Protected>
-      <Stack.Screen name="maintenance" options={{ presentation: 'modal' }} />
-    </Stack>
-  );
-}
-
+/** 라우트 파일은 얇게: 스택·가드·시트 옵션은 `core/navigation/root-stack`, provider는 `core/providers/app-providers`. */
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-
-  // Nothing to hydrate (the session lives in memory and i18n is initialized synchronously): show the app right away.
-  useEffect(() => {
-    SplashScreen.hideAsync();
-  }, []);
+  // hydrate할 것은 없고(세션은 메모리, i18n은 동기 초기화) 기기 보안 검사만 기다린 뒤 스플래시를 내린다.
+  useStartupGate();
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <QueryProvider>
-        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-          <RootNavigator />
-          <ToastHost />
-        </ThemeProvider>
-      </QueryProvider>
-    </GestureHandlerRootView>
+    <AppProviders>
+      <RootNavigator />
+    </AppProviders>
   );
 }

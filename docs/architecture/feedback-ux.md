@@ -23,14 +23,47 @@
 | 입력 검증(빈 값, 6자리 아님) | **필드 아래 인라인** + 필드 테두리 강조 | 어느 필드인지 바로 보임 |
 | 아이디/비밀번호 불일치, 계정 유형 불가 | **폼 상단 `FormAlert`(지속)** | 읽고 행동해야 함. 계정 존재 여부를 드러내지 않는 한 문장 |
 | 인증 코드 오류/만료/잠금 | **코드 필드 아래 인라인** (입력을 고치면 사라짐) | 필드 문제 |
-| 요청이 너무 많음(429) | **인라인(지속)** | 사용자가 기다렸다가 다시 시도해야 하므로 6초 토스트로는 부족 |
+| 요청이 너무 많음(`TOO_MANY_REQUESTS`) | **인라인(지속)** | 사용자가 기다렸다가 다시 시도해야 하므로 6초 토스트로는 부족 |
 | 네트워크 끊김, 타임아웃, 알 수 없는 오류 | **토스트(오류)** | 입력과 무관하고 바로 다시 시도할 수 있는 일시적 상태 |
 | 코드 전송 성공 | **토스트(성공)** | 저강도 확인 |
 | 점검 | 점검 화면 | 기간 안내가 필요한 상태 |
 
 - 분류는 `shared/api/error-presentation.ts`의 `Record<ErrorCode, 'inline' | 'toast' | 'maintenance'>`가 한 곳에서 정한다. 새 오류 코드를 추가하면 분류하기 전까지 **컴파일 오류**다.
+- **서버가 거부한 입력란 오류는 RHF `setError`에 넣지 않는다.** `setError`는 `isValid`를 false로 만들어(RHF 7.91 소스) 그 칸을 고치기 전까지 버튼이 막힌다. 서버 판정은 클라이언트 검증이 아니므로 다시 제출을 막지 않는다: 화면 훅의 별도 state에 `{ field, code }`로 두고, 칸 아래에는 클라이언트 검증 오류가 먼저, 없으면 서버 오류를 보인다. 그 칸을 고치거나 다시 제출하면(`onMutate`) 지운다. 예: 비밀번호 변경의 `CURRENT_PASSWORD_INVALID`(`use-password-change`). 버튼은 클라이언트 검증(필수, 규칙, 확인 일치)만으로 정한다.
+- 비밀번호 변경의 `CURRENT_PASSWORD_INVALID`는 현재 비밀번호 값을 **지우지 않는다**(로그인 `INVALID_CREDENTIALS`와 다름): 새 비밀번호·확인까지 채운 긴 폼이라 오타 한 글자만 고치거나 같은 값으로 바로 다시 제출할 수 있게 둔다. 지우면 필수 검증 때문에 버튼이 다시 막혀 "다시 누를 수 있게"와 충돌한다. 로그인은 두 칸짜리라 비밀번호만 지우고 다시 입력받는다.
 - 인라인 오류는 `useAnnounce`로 VoiceOver/TalkBack에 낭독하고, 토스트도 `AccessibilityInfo.announceForAccessibility`를 같이 호출한다 (라이브러리 자체 낭독 여부는 미확인).
 - **브랜드 빨강과 오류 빨강이 가깝다.** 오류는 색만으로 표시하지 않는다: 테두리 + 옅은 배경의 `FormAlert`, 두꺼운 필드 테두리, 메시지 문장. 오류색은 브랜드 액션색과 다른 명도(라이트 `#B42318`, 다크 `#FF8A80`)를 쓴다.
+
+### 로그인 중 계정 상태 오류: 세션 종료 (2026-11-29)
+
+- 로그인 중 받은 400 `ACCOUNT_LOCKED`·`ACCOUNT_SUSPENDED`(쿼리·mutation 모두, 대표적으로 설정 > 비밀번호 변경의 5번째 틀린 현재 비밀번호)는 세션을 끝낸다. 이전에는 탭 위에 안내만 띄우고 토큰을 유지했다.
+- 처리 한 곳: `core/navigation/route-blocking-error.ts`. 점검·업데이트와 같은 순서다: 표시 값을 `holdBlockingPayload`로 넘기고, 열린 시트·화면을 닫고(`dismissAll`, 닫을 화면이 있을 때만: 없으면 `POP_TO_TOP` 미처리 경고) 스택을 안내 화면 하나로 바꾼 뒤(`replace`) `signOutLocally()`("로그아웃했어요" 안내 없음). 안내 라우트는 `Stack.Protected` 밖이라 로그인 중에도 등록되어 있고, 로그인 후 화면 그룹이 지워질 때 포커스가 이미 안내에 있다.
+- 안내의 [로그인 화면으로]·Android 뒤로가기는 아래 화면이 없으므로 `replace('/sign-in')`(`returnToSignIn`): 로그인 폼은 새로 마운트되어 빈 칸. 아래 "계정 안내 표시와 뒤로가기" 참고.
+- 처음 구현(로그아웃 → 화면 그룹이 바뀐 뒤 effect에서 `replace('/sign-in')` + `push(안내)`, 스택 [로그인, 안내])은 Galaxy Fold 실서버에서 렌더 오류 "Cannot read property 'pathname' of null"(`router.push`), 처리되지 않은 `REMOVE_ROUTES` 경고, 검은 화면 깜빡임을 내고 안내 없이 빈 로그인 폼만 남았다. 로그아웃 뒤에 이동을 다시 쌓지 않는다.
+
+### 계정 안내 표시와 뒤로가기 (2026-11-29, A안)
+
+- 잠김·정지 안내는 `presentation: 'card'`(일반 스택 화면, 헤더 없음, `gestureEnabled: true`, `core/navigation/root-stack.tsx` `ACCOUNT_NOTICE`). iOS/Android 모두 창 전체를 덮어 점검·업데이트 화면(`fullScreenModal`)과 같은 모양이다. 이전 iOS `modal`(page sheet)은 그래버 없이 스와이프를 막아 HIG Sheets("Support swiping to dismiss a sheet", "Include a grabber in a resizable sheet")와 어긋났다. `fullScreenModal`은 iOS에서 스와이프로 닫히지 않아 미채택.
+- 계정 단위 안내라 막지 않는다(HIG Modality "Always give people an obvious way to dismiss"). 점검·업데이트는 앱 단위(서버 전체가 막힘)라 계속 막는다(`useBlockBackButton(true, 'exit')`).
+
+| 동작 | 로그인 전 잠김·정지 (스택 [로그인, 안내]) | 로그인 중 잠김·정지 (스택 [안내]) |
+|---|---|---|
+| [로그인 화면으로] | `dismissTo('/sign-in')`: 아이디·비밀번호 유지 | `replace('/sign-in')`: 빈 폼 |
+| Android 뒤로가기 | 같음(`useAccountNoticeActions`의 `hardwareBackPress`) | 같음(앱 종료 아님) |
+| iOS 뒤로 스와이프 | 네이티브 pop: 값 유지 | 없음(아래 화면 없음), 버튼으로 이동 |
+
+- 두 경로 모두 `navigateOnce`(연타 잠금)와 `authFlowActions().clear()`를 거친다. 점검 화면의 [로그인 화면으로]도 같은 `shared/lib/return-to-sign-in.ts`.
+- 설정 > 비밀번호 변경의 400 `LOGIN_NOT_ALLOWED`는 차단 화면이 없는 코드라 기존 세션 종료 안내를 쓴다: `use-change-password`가 `signOutLocally('notAllowed')`, 로그인 화면이 폼 대신 `SessionEndedNotice`(정지 아이콘, "로그인 권한이 없어 로그아웃했어요", 고객센터 버튼 + [로그인 화면으로])를 그린다. 화면 콜백(인라인 오류)에는 알리지 않는다. 로그인 화면의 `LOGIN_NOT_ALLOWED`는 인라인 그대로.
+
+### 차단 화면과 딥링크 (2026-11-29)
+
+- 차단 화면(`maintenance`, `update-required`, `insecure-device`, `account-locked`, `account-suspended`)은 인증 가드 밖이라 URL로 열 수 있다. 그래서 두 겹으로 막는다.
+- **외부 링크 허용 목록**(`src/app/+native-intent.ts` → `core/navigation/native-intent.ts` `redirectSystemPath`): 앱 실행 URL과 실행 중 들어온 링크를 모두 거른다. 허용 목록에 있으면 다시 만든 경로(쿼리 제거)로, 없으면 실행 URL은 `/`, 실행 중이면 이동하지 않는다(`null`).
+  - 운영: `/`, `/menu`, `/stores`, `/transactions`, `/settings`(모두 로그인 가드 안, URL 값을 화면에 쓰지 않음). 앱이 공식 지원하는 딥링크는 아직 없다(이전 앱도 없음).
+  - 개발(`__DEV__`)만 추가: `/settings-password`, `/feature/<id>`(쿼리 유지). 기기에서 화면을 바로 열어 보는 용도이며 운영 번들에서는 막힌다. `/login-help`는 2026-11-29 제외: 콜드 스타트로 열면 시트가 스택의 첫 화면이 되어 X·스와이프로 닫히지 않았다. form sheet 라우트는 개발 경로에도 넣지 않는다.
+  - 개발에서도 열지 않음: 차단 화면, `verify`, `temp-password`, `notice-popup`, `notice-required`. 차단 화면 확인은 mock 시나리오(`login-ui.md`)로 한다.
+  - 거부 목록이 아니라 허용 목록: 새 라우트가 생겨도 기본값이 막힘. 새 딥링크를 지원하려면 `PUBLIC_PATHS`에 넣고 여기와 `docs/decisions.md`에 적는다.
+- **표시 값은 URL이 아니라 메모리**: `routeBlockingError`가 이동 직전에 서버 값(`userIdMasked`, `lockedAt`, `startedAt`/`endsAt`, `minAppVersion`)을 `shared/model/blocking-payload.ts`(모듈 변수, 영속 저장 없음)에 넣고, 경로에는 파라미터를 싣지 않는다(`shared/api/blocking-error-route.ts`). 화면은 마운트 때 `useBlockingPayload(kind)`로 한 번 읽는다. 값이 없으면(내부 이동이 아님) 아무것도 그리지 않고 `blockingFallbackHref()`(비로그인 `/sign-in`, 로그인 `/`)로 `Redirect`한다.
 
 ## 3. 토스트: sonner-native
 
@@ -53,7 +86,7 @@
 - 같은 `id`로 다시 호출하면 새 토스트를 쌓지 않고 **기존 토스트를 갱신하고 흔들어서**(`autoWiggleOnUpdate="always"`) "다시 실패했다"를 알린다. 오류 토스트의 `id`는 `error:<code>`라서, 같은 실패를 열 번 눌러도 토스트 하나가 갱신된다.
 - 서로 다른 오류는 다른 `id`라서 쌓인다. 동시에 최대 3개(`visibleToasts`).
 - 위치는 위쪽 중앙: 키보드와 탭바를 피한다. 닫기 버튼 포함, 오류는 6초.
-- 마운트: 루트 `GestureHandlerRootView` 안, 네비게이터 뒤 (`app/_layout.tsx`의 `ToastHost`).
+- 마운트: 루트 `GestureHandlerRootView` 안, 네비게이터 뒤 (`core/providers/app-providers.tsx`의 `ToastHost`).
 
 ## 4. 미확인 (기기/후속 확인)
 

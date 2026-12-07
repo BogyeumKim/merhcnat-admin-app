@@ -1,0 +1,17 @@
+import type { Column } from '@expo/ui';
+import type { ComponentProps, ReactNode } from 'react';
+
+type ColumnProps = ComponentProps<typeof Column>;
+
+export type PressableBoxProps = {
+  onPress: () => void;
+  /** 스크린 리더 이름(생략하면 안쪽 문구를 합쳐 읽는다)과 상태 값("펼쳐짐"). */
+  label?: string;
+  value?: string;
+  testID?: string;
+  alignment?: ColumnProps['alignment'];
+  spacing?: ColumnProps['spacing'];
+  /** 면(배경·모서리·패딩·폭). iOS는 버튼 안쪽 층, Android는 누름을 받는 층 그대로. */
+  style?: ColumnProps['style'];
+  children: ReactNode;
+};

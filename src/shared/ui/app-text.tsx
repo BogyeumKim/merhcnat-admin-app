@@ -1,23 +1,46 @@
+import type { ReactNode } from 'react';
 import { Text, type TextProps } from 'react-native';
 
-import { colors, type, type TypeVariant } from '@/shared/theme';
+import { useNativeColors } from '@/shared/theme';
 
-type AppTextProps = TextProps & {
-  variant?: TypeVariant;
-  tone?: 'default' | 'secondary' | 'danger';
+import { TEXT_SIZES } from './native-text-style';
+import { TONE_COLOR } from './native-text-tone';
+import type { NativeTextTone, NativeTextVariant } from './native-text.types';
+
+type AppTextProps = Pick<TextProps, 'style' | 'accessibilityLabel' | 'testID'> & {
+  children: ReactNode;
+  /** `NativeText`와 같은 이름·크기 토큰(`TEXT_SIZES`). */
+  variant?: NativeTextVariant;
+  tone?: NativeTextTone;
+  center?: boolean;
+  /** 고정 폭 숫자(금액·시각). */
+  tabular?: boolean;
+  /** 길게 눌러 복사(사업자번호 등). */
+  selectable?: boolean;
 };
 
-const toneColor = {
-  default: colors.label,
-  secondary: colors.secondaryLabel,
-  danger: colors.danger,
-} as const;
+const TABULAR = ['tabular-nums'] as const;
 
 /**
- * Themed React Native `Text`. Used instead of `@expo/ui` `Text` for copy because RN text follows the system
- * font size on both platforms and wraps instead of clipping. (`@expo/ui` `Text` with an explicit `fontSize`
- * is fixed-size on iOS.)
+ * RN 화면(홈 같은 직접 디자인한 화면)의 문구. variant·tone은 `NativeText`와 같은 토큰을 쓴다.
+ * 그 밖은 RN 기본값: 시스템 글꼴 크기를 따르고(`allowFontScaling` 기본 true) 줄바꿈도 기본 동작이다.
+ * `style`은 배치(flex 등)만 덮어쓴다.
  */
-export function AppText({ variant = 'body', tone = 'default', style, ...props }: AppTextProps) {
-  return <Text style={[type[variant], { color: toneColor[tone] }, style]} {...props} />;
+export function AppText({ children, variant = 'body', tone = 'default', center, tabular, selectable, style, ...rest }: AppTextProps) {
+  const colors = useNativeColors();
+  const isHeader = variant === 'title' || variant === 'largeTitle';
+
+  return (
+    <Text
+      {...rest}
+      selectable={selectable}
+      accessibilityRole={isHeader ? 'header' : undefined}
+      style={[
+        TEXT_SIZES[variant],
+        { color: TONE_COLOR[tone](colors), textAlign: center ? 'center' : 'left', fontVariant: tabular ? TABULAR : undefined },
+        style,
+      ]}>
+      {children}
+    </Text>
+  );
 }

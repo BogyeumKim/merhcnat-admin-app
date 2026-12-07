@@ -13,6 +13,15 @@
         "CFBundleLocalizations": [
           "ko",
           "en"
+        ],
+        "UIViewControllerBasedStatusBarAppearance": true,
+        "LSApplicationQueriesSchemes": [
+          "cydia",
+          "sileo",
+          "zbra",
+          "filza",
+          "undecimus",
+          "activator"
         ]
       },
       "bundleIdentifier": "com.anonymous.korpay-merchant-admin"
@@ -32,13 +41,23 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/images/splash-logo.png",
+          "imageWidth": 150,
+          "dark": {
+            "backgroundColor": "#0B0F19",
+            "image": "./assets/images/splash-logo-dark.png"
+          }
         }
       ],
       "expo-sqlite",
       "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "생체 인증 로그인과 민감한 정보를 보이기 전에 본인인지 확인하기 위해 Face ID를 사용합니다."
+        }
+      ],
       [
         "expo-localization",
         {
@@ -52,6 +71,20 @@
               "en"
             ]
           }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#ff003a"
+        }
+      ],
+      "expo-image",
+      "./plugins/withReleaseAts",
+      [
+        "@sbaiahmed1/react-native-biometrics",
+        {
+          "faceIDPermission": false
         }
       ]
     ],
