@@ -3,19 +3,14 @@
  * Verifies that React Compiler can optimize every component/hook in the project (the compiler is on via
  * `experiments.reactCompiler`). A function it cannot compile ("bail-out") silently loses automatic memoization,
  * which includes the caching of inline `style` objects. Run: `npm run check:compiler`.
- * Starter-template files that predate the project rules are skipped (same list as `LEGACY` in eslint.config.js).
+ * `npx expo lint`(eslint-plugin-react-hooks 7) does not replace this: its preset leaves the compiler's `todo`/`invariant`
+ * bail-outs off (e.g. `try` without `catch` in a component compiles to nothing and lint stays silent).
+ * Frozen screen backups (`legacy-YYYYMMDD/`) are skipped, like the `ignores` in eslint.config.js.
+ * Dependencies (devDependencies): @babel/core, @babel/preset-typescript, @babel/plugin-syntax-jsx, babel-plugin-react-compiler.
  */
 const babel = require('@babel/core');
 const fs = require('node:fs');
 const path = require('node:path');
-
-const LEGACY = [
-  'src/components/',
-  'src/constants/',
-  'src/hooks/',
-  'src/app/(tabs)/index.tsx',
-  'src/app/(tabs)/explore.tsx',
-];
 
 const walk = (dir) =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
@@ -23,7 +18,7 @@ const walk = (dir) =>
   );
 
 const files = walk('src').filter(
-  (file) => /\.tsx?$/.test(file) && !file.endsWith('.d.ts') && !LEGACY.some((legacy) => file.startsWith(legacy))
+  (file) => /\.tsx?$/.test(file) && !file.endsWith('.d.ts') && !file.split(path.sep).some((part) => part.startsWith('legacy-'))
 );
 
 let compiled = 0;
