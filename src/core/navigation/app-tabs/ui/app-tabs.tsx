@@ -43,6 +43,9 @@ export default function AppTabs() {
       tintColor={colors.action}
       // 선택 표시는 빨간 아이콘·라벨만(인디케이터 pill 없음, 2026-12-06 사용자 결정).
       disableIndicator
+      // iOS 18 이하: 스크롤 끝 판정은 화면의 첫 스크롤 뷰만 보므로 웹 탭(WKWebView)에서는 늘 "끝"이라 바가 투명해져 목록이 탭 라벨과 겹쳤다
+      // (iPhone SE). 항상 불투명 바를 쓴다. iOS 26+(Liquid Glass)는 시스템이 그려 영향 없음.
+      disableTransparentOnScrollEdge
       rippleColor={colors.pressOverlay}
       {...androidAppearance}
     >
