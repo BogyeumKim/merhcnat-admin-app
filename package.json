@@ -8,6 +8,7 @@
     "@hookform/resolvers": "^5",
     "@sbaiahmed1/react-native-biometrics": "^0.17.1",
     "@tanstack/react-query": "^5.104.5",
+    "compare-versions": "^6.1.1",
     "expo": "~58.1.1",
     "expo-application": "~58.1.2",
     "expo-constants": "~58.0.13",
@@ -59,7 +60,8 @@
     "check:compiler": "node ./scripts/check-react-compiler.js",
     "check:jws": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-jws.mjs",
     "check:dates": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-dates.mjs",
-    "check:bridge": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-bridge.mjs"
+    "check:bridge": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-bridge.mjs",
+    "check:versions": "node scripts/check-versions.mjs"
   },
   "private": true
 }
