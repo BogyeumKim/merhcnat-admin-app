@@ -1,7 +1,7 @@
 import { Column, Row, TextInput, type TextInputRef } from '@expo/ui';
 import { useEffect, useRef, useState, type Ref } from 'react';
 
-import { forgetField, markFieldFocused } from '@/shared/lib/focused-field';
+import { notifyFieldBlurred } from '@/shared/lib/focused-field';
 import { radius, spacing, useNativeColors } from '@/shared/theme';
 
 import type { NativeFieldProps } from './native-field.types';
@@ -52,12 +52,7 @@ export function NativeFieldBase({
 }: NativeFieldBaseProps) {
   const colors = useNativeColors();
   const [focused, setFocused] = useState(false);
-  // 포커스 레지스트리(`shared/lib/focused-field`)용: 시트를 띄우기 전에 이 입력란을 블러할 수 있게 한다.
-  // 핸들은 마운트 동안 고정: ref 콜백은 렌더마다 null → 인스턴스로 다시 불리므로 거기서 등록을 지우면 포커스 중에 레지스트리가 비워진다.
   const inputRef = useRef<TextInputRef | null>(null);
-  const [handle] = useState(() => ({ blur: () => inputRef.current?.blur() }));
-  // 등록을 지우는 곳은 실제 블러(`onBlur`)와 언마운트뿐이다.
-  useEffect(() => () => forgetField(handle), [handle]);
   // 오류여도 입력란을 빨갛게 칠하지 않는다(디자인 스펙): 오류는 아래 빨간 문장(`LabeledField error`)이 알리고, 링은 포커스만 나타낸다.
   const ring = focused ? colors.text : colors.field;
   const fill = focused ? colors.card : colors.field;
@@ -100,7 +95,6 @@ export function NativeFieldBase({
           assignRef(ref, instance);
         }}
         onFocus={() => {
-          markFieldFocused(handle);
           setFocused(true);
           onFocus?.();
         }}
@@ -108,7 +102,8 @@ export function NativeFieldBase({
           // Android Compose 입력창은 첫 composition에서 포커스 없이 blur를 보낸다: 그대로 넘기면 react-hook-form
           // `onTouched`가 마운트 직후 모든 필드를 검증해 빈 폼에 오류가 뜬다. 실제로 포커스됐던 필드의 blur만 전달한다.
           if (!focused) return;
-          forgetField(handle);
+          // 시트 열기 전 블러 대기(`blurFocusedField`)를 끝낸다.
+          notifyFieldBlurred();
           setFocused(false);
           onBlur?.();
         }}

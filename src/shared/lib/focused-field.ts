@@ -1,39 +1,24 @@
-import { Keyboard } from 'react-native';
+import { Keyboard, TextInput } from 'react-native';
 
 /** 블러 완료(`onBlur`)를 기다리는 최대 시간. 이벤트가 오지 않아도 시트는 연다. */
 const BLUR_TIMEOUT_MS = 300;
 
-/** 입력란마다 하나인 고정 핸들(`NativeFieldBase`가 만든다). ref 인스턴스는 렌더마다 바뀔 수 있어 쓰지 않는다. */
-export type FocusableField = { blur: () => void };
+/** 블러를 요청하고 기다리는 중이면 그 완료 함수. */
+let waiting: (() => void) | null = null;
 
-/**
- * 지금 포커스된 `@expo/ui` 입력란(앱 전체에 하나). `NativeFieldBase`가 포커스/블러 때 기록한다.
- * 시트를 띄우기 전에 `blurFocusedField()`로 포커스를 풀어, 시트가 닫힐 때 OS가 키보드를 되살리지 않게 한다(`open-sheet.ts`).
- */
-let focused: FocusableField | null = null;
-/** 블러를 요청하고 `onBlur`를 기다리는 입력란. */
-let waiting: { field: FocusableField; done: () => void } | null = null;
-
-export function markFieldFocused(field: FocusableField | null) {
-  focused = field;
-}
-
-/** 블러·언마운트된 입력란이 기록된 그 입력란일 때만 지운다(다음 입력란의 포커스가 먼저 올 수 있다). 블러 대기도 끝낸다. */
-export function forgetField(field: FocusableField | null) {
-  if (field === null) return;
-  if (focused === field) focused = null;
-  if (waiting?.field === field) waiting.done();
+/** `@expo/ui` 입력란이 실제로 블러됐다(`NativeFieldBase`의 `onBlur`). 블러 대기를 끝낸다. */
+export function notifyFieldBlurred() {
+  waiting?.();
 }
 
 /**
- * 포커스된 입력란의 포커스를 풀고(값은 유지) 실제로 풀릴 때까지 기다린다.
- * `ref.blur()`는 네이티브 비동기 호출인데 universal 래퍼가 Promise를 버리므로, 입력란의 `onBlur`(→ `forgetField`)로 완료를 안다.
- * Android는 Compose 포커스 해제만으로는 액티비티가 포커스 뷰를 기억해 시트가 닫힐 때 키보드를 되살리므로 `Keyboard.dismiss()`도 부른다.
+ * 포커스된 입력란의 포커스를 풀고(값은 유지) 실제로 풀릴 때까지 기다린다. 시트를 띄우기 전에 불러(`open-sheet.ts`),
+ * 시트가 닫힐 때 OS가 그 입력란에 포커스·키보드를 되돌리지 않게 한다.
+ * 블러는 `@expo/ui`(58.1, `keyboard/interop`)가 맡는다: `Keyboard.dismiss()`를 포커스된 호스팅 입력란의 `blur()`로 보내고
+ * RN `TextInput.State`에 포커스를 기록한다. 라이브러리는 블러 완료를 알려주지 않아(비동기 호출의 Promise를 버림) 입력란의 `onBlur`로 안다.
  */
 export function blurFocusedField(): Promise<void> {
-  const field = focused;
-  if (field === null) return Promise.resolve();
-  focused = null;
+  if (TextInput.State.currentlyFocusedInput() == null) return Promise.resolve();
   return new Promise((resolve) => {
     const done = () => {
       clearTimeout(timer);
@@ -41,9 +26,8 @@ export function blurFocusedField(): Promise<void> {
       resolve();
     };
     const timer = setTimeout(done, BLUR_TIMEOUT_MS);
-    waiting = { field, done };
-    field.blur();
-    if (process.env.EXPO_OS === 'android') Keyboard.dismiss();
+    waiting = done;
+    Keyboard.dismiss();
   });
 }
 
