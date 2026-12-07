@@ -1,4 +1,4 @@
-import { todayIsoDate } from './iso-date';
+import { todayIsoDate } from '@/shared/lib/iso-date';
 
 export type VatPeriod = 'first' | 'second';
 

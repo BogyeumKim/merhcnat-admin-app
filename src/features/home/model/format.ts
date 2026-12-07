@@ -27,7 +27,7 @@ export const formatAmount = (value: number) => amountFormat().format(value);
 export const formatMonthDay = (isoDate: string) => monthDayFormat().format(new Date(`${isoDate}T00:00:00`));
 
 /** 기기 시간대 기준 오늘의 ISO 날짜(YYYY-MM-DD). 구현은 가져오는 모듈 없는 `iso-date.ts`(Node 날짜 점검이 불러간다). */
-export { todayIsoDate } from './iso-date';
+export { todayIsoDate } from '@/shared/lib/iso-date';
 
 /** 타임스탬프의 시각(14:32). 한국 앱이 "기준 시각" 라벨에 쓰는 24시간제. */
 export const formatClock = (timestamp: number) => clockFormat().format(new Date(timestamp));

@@ -1,5 +1,6 @@
+import { todayIsoDate } from '@/shared/lib/iso-date';
+
 import type { DashboardPreview } from './dashboard-preview';
-import { todayIsoDate } from './iso-date';
 import type { HomeSummary } from './schemas';
 
 /**

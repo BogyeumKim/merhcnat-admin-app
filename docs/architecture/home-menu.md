@@ -112,7 +112,7 @@
 - **약관 줄(2026-12-04)**: 토큰 단위 줄바꿈(웹 `MetaLine`과 같은 방식: 토큰마다 [점 | 이름] 덩이, 줄 첫 점은 왼쪽 밖으로 밀어 잘라 줄 끝·줄 맨 앞에 "·"가 남지 않음), 아래 여백 32.
 - **앱 버전 표기(2026-12-04)**: 설정 "버전"과 홈 하단 모두 `appVersionLabel()`(`shared/lib/app-version`) = "1.0.0 (빌드 번호)"(iOS 설정 > 정보, App Store·TestFlight 형식). 플랫폼 이름은 붙이지 않는다. 웹 앱 정보의 "1.0.0 (iOS)"는 웹이 브리지로 받은 플랫폼을 붙인 것이라 다르다: 맞추려면 웹이 빌드 번호를 받아 같은 형식으로 보여야 한다(웹 세션 몫).
 - **설정 묶음 행(2026-12-04)**: 생체 인증 화면의 스위치도 `InfoRows` `toggle` 행으로 설정 화면과 같은 둥근 묶음에 넣는다. iOS 언어 메뉴는 `menuStyle('button')` + `buttonStyle('plain')` + `menuIndicator('hidden')`: 기본 스타일에서 메뉴가 열린 동안 행 글자가 사라졌다(iOS 26 메뉴 전환이 라벨을 숨기는 것으로 추정, 기기 확인 필요).
-- **리뷰 반영(2026-12-06)**: 언어를 바꾸면 홈 요약 키가 바뀌어 다시 받는 동안 로딩 카드가 보인다(`keepPreviousData` 제거: 자리표시 데이터의 `dataUpdatedAt` 0으로 날짜가 1970년이 됐다). 매출 리포트는 빈 상태에서만 "매출이 없어요", 지난주가 0원이라 비교할 수 없으면 문구 줄을 숨긴다. 7일 목록 행과 리포트 비교 행은 `components/bar-row.tsx` 하나. 날짜 경계(부가세 기한 1/25·1/26·7/25·7/26·12/31, 오늘 입금 확인 전·후)는 `npm run check:dates`(`scripts/check-dates.mjs`, `model/iso-date.ts`·`model/settlement-status.ts`는 가져오는 값 모듈이 없어 Node로 바로 불러온다).
+- **리뷰 반영(2026-12-06)**: 언어를 바꾸면 홈 요약 키가 바뀌어 다시 받는 동안 로딩 카드가 보인다(`keepPreviousData` 제거: 자리표시 데이터의 `dataUpdatedAt` 0으로 날짜가 1970년이 됐다). 매출 리포트는 빈 상태에서만 "매출이 없어요", 지난주가 0원이라 비교할 수 없으면 문구 줄을 숨긴다. 7일 목록 행과 리포트 비교 행은 `components/bar-row.tsx` 하나. 날짜 경계(부가세 기한 1/25·1/26·7/25·7/26·12/31, 오늘 입금 확인 전·후)는 `npm run check:dates`(`scripts/check-dates.mjs`, `shared/lib/iso-date.ts`·`model/settlement-status.ts`는 가져오는 값 모듈이 없어 Node로 바로 불러온다).
 
 ## 레퍼런스 기반 디자인 정리 (2026-12-06)
 
