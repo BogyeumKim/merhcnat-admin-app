@@ -13,5 +13,7 @@ export async function fetchPopupNotices(): Promise<NoticePopup[]> {
   if (__DEV__ && env.noticeMock) {
     return (await import('./notice-api.mock')).mockPopupNotices;
   }
+  // mock 로그인 토큰은 실서버에서 401이 되어 세션이 끝난다. mock 모드에서는 서버로 보내지 않는다.
+  if (__DEV__ && env.apiMock) return [];
   return (await apiJson('/api/notices/popup', noticePopupsDataSchema)).notices;
 }
