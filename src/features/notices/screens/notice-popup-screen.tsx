@@ -32,8 +32,10 @@ export default function NoticePopupScreen() {
         index={popup.index}
         onPageChange={popup.setIndex}
       />
-      {notices.length > 1 ? <PageDots count={notices.length} index={popup.index} label={t('notices.position', { index: popup.index + 1, count: notices.length })} /> : null}
-      <NoticeActions onHideToday={popup.hideAndClose} onClose={popup.close} bottomInset={insets.bottom} />
+      <View onLayout={popup.onFooterLayout}>
+        {notices.length > 1 ? <PageDots count={notices.length} index={popup.index} label={t('notices.position', { index: popup.index + 1, count: notices.length })} /> : null}
+        <NoticeActions onHideToday={popup.hideAndClose} onClose={popup.close} bottomInset={insets.bottom} />
+      </View>
       </View>
     </SheetSurface>
   );

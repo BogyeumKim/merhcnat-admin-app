@@ -4,7 +4,7 @@ import { useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { navigateOnce } from '@/shared/lib/navigation-lock';
-import { SHEET_MAX_WIDTH } from '@/shared/theme';
+import { IOS_LARGE_DETENT_TOP, SHEET_MAX_WIDTH } from '@/shared/theme';
 
 import { getHiddenTodayIds, hideToday } from '../model/hidden-today';
 import { pageHeightOf } from '../model/notice-layout';
@@ -27,13 +27,18 @@ export function useNoticePopup() {
   const [notices] = useState(() => sheetNoticesOf(data ?? [], getHiddenTodayIds()));
   const [index, setIndex] = useState(0);
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
+  const [footerHeight, setFooterHeight] = useState(0);
 
   // 페이저는 숫자 폭이 필요하다. 실제 폭은 시트 내용 컨테이너의 `onLayout`으로 잰다(iOS 넓은 창의 가운데 카드 시트,
   // Android `SheetSurface` 640dp 카드 모두 실제 폭을 따른다). 첫 측정 전 한 프레임만 플랫폼 관례로 추정해 시트 높이가 튀지 않게 한다.
   const estimate = (process.env.EXPO_OS === 'android' ? Math.min(windowWidth, SHEET_MAX_WIDTH) : windowWidth) - insets.left - insets.right;
   const width = measuredWidth ?? estimate;
   const maxImageHeight = Math.round(windowHeight * MAX_IMAGE_SHARE);
-  const pagerHeight = Math.max(0, ...notices.map((notice) => pageHeightOf(notice, width, maxImageHeight)));
+  // 페이지는 시트 최대 높이(창 위 safe area + large detent 여백 아래)에서 아래 영역(점·버튼)을 뺀 만큼까지만: 큰 글꼴로 버튼이
+  // 쌓여도 버튼이 화면 밖으로 밀리지 않고 페이지 본문이 안에서 스크롤된다.
+  const pagerRoom = windowHeight - insets.top - IOS_LARGE_DETENT_TOP - footerHeight;
+  const tallestPage = Math.max(0, ...notices.map((notice) => pageHeightOf(notice, width, maxImageHeight)));
+  const pagerHeight = Math.max(0, Math.min(pagerRoom, tallestPage));
 
   return {
     notices,
@@ -48,6 +53,8 @@ export function useNoticePopup() {
       const next = Math.round(event.nativeEvent.layout.width - insets.left - insets.right);
       if (next > 0 && next !== measuredWidth) setMeasuredWidth(next);
     },
+    /** 페이저 아래 영역(페이지 점·버튼, 아래 inset 포함)의 높이. */
+    onFooterLayout: (event: LayoutChangeEvent) => setFooterHeight(Math.ceil(event.nativeEvent.layout.height)),
     // 연타로 `back()`이 두 번 불리면 시트 아래 화면까지 닫힌다: 이동 잠금을 거친다.
     close: () => navigateOnce(() => router.back()),
     hideAndClose: () =>

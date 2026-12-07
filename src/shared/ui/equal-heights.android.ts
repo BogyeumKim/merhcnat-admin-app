@@ -1,4 +1,4 @@
-import { defaultMinSize, onSizeChanged } from '@expo/ui/jetpack-compose/modifiers';
+import { defaultMinSize, fillMaxWidth, onSizeChanged } from '@expo/ui/jetpack-compose/modifiers';
 import { useState } from 'react';
 
 import type { EqualHeights } from './equal-heights.types';
@@ -7,6 +7,8 @@ import { BUTTON_CONTENT_PADDING_VERTICAL } from './native-button-metrics';
 
 /** 높이를 아직 모를 때. 조건부 `undefined` 대신 빈 배열을 넘긴다(`.claude/rules/expo-ui.md` Compose modifiers). */
 const NO_MIN: [] = [];
+/** 칸: 나란하면 `weight(1)`로 반반, 쌓이면(`FitRow` 세로) `fillMaxWidth`로 전체 폭(`weight`는 세로 스택에서 폭을 주지 않는다). */
+const CELL = [...(FILL_ROW ?? []), fillMaxWidth()];
 
 /**
  * Compose 표준 방법은 `Row(Modifier.height(IntrinsicSize.Min))` + 자식 `fillMaxHeight()`인데, @expo/ui 58.0.29는 `IntrinsicSize`를
@@ -32,7 +34,7 @@ export function useEqualHeights(): EqualHeights {
     });
 
   return {
-    cellModifiers: FILL_ROW,
+    cellModifiers: CELL,
     slot: (index) => ({
       surface,
       content: [onSizeChanged(({ height }) => report(index)(height))],

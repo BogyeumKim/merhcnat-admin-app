@@ -76,7 +76,7 @@ const PARTIAL_SHEET_MAX_FONT_SCALE = 1.3;
  */
 const LARGE_TEXT_FONT_SCALE = 1.6;
 /** iOS large detent 시트의 위 끝 = 창 위 safe area + 이 값(pt, 대략). 위 인셋이 0인 펼친·접힌 iPhone Duo 실측 약 8pt. */
-const IOS_LARGE_DETENT_TOP = 10;
+export const IOS_LARGE_DETENT_TOP = 10;
 
 export function useWindowLayout() {
   const { width, height, fontScale } = useWindowDimensions();
