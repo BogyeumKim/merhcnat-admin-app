@@ -14,6 +14,16 @@ for (let length = 0; length < 70; length += 1) {
   assert.equal(toBase64Url(bytes.toString('base64')), bytes.toString('base64url'));
 }
 
+// 패딩 0/1/2개(길이 3/2/1 나머지)와 url-safe 문자(-, _)가 나오는 고정 값.
+for (const [hex, expected] of [['', ''], ['ff', '_w'], ['fbff', '-_8'], ['fbefbe', '----'], ['ffffff', '____']]) {
+  const bytes = Buffer.from(hex, 'hex');
+  assert.equal(base64UrlEncode(bytes), expected);
+  assert.deepEqual(Buffer.from(base64Decode(expected)), bytes);
+  assert.deepEqual(Buffer.from(base64Decode(bytes.toString('base64'))), bytes);
+}
+// 잘못된 형식은 예외(기존 동작 유지).
+for (const bad of ['A', 'AAAAA', 'AA AA', 'AA\nAA', 'AA*A', 'A=A=']) assert.throws(() => base64Decode(bad), /Invalid base64/);
+
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
 // 서버가 받는 공개키 형식: SPKI DER base64url.
 const spki = publicKey.export({ type: 'spki', format: 'der' });

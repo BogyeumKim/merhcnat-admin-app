@@ -4,40 +4,19 @@
  * 값(서명·claims)은 로그로 남기지 않는다.
  */
 
-const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-
-/** 바이트 → base64url(패딩 없음, RFC 4648 §5). */
+/** 바이트 → base64url(패딩 없음, RFC 4648 §5). 전역 `btoa`(Hermes·Node 내장)를 쓴다. */
 export function base64UrlEncode(bytes: Uint8Array): string {
-  let out = '';
-  for (let i = 0; i < bytes.length; i += 3) {
-    const b0 = bytes[i] ?? 0;
-    const b1 = bytes[i + 1] ?? 0;
-    const b2 = bytes[i + 2] ?? 0;
-    const triple = (b0 << 16) | (b1 << 8) | b2;
-    out += BASE64_ALPHABET[(triple >> 18) & 63];
-    out += BASE64_ALPHABET[(triple >> 12) & 63];
-    if (i + 1 < bytes.length) out += BASE64_ALPHABET[(triple >> 6) & 63];
-    if (i + 2 < bytes.length) out += BASE64_ALPHABET[triple & 63];
-  }
-  return out.replace(/\+/g, '-').replace(/\//g, '_');
+  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-/** base64 또는 base64url(패딩 유무 무관) → 바이트. 형식이 틀리면 예외. */
+/** base64 또는 base64url(패딩 유무 무관) → 바이트. 형식이 틀리면 예외. 전역 `atob`(Hermes·Node 내장)를 쓴다. */
 export function base64Decode(text: string): Uint8Array {
   const normalized = text.replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
+  // atob은 공백을 무시하는 등 느슨하므로 기존 형식 검사를 먼저 한다.
   if (/[^A-Za-z0-9+/]/.test(normalized) || normalized.length % 4 === 1) throw new Error('Invalid base64');
-  const bytes: number[] = [];
-  let buffer = 0;
-  let bits = 0;
-  for (const char of normalized) {
-    buffer = (buffer << 6) | BASE64_ALPHABET.indexOf(char);
-    bits += 6;
-    if (bits >= 8) {
-      bits -= 8;
-      bytes.push((buffer >> bits) & 0xff);
-    }
-  }
-  return Uint8Array.from(bytes);
+  const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='));
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
 /** base64(라이브러리 출력) → base64url(서버 형식). 공개키 SPKI DER처럼 내용은 그대로 두고 인코딩만 바꾼다. */
