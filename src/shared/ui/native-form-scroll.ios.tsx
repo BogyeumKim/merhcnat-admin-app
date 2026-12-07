@@ -1,6 +1,6 @@
 import { Column } from '@expo/ui';
 import { ScrollView } from '@expo/ui/swift-ui';
-import { defaultScrollAnchorForRole, scrollDismissesKeyboard } from '@expo/ui/swift-ui/modifiers';
+import { scrollDismissesKeyboard } from '@expo/ui/swift-ui/modifiers';
 
 import { PINNED_FOOTER_MIN_HEIGHT, spacing, useWindowLayout } from '@/shared/theme';
 
@@ -9,11 +9,6 @@ import { FormFooter } from './form-footer';
 import type { NativeFormScrollProps } from './native-form-scroll.types';
 
 const SCROLL_MODIFIERS = [scrollDismissesKeyboard('interactively')];
-/**
- * 스크롤 끝 `footer`: 키보드가 올라와 보이는 높이가 줄면 아래 끝을 기준으로 남겨 주요 버튼이 키보드 위에 보인다
- * (iOS 18+ `defaultScrollAnchor(.bottom, for: .sizeChanges)`, 그 아래는 무시). 처음 위치는 그대로 맨 위.
- */
-const INLINE_FOOTER_SCROLL_MODIFIERS = [...SCROLL_MODIFIERS, defaultScrollAnchorForRole('bottom', 'sizeChanges')];
 
 /**
  * `Host` 안에 네이티브로 그리는 스크롤 폼 본문 (iOS).
@@ -36,7 +31,7 @@ export function NativeFormScroll({ children, layout, footer }: NativeFormScrollP
   // 본문(children)까지의 트리는 `footer` 위치와 상관없이 같다: 창 높이·글꼴로 고정↔스크롤 끝이 바뀌어도 입력란이 다시 마운트되지 않는다.
   return (
     <Column style={{ width: '100%', height: '100%' }}>
-      <ScrollView modifiers={inlineFooter ? INLINE_FOOTER_SCROLL_MODIFIERS : SCROLL_MODIFIERS}>
+      <ScrollView modifiers={SCROLL_MODIFIERS}>
         <Column style={{ width: '100%' }}>
           <FormColumn layout={layout} bottomPadding={inlineFooter ? 0 : spacing.md}>{children}</FormColumn>
           {inlineFooter ? footerBlock : null}
