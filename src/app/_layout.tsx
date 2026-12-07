@@ -1,5 +1,6 @@
 import '@/shared/i18n';
 
+import { NavigationBar } from 'expo-navigation-bar';
 import type { ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { LogBox } from 'react-native';
@@ -41,6 +42,8 @@ export default function RootLayout() {
 
   return (
     <AppProviders>
+      {/* Android 3버튼 바: 대비 스크림을 끄고(app.json `enforceContrast: false`) 버튼 색만 현재 테마를 따른다(실행 중 라이트·다크 전환 포함). */}
+      <NavigationBar style="auto" />
       <RootNavigator />
     </AppProviders>
   );

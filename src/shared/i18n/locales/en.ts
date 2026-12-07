@@ -375,8 +375,7 @@ export const en = {
       title: 'Sign out?',
       message: "You'll need to sign in again to continue.",
     },
-    preparingTitle: 'Coming soon',
-    preparing: "We're getting this screen ready.",
+    preparing: 'This screen is coming soon.',
     items: {
       manualPay: { title: 'Manual payment' },
       smsPay: { title: 'SMS payment' },

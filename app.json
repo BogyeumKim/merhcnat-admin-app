@@ -80,6 +80,12 @@
         }
       ],
       "expo-image",
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false
+        }
+      ],
       "./plugins/withReleaseAts",
       [
         "@sbaiahmed1/react-native-biometrics",

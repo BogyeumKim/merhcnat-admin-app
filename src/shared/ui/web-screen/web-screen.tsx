@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 
+import { useKeyboardInset } from '@/shared/lib/use-keyboard-inset';
 import { useScreenTopInset } from '@/shared/lib/use-screen-top-inset';
 import { useTabBarInset } from '@/shared/lib/use-tab-bar-inset';
 import { useNativeColors } from '@/shared/theme';
@@ -58,6 +59,7 @@ type Phase = 'loading' | 'ready' | WebFailure;
  *   아래쪽: iOS는 WebView가 Liquid Glass 탭 바 뒤까지 깔리고 WKWebView 스크롤 뷰가 하단 safe area(탭 바 + 홈 인디케이터)만큼
  *   스스로 인셋한다(`contentInsetAdjustmentBehavior`, UIKit 표준). Android는 컨테이너 아래 패딩 `useTabBarInset()`(탭 바 + 내비게이션 인셋)으로
  *   WebView가 탭 바 위에서 끝난다(expo-router 자동 감싸기는 react-native-screens#4664로 0을 받아 끔, `core/navigation/app-tabs`).
+ *   키보드가 열리면 그 높이가 더 크므로 WebView가 키보드 위에서 끝난다(`useKeyboardInset`, edge-to-edge에서 `adjustResize`가 창을 줄이지 않음).
  * - 글꼴: 시스템 글꼴 배율은 두 플랫폼 모두 브리지 `prefs.fontScale`로 보내고 웹이 루트 글꼴 크기로 적용한다(웹 레이아웃이 배율을 알고 열 수를 정한다).
  *   Android WebView `textZoom`은 100으로 고정한다. 기본값은 시스템 배율을 따라 글자가 두 번 커진다.
  * 토큰은 URL·쿠키·`injectedJavaScript`로 넣지 않는다. 브리지(`post`)로만 보내며, 보내는 쪽(`features/web-tabs`)이 시점을 정한다.
@@ -75,6 +77,7 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
   const insets = useSafeAreaInsets();
   const topInset = useScreenTopInset();
   const tabBarInset = useTabBarInset();
+  const keyboardInset = useKeyboardInset();
 
   useImperativeHandle(ref, () => ({
     post: (message) => {
@@ -137,7 +140,7 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
         paddingTop: topInset,
         paddingLeft: insets.left,
         paddingRight: insets.right,
-        paddingBottom: tabBarInset,
+        paddingBottom: Math.max(tabBarInset, keyboardInset),
       }}>
       {/* 상태 화면(`absoluteFill`)이 패딩 안쪽(상태 표시줄 아래)만 덮도록 한 층을 더 둔다. */}
       <View style={{ flex: 1 }}>

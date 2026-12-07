@@ -381,8 +381,7 @@ export const ko: typeof en = {
       title: '로그아웃할까요?',
       message: '다시 이용하려면 로그인해야 해요.',
     },
-    preparingTitle: '준비 중이에요',
-    preparing: '곧 이용할 수 있게 준비하고 있어요.',
+    preparing: '준비 중인 화면이에요.',
     items: {
       manualPay: { title: '수기결제' },
       smsPay: { title: 'SMS결제' },
