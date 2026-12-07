@@ -21,7 +21,6 @@ import { spacing, useNativeColors } from '@/shared/theme';
 
 import { BUTTON_CONTENT_PADDING_HORIZONTAL, BUTTON_CONTENT_PADDING_VERTICAL, BUTTON_MIN_HEIGHT } from './native-button-metrics';
 import type { NativeButtonProps } from './native-button.types';
-import { WORD_LINE_BREAK } from './native-text-style';
 
 /**
  * 56dp: Korpay 디자인 pill 버튼 높이 (Material 최소 터치 영역 48dp보다 큼). 고정 `height`가 아니라 최소 높이다:
@@ -45,7 +44,6 @@ const HIDDEN = [alpha(0)];
 const VISIBLE: typeof HIDDEN = [];
 const SPINNER = [size(20, 20)];
 const LEADING_GAP = { spacedBy: spacing.sm } as const;
-const LABEL_STYLE = { lineBreak: WORD_LINE_BREAK } as const;
 const noop = () => {};
 
 /**
@@ -87,7 +85,7 @@ export function NativeButton({
         horizontalArrangement={LEADING_GAP}
         modifiers={loading ? HIDDEN : VISIBLE}>
         {leading ?? null}
-        <Text style={LABEL_STYLE}>{label}</Text>
+        <Text>{label}</Text>
       </Row>
       {loading ? (
         <CircularProgressIndicator

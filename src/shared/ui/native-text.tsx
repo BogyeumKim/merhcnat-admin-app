@@ -7,8 +7,8 @@ import { TONE_COLOR } from './native-text-tone';
 import type { NativeTextProps } from './native-text.types';
 
 /**
- * `@expo/ui` 트리(`Host`) 안에 그리는 텍스트의 플랫폼 중립 폴백. 실제 구현은 플랫폼 파일이다:
- * iOS는 SwiftUI 텍스트 스타일(Dynamic Type), Android는 한글 어절 단위 줄바꿈을 켠 Compose `Text`.
+ * `@expo/ui` 트리(`Host`) 안에 그리는 텍스트 (Android, 플랫폼 중립). iOS는 SwiftUI 텍스트 스타일(Dynamic Type)을 쓰는 `native-text.ios.tsx`.
+ * 줄바꿈은 플랫폼 기본이다(한글이 음절에서 끊길 수 있음, 2026-12-07 사용자 결정: 토스처럼 특별한 줄바꿈 규칙을 두지 않는다).
  */
 export function NativeText({ children, variant = 'body', tone = 'default', center }: NativeTextProps) {
   const colors = useNativeColors();

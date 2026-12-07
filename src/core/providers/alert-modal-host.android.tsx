@@ -4,11 +4,10 @@ import { useTranslation } from '@/shared/i18n';
 import { useAlertModal, useCloseAlertModal } from '@/shared/model/alert-modal-store';
 import { useNativeColors } from '@/shared/theme';
 import { NativeHost } from '@/shared/ui/native-host';
-import { WORD_LINE_BREAK } from '@/shared/ui/native-text-style';
 
 // `style`을 주면 M3 `AlertDialog`가 제목·본문에 깔아 주는 글꼴(LocalTextStyle)을 덮어쓰므로 M3 기본 typography를 같이 준다
 // (없으면 제목이 본문 크기로 작게 보였다, 펼친 Fold 실측).
-const DIALOG_TITLE = { typography: 'headlineSmall', lineBreak: WORD_LINE_BREAK } as const;
+const DIALOG_TITLE = { typography: 'headlineSmall' } as const;
 const DIALOG_TEXT = { typography: 'bodyMedium' } as const;
 
 /**

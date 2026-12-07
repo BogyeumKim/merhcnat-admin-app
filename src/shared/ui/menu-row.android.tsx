@@ -7,10 +7,8 @@ import { useNativeColors } from '@/shared/theme';
 import { icons } from './icons';
 import { LIST_ROW_GAP, LIST_ROW_INSET, LIST_ROW_PADDING } from './list-row-metrics';
 import type { MenuRowProps } from './menu-row.types';
-import { WORD_LINE_BREAK } from './native-text-style';
 import { pressableA11y } from './pressable-a11y';
 
-const ITEM_TEXT = { lineBreak: WORD_LINE_BREAK } as const;
 const CHECK = 20;
 
 /**
@@ -45,7 +43,7 @@ export function MenuRow({ label, value, options, selected, onSelect, testID, chi
               onSelect(option.value);
             }}>
             <DropdownMenuItem.Text>
-              <Text style={ITEM_TEXT}>{option.label}</Text>
+              <Text>{option.label}</Text>
             </DropdownMenuItem.Text>
             {option.value === selected ? (
               <DropdownMenuItem.TrailingIcon>
