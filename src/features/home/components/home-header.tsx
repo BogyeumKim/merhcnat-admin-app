@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { useTranslation } from '@/shared/i18n';
-import { radius, spacing, useNativeColors } from '@/shared/theme';
+import { radius, spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
 import { AppIcon } from '@/shared/ui/app-icon';
 import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
@@ -12,8 +12,6 @@ import { DISCLOSURE_SIZE } from '@/shared/ui/list-row-metrics';
 
 import { CARD_INSET } from './home-card';
 
-/** 제목 왼쪽 여백 36 = 본문 여백 16 + 카드 안쪽 여백 20. 카드 안 글자와 같은 세로줄에 맞춘다. */
-const TITLE_INSET = spacing.md + CARD_INSET;
 
 type Props = {
   /** 이름표(상호 또는 "전체 가맹점"). 없으면(불러오는 중) 워드마크(누를 수 없음). */
@@ -41,6 +39,9 @@ const DOT = 8;
 export function HomeHeader({ title, subtitle, reserveSubtitle = false, onOpenTitle, notificationsLabel, unread = false, onNotifications }: Props) {
   const { t } = useTranslation();
   const colors = useNativeColors();
+  // 제목 왼쪽 여백 = 페이지 여백 + 카드 안쪽 여백: 카드 안 글자와 같은 세로줄에 맞춘다.
+  const { gutter } = useWindowLayout();
+  const titleInset = gutter + CARD_INSET;
 
   return (
     <View
@@ -48,8 +49,9 @@ export function HomeHeader({ title, subtitle, reserveSubtitle = false, onOpenTit
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.sm,
-        paddingLeft: TITLE_INSET,
-        paddingRight: spacing.sm,
+        paddingLeft: titleInset,
+        // 종 버튼(44)의 글리프가 페이지 여백 근처에 오게 터치 영역 여유(8)만큼 덜 띄운다.
+        paddingRight: gutter - spacing.sm,
         paddingTop: spacing.xs,
         paddingBottom: spacing.sm,
         minHeight: ICON_BUTTON_TARGET + spacing.sm,

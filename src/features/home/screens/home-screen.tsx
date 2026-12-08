@@ -38,7 +38,7 @@ import { HOME_PANE_FLEX, type HomeCardId } from '../model/home-layout';
 export default function HomeScreen() {
   const { t } = useTranslation();
   const home = useHomeScreen();
-  const { dashboardColumns, widthClass } = useWindowLayout();
+  const { dashboardColumns, widthClass, gutter } = useWindowLayout();
   const colors = useNativeColors();
   const insets = useSafeAreaInsets();
   const topInset = useScreenTopInset();
@@ -73,7 +73,7 @@ export default function HomeScreen() {
             unread={home.unread}
             onNotifications={home.openNotifications}
           />
-          <View style={{ paddingTop: spacing.md, paddingHorizontal: spacing.md }}>
+          <View style={{ paddingTop: spacing.md, paddingHorizontal: gutter }}>
             <HomeColumns
               columns={dashboardColumns}
               paneFlex={HOME_PANE_FLEX[widthClass]}
