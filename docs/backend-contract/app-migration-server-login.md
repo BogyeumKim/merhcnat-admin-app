@@ -18,7 +18,7 @@ otp/verify ───────────────────────
 
 - **성공(200)은 envelope가 없다**: DTO가 곧 본문이다. null 필드는 생략된다. 200 외 2xx는 쓰지 않는다(받으면 `INVALID_RESPONSE`).
 - **로그인 단계 API**(`login`, `otp/verify`, `password/temp`)는 본문 **`step`**으로 다음 단계를 구분한다: `SUCCESS`(로그인 완료, `accessToken`, `message` 없음), `MFA_REQUIRED`, `PASSWORD_CHANGE_REQUIRED`(둘은 로그용 `message` 포함). 이전 계약의 `code` 판별자와 `data` 래퍼는 없어졌다.
-- **실패(4xx/5xx)만 `{ code, message, data? }`** envelope다(code·data 모양은 그대로). 필수값 누락은 400 `BAD_REQUEST` + `data.fieldErrors[{field, reason}]`. `data`에는 필요할 때만 `remainingAttempts`, `retryAfterSeconds`(점검이면 기간) 등이 온다.
+- **실패(4xx/5xx)만 RFC 9457 ProblemDetail**(`application/problem+json`, `{ type, title, status, detail, code, data? }`)이다. 이전 `message`는 `detail`로 바뀌었고 code·data 모양은 그대로다. 필수값 누락은 400 `BAD_REQUEST` + `data.fieldErrors[{field, reason}]`. `data`에는 필요할 때만 `remainingAttempts`, `retryAfterSeconds`(점검이면 기간) 등이 온다.
 - 분기: 성공은 **1차 status 200, 2차 본문 `step`**(로그인 단계 API만), 실패는 **1차 status, 2차 `code`**. 앱은 본문을 zod로 검증하고 `message`는 분기·화면에 쓰지 않는다 (문구는 앱이 `code`로 번역).
 - 요청 본문이 있으면 `Content-Type: application/json`이 필수다(없으면 415). 앱 클라이언트는 본문이 있을 때 항상 붙인다.
 

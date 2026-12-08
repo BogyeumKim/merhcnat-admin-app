@@ -43,13 +43,13 @@ type RequestOptions = {
 
 /**
  * 성공(200)은 envelope 없이 DTO가 곧 본문이다(로그인 단계 API는 본문 `step`으로 다음 단계를 고른다, `apiJson`).
- * 실패(4xx/5xx)만 `{ code, message, data? }` envelope이며 status로 크게 나눈 뒤 `code`로 구분한다:
+ * 실패(4xx/5xx)만 RFC 9457 ProblemDetail(`application/problem+json`: `type`·`title`·`status`·`detail` + 확장 `code`·`data?`)이며 status로 크게 나눈 뒤 `code`로 구분한다:
  * 400 입력·업무 오류, 401 인증·세션, 403 `UPDATE_REQUIRED`/`FORBIDDEN`, 503 점검·세션 저장소, 500.
- * `data`는 부가 정보(`remainingAttempts`, `retryAfterSeconds`, 점검 기간)를 담는다. `message`는 로그용이며 화면에 보여주지 않는다.
+ * `data`는 부가 정보(`remainingAttempts`, `retryAfterSeconds`, 점검 기간)를 담는다. `detail`은 로그용이며 화면에 보여주지 않는다(문구는 `code` 번역).
  */
 const errorEnvelopeSchema = z.looseObject({
   code: z.string().optional(),
-  message: z.string().optional(),
+  detail: z.string().optional(),
   // 서버는 부가 정보가 없으면 `data: null`을 보낼 수 있다: null을 거부하면 서버 `code`가 버려지고 `UNKNOWN`이 된다.
   data: z.record(z.string(), z.unknown()).nullish(),
 });
@@ -66,11 +66,11 @@ function toApiError(response: Response, json: unknown): ApiError {
     return new ApiError({ status: response.status, code: response.status === 503 ? 'MAINTENANCE' : 'UNKNOWN', extras: retryExtras });
   }
 
-  const { code, message, data } = parsed.data;
+  const { code, detail, data } = parsed.data;
   return new ApiError({
     status: response.status,
     code: toErrorCode(code),
-    message,
+    message: detail,
     extras: { ...(data ?? {}), ...retryExtras },
   });
 }
