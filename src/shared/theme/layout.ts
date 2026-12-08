@@ -1,6 +1,8 @@
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { spacing } from './spacing';
+
 /**
  * 넓은 창으로 보는 최소 너비(dp). Material window size class의 compact/medium 경계(600)를 따른다.
  * 레이아웃은 기기 이름이 아니라 *윈도우*에 반응하므로 폴더블(iPhone Duo, Galaxy Fold),
@@ -112,6 +114,8 @@ export function useWindowLayout() {
    * 글꼴 배율은 보지 않는다(대시보드와 같음, 2026-12-06).
    */
   const formPanes = isWide && !isShort ? FORM_WIDE_PANES : 1;
+  /** 페이지 좌우 여백(dp): Material 3 창 크기 클래스 여백(compact 16, medium 이상 24). 웹 탭 `--gutter`와 같은 기준이라 탭을 오가도 가장자리가 같다. */
+  const gutter = isWide ? spacing.lg : spacing.md;
   /**
    * 전체 높이 시트의 위쪽 여백(dp). 0인 경우: 매우 낮은 창(`isShort`: 휴대폰 가로, 분할 화면. iOS도 compact height에서는 시트를
    * 전체 화면으로 띄운다)과 손쉬운 사용 글꼴(`isLargeText`). 둘 다 여백보다 내용이 보이는 높이가 우선이다.
@@ -141,6 +145,7 @@ export function useWindowLayout() {
     isLargeText,
     dashboardColumns,
     formPanes,
+    gutter,
     prefersFullSheet,
     sheetTopGap,
     fullSheetDetent,
