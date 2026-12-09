@@ -27,6 +27,23 @@ src/
 3. 둘 이상의 feature가 쓰는 코드는 `shared/`로 올린다.
 4. route 파일은 `export { XxxScreen as default } from '@/features/xxx'` 수준.
 
+## 앱 feature ↔ 서버 도메인
+
+서버(Spring, `com.app.demo`)는 도메인 패키지 `auth`, `user`, `merchant`, `notice`, `notification`, `appstatus`, `home`과 공통 `support`로 나뉜다.
+
+| 앱 feature | 서버 도메인 | 비고 |
+| --- | --- | --- |
+| `auth` | `auth` (+ `user`의 기기 등록 `PUT /api/devices/me`) | 로그인·OTP·비밀번호·생체·step-up·로그아웃 |
+| `notices` | `notice` | |
+| `home` | `home` | `GET /api/home/summary` |
+| `app-status` | `appstatus` | 서버는 API 없이 필터가 점검(503)·필수 업데이트 오류를 돌려준다 |
+| `menu`, `web-tabs`, `settings` | 없음 (클라이언트 전용) | |
+| (웹, WebView) | `merchant`, `notification` | 앱 네이티브 feature 없음. 웹이 화면을 그린다 |
+
+규칙: **데이터 계층(`api/`, `model/schemas.ts`)은 서버 도메인을 따르고, 화면(`screens/`, `hooks/`, `components/`)은 feature를 따른다.** 서버 도메인이 바뀌면 api·스키마 위치를 맞추고, 화면 묶음은 사용자 흐름 기준으로 유지한다.
+
+근거(요약): Toss Frontend Fundamentals의 "도메인별 디렉터리"(함께 바뀌는 코드를 같은 디렉터리에), Bulletproof React의 feature 폴더(기능이 api·컴포넌트·훅을 소유), BFF(Backend for Frontend) 관점에서 화면이 쓰는 데이터 경계를 서버 도메인과 맞추면 계약 변경의 영향 범위가 한 폴더로 좁혀진다.
+
 ## 근거 (검색 결과, 블로그/강의 수준 — 공식 표준 아님)
 
 - 레이어별(components/screens/hooks) 구조는 작은 앱에 단순하지만, 규모가 커지면 기능 간 경계가 흐려지고 순환 의존이 생긴다는 설명이 반복된다.
