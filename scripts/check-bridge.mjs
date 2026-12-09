@@ -32,7 +32,7 @@ test('nav.openTab: 스키마와 앱 경로 검사', () => {
 });
 
 // mock 계정 → 웹 dev 시나리오: mock 모드에서만, 모르는 계정은 없음.
-const { mockDevScenarioOf } = await import('../src/features/auth/model/dev-scenario.ts');
+const { mockDevScenarioOf } = await import('../src/features/auth/session/model/dev-scenario.ts');
 test('mock 계정 → 웹 dev 시나리오', () => {
   assert.equal(mockDevScenarioOf('merchant', true), 'keyin');
   assert.equal(mockDevScenarioOf('totp', true), 'group');

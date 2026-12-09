@@ -72,7 +72,7 @@ module.exports = defineConfig([
   {
     // The one place that may `require`: it loads the dev-only mock inside a `__DEV__` branch so Metro removes the
     // mock from release bundles (a static import would ship it).
-    files: ['src/features/auth/api/auth-api.ts'],
+    files: ['src/features/auth/login/api/auth-api.ts'],
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {

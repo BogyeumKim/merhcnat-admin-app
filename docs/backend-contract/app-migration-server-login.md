@@ -1,6 +1,6 @@
 # 서버 계약: app-migration-server 로그인 + OTP (앱이 요청하는 형식)
 
-앱의 `realAuthApi`(`features/auth/api/auth-api.ts`)가 이 서버를 기준으로 요청한다. 서버 코드는 별도 저장소(`app-migration-server`, Spring Boot)이고, 이 문서는 앱이 기대하는 값만 적는다. 값은 모두 더미다. 이전 계약(login 200 + `Access-Token`, 매 요청 userId+password)은 폐기됐다.
+앱의 `realAuthApi`(`features/auth/login/api/auth-api.ts`)가 이 서버를 기준으로 요청한다. 서버 코드는 별도 저장소(`app-migration-server`, Spring Boot)이고, 이 문서는 앱이 기대하는 값만 적는다. 값은 모두 더미다. 이전 계약(login 200 + `Access-Token`, 매 요청 userId+password)은 폐기됐다.
 
 ## 흐름
 
@@ -32,7 +32,7 @@ otp/verify ───────────────────────
 ## 요청 / 응답
 
 1. `POST /api/auth/login` `{ userId, password, device }`
-   - `device`: `{ deviceId(≤64), platform: "IOS"|"ANDROID", osVersion?, deviceModel?, appVersion? }`, deviceSecret?, integrity? }` (`features/auth/model/device-info.ts`, `integrity`는 아래 "기기 무결성")
+   - `device`: `{ deviceId(≤64), platform: "IOS"|"ANDROID", osVersion?, deviceModel?, appVersion? }`, deviceSecret?, integrity? }` (`features/auth/session/model/device-info.ts`, `integrity`는 아래 "기기 무결성")
    - **200 `step: SUCCESS`** = 로그인 완료 (등록 기기 + loginType 1). `{ step, userId, accessToken, loginType, userType, deviceState: "MATCH", passwordChangeRequired, passwordChangeSkippable, passwordChangedAt, deviceSecret? }`. 변경 요구 플래그 두 개는 **항상 `false`**다(서버 main c93ea55 확정, "나중에 바꾸기" 기능 없음). 앱은 검증하지 않고 통과시키며 분기에 쓰지 않는다. 비밀번호를 바꿔야 하는 계정은 `SUCCESS`가 아니라 아래 `PASSWORD_CHANGE_REQUIRED`로만 온다
    - **200 `step: MFA_REQUIRED`** = 비밀번호 통과, 추가 인증 필요 (**로그인이 아님**). `{ step, message, userId, loginType, userType, deviceState: "NONE"|"MATCH"|"CHANGED", channels, lastUsedChannel?, challengeToken, registeredUserIdMasked?, deviceRegisteredToOtherAccount? }`.
    - **200 `step: PASSWORD_CHANGE_REQUIRED`** = 임시비밀번호·90일 만료. `{ step, message, userId, challengeToken, reason }`(아래 "보안 변경"). `challengeToken`은 5분이며, `otp/send`가 성공할 때마다 "새 OTP 만료 + 60초"까지 연장된다(로그인 후 최대 15분, 서버 DB가 관리, 토큰 값은 그대로). 상한을 넘기면 401 `CHALLENGE_EXPIRED` → 처음부터 로그인. 비밀번호 변경 토큰은 5분 고정.
@@ -42,8 +42,8 @@ otp/verify ───────────────────────
      - 앱은 이전 형식(문자열 배열)도 받는다.
 2. `POST /api/auth/otp/send` `{ challengeToken, channel: "KAKAO"|"SMS"|"EMAIL" }` → 200 `{ expiresInSeconds, resendAfterSeconds, remainingSends, maskedDestination, maskedPhone? }`(앱은 이전 이름 `maskedPhone`도 받음). 해당 채널 컬럼이 비어 있으면 400 `OTP_CHANNEL_INVALID`. 메일은 Outlook 발송.
 3. `POST /api/auth/otp/verify` `{ challengeToken, channel: "TOTP"|"KAKAO"|"SMS", otp }` → 200 `step: SUCCESS`(login의 `SUCCESS`와 같은 본문, **`accessToken`** 포함) 또는 `step: PASSWORD_CHANGE_REQUIRED`. 서버가 이 시점에 기기를 등록/교체한다.
-4. `PUT /api/devices/me` (Bearer) `{ deviceSecret, expoPushToken?, pushEnabled? }` → 200 `{ updated: true }`. `notificationsEnabled`는 서버에서 제거됐다(보내도 무시, 허용 여부는 토큰 유무로 판단). 앱은 **로그인이 끝날 때마다**(바로 완료든 OTP 후든) 알림 권한을 확인(OS는 아직 선택 전일 때만 요청 창을 띄움)하고, 허용되면 `expoPushToken`을, 허용되지 않았으면(거부·나중에 OS 설정에서 끔) `pushEnabled: false`를 보낸다(2026-11-29: 서버가 이 기기의 푸시 토큰을 지움, 이미 비어 있어도 200). 둘을 함께 보내면 400 `BAD_REQUEST`(fieldErrors `pushOffWithoutToken`), 둘 다 없으면 변경 없음, `expoPushToken: null`은 지우지 않는다. 실제 토큰을 발급할 수 없는 동안은 `ExponentPushToken[<랜덤 22자>]` 임시 값을 보낸다(서버는 접두사와 길이 255 이하만 검사, expo_push_token은 UNIQUE라 값은 기기마다 고유해야 함). `user_info.push_enabled`(앱 내 알림 마스터 스위치, 1/0)는 이 API로 바뀌지 않는다. 필요하면 서버에 별도 API를 요청한다 (`features/auth/model/device-push.ts`). 실패해도 로그인에는 영향 없고 다음 로그인 때 다시 시도한다.
-5. `POST /api/auth/logout` (Bearer, 본문 없음) → 항상 200 `{ loggedOut: true }`(멱등: 토큰 없음·무효·만료·대체된 토큰도 200이고 아무것도 지우지 않음). 현재 세션 토큰이면 서버 세션을 지우고, 그 토큰의 다음 요청은 401 `SESSION_EXPIRED`. Bearer가 있는데 Redis 장애면 503 `SESSION_STORE_UNAVAILABLE`, 버전 헤더 오류 400, 점검 503 `MAINTENANCE`. 앱(2026-11-29): **사용자가 확인한 로그아웃(전체메뉴)만** 호출한다. 최대 3초 기다린 뒤 결과와 무관하게 로컬 로그아웃(토큰·세션·쿼리 캐시)하고, 이 호출의 어떤 실패도 토스트·차단 화면(점검·업데이트)·세션 종료 안내로 보이지 않는다(`features/auth/model/sign-out.ts`). 점검·업데이트는 다음 로그인 시도가 다시 받아 화면을 띄운다. 강제 로그아웃(401, 잠김·정지, 점검·업데이트, `LOGIN_NOT_ALLOWED`)은 호출하지 않는다.
+4. `PUT /api/devices/me` (Bearer) `{ deviceSecret, expoPushToken?, pushEnabled? }` → 200 `{ updated: true }`. `notificationsEnabled`는 서버에서 제거됐다(보내도 무시, 허용 여부는 토큰 유무로 판단). 앱은 **로그인이 끝날 때마다**(바로 완료든 OTP 후든) 알림 권한을 확인(OS는 아직 선택 전일 때만 요청 창을 띄움)하고, 허용되면 `expoPushToken`을, 허용되지 않았으면(거부·나중에 OS 설정에서 끔) `pushEnabled: false`를 보낸다(2026-11-29: 서버가 이 기기의 푸시 토큰을 지움, 이미 비어 있어도 200). 둘을 함께 보내면 400 `BAD_REQUEST`(fieldErrors `pushOffWithoutToken`), 둘 다 없으면 변경 없음, `expoPushToken: null`은 지우지 않는다. 실제 토큰을 발급할 수 없는 동안은 `ExponentPushToken[<랜덤 22자>]` 임시 값을 보낸다(서버는 접두사와 길이 255 이하만 검사, expo_push_token은 UNIQUE라 값은 기기마다 고유해야 함). `user_info.push_enabled`(앱 내 알림 마스터 스위치, 1/0)는 이 API로 바뀌지 않는다. 필요하면 서버에 별도 API를 요청한다 (`features/auth/session/model/device-push.ts`). 실패해도 로그인에는 영향 없고 다음 로그인 때 다시 시도한다.
+5. `POST /api/auth/logout` (Bearer, 본문 없음) → 항상 200 `{ loggedOut: true }`(멱등: 토큰 없음·무효·만료·대체된 토큰도 200이고 아무것도 지우지 않음). 현재 세션 토큰이면 서버 세션을 지우고, 그 토큰의 다음 요청은 401 `SESSION_EXPIRED`. Bearer가 있는데 Redis 장애면 503 `SESSION_STORE_UNAVAILABLE`, 버전 헤더 오류 400, 점검 503 `MAINTENANCE`. 앱(2026-11-29): **사용자가 확인한 로그아웃(전체메뉴)만** 호출한다. 최대 3초 기다린 뒤 결과와 무관하게 로컬 로그아웃(토큰·세션·쿼리 캐시)하고, 이 호출의 어떤 실패도 토스트·차단 화면(점검·업데이트)·세션 종료 안내로 보이지 않는다(`features/auth/session/model/sign-out.ts`). 점검·업데이트는 다음 로그인 시도가 다시 받아 화면을 띄운다. 강제 로그아웃(401, 잠김·정지, 점검·업데이트, `LOGIN_NOT_ALLOWED`)은 호출하지 않는다.
 
 ## 잠금 정책
 
@@ -88,7 +88,7 @@ envelope가 없는 응답(프록시·CDN·WAF HTML 등)은 503만 `MAINTENANCE`�
 - 200이면 본문 `step`으로 다음 단계, 4xx/5xx는 1차 status·2차 `code`로 오류 분기. `message`는 분기에 쓰지 않는다.
 - 로그인 완료는 본문 `accessToken`이 있는 200 `step: SUCCESS`뿐이다.
 - 비밀번호는 `login` 호출에만 쓰고 바로 버린다 (mutation 변수 `gcTime: 0`, 호출 후 `reset()`). 이후 단계는 `challengeToken`만 쓴다.
-- `challengeToken`은 메모리 전용 모듈 변수(`model/challenge-vault.ts`)에만 두고, 성공/취소/로그아웃/새 로그인/5분 경과 시 폐기한다. 디스크, SecureStore, React 상태, 쿼리 캐시, 로그에 두지 않는다.
+- `challengeToken`은 메모리 전용 모듈 변수(`login/model/challenge-vault.ts`)에만 두고, 성공/취소/로그아웃/새 로그인/5분 경과 시 폐기한다. 디스크, SecureStore, React 상태, 쿼리 캐시, 로그에 두지 않는다.
 - 취소(인증 시트 닫힘)·로그아웃·새 로그인으로 폐기하면 그 challenge로 보낸 `otp/send`·`otp/verify`를 중단하고, 이미 온 응답도 버린다(토큰 미적용, 로그인 미완료, 오류 미표시). 서버가 그 사이 검증을 처리했다면 발급된 세션은 앱이 쓰지 않은 채 남는다(다음 로그인이 대체). 기기 비밀키는 서버가 기기를 등록한 사실이므로 토큰 적용 전에 저장될 수 있다.
 - `accessToken`이 없는 200 `SUCCESS`는 계약 위반(`INVALID_RESPONSE`)이라 로그인으로 치지 않는다.
 - 사용자 타입은 `0, 1, 2, 3, 4, 5, 9`만 받는다. 아니면 `INVALID_RESPONSE`. 서버는 그 밖의 계정(10, null 등)을 400 `LOGIN_NOT_ALLOWED`로 막아 `SUCCESS`에는 이 값만 보낸다(정의 `docs/architecture/user-types.md`).
@@ -114,7 +114,7 @@ envelope가 없는 응답(프록시·CDN·WAF HTML 등)은 503만 `MAINTENANCE`�
 ## 보안 변경 (2026-11, 서버 확정)
 
 - **로그인 실패 통일:** 없는 아이디·틀린 비밀번호·삭제 계정 모두 401 `INVALID_CREDENTIALS`, `data` 없음(`remainingAttempts` 제거). ~~400 `ACCOUNT_LOCKED`는 비밀번호가 맞았을 때만.~~ (2026-11-29 변경: 잠긴 계정은 비밀번호와 무관하게 항상 400 `ACCOUNT_LOCKED`, 잠기는 5번째 시도도 400) `OTP_INVALID`·`CURRENT_PASSWORD_INVALID`의 `remainingAttempts`는 유지.
-- **기기 비밀키 `deviceSecret`:** OTP 검증 또는 `password/temp`로 기기를 등록한 200 `step: SUCCESS`의 `deviceSecret`(43자)이 **한 번만** 온다. 앱은 `expo-secure-store`(`device.secret`, THIS_DEVICE_ONLY)에 보관하고 로그인 `device.deviceSecret`(≤128자)와 `PUT /api/devices/me`(필수)에 보낸다(`features/auth/model/device-secret.ts`). OTP 생략 조건은 메시지형 + `deviceId` 일치 + `deviceSecret` 일치. 기존 등록 기기는 비밀키가 없어 업데이트 후 첫 로그인에 OTP를 한 번 거친다.
+- **기기 비밀키 `deviceSecret`:** OTP 검증 또는 `password/temp`로 기기를 등록한 200 `step: SUCCESS`의 `deviceSecret`(43자)이 **한 번만** 온다. 앱은 `expo-secure-store`(`device.secret`, THIS_DEVICE_ONLY)에 보관하고 로그인 `device.deviceSecret`(≤128자)와 `PUT /api/devices/me`(필수)에 보낸다(`features/auth/session/model/device-secret.ts`). OTP 생략 조건은 메시지형 + `deviceId` 일치 + `deviceSecret` 일치. 기존 등록 기기는 비밀키가 없어 업데이트 후 첫 로그인에 OTP를 한 번 거친다.
 - **다른 계정 소유 기기:** `step: MFA_REQUIRED` `{ deviceState: "CHANGED", deviceRegisteredToOtherAccount: true, registeredUserIdMasked }`. 이때 `registeredUserIdMasked`는 그 기기를 등록한 **다른 계정**의 아이디(마스킹)다(2026-11-22 변경, 기기 변경 시트의 "현재 등록된 아이디"). 본인의 다른 기기면(`CHANGED`) 본인 아이디 마스킹만 오고 `deviceRegisteredToOtherAccount`는 없다. `NONE`/`MATCH`는 두 필드 모두 없다. 마스킹 규칙: 6자 이상 앞 3자 + (길이−5)개 `*` + 끝 2자(`mer*****01`), 4~5자 첫 1자 + `*` + 끝 1자, 3자 이하 첫 1자 + `*`. 앱은 값이 있으면 표시하고 없으면 그 줄을 숨긴다.
 - **비밀번호 90일 만료:** 200 `step: PASSWORD_CHANGE_REQUIRED` `{ userId, challengeToken, reason: "TEMP_PASSWORD" | "PASSWORD_EXPIRED" }`(둘 다면 TEMP_PASSWORD). 흐름은 `password/temp`로 같고 문구만 다르다.
 - **`PUT /api/devices/me`:** `{ deviceSecret, expoPushToken? }` 또는 `{ deviceSecret, pushEnabled: false }`(위 4번). 400 `DEVICE_NOT_VERIFIED`(비밀키 불일치), 400(누락), 400 `DEVICE_NOT_FOUND`, 400 `PUSH_TOKEN_INVALID`. 앱은 비밀키가 없으면 호출하지 않는다.
@@ -158,11 +158,11 @@ envelope가 없는 응답(프록시·CDN·WAF HTML 등)은 503만 `MAINTENANCE`�
 ## 기기 무결성 (2026-11-29, 1단계: 구조만, 서버 AUDIT 모드)
 
 **API**
-- `POST /api/auth/integrity/nonce` (Bearer 없음, 일반 `X-App-*` 헤더) `{ deviceId }` → 200 `{ nonce, expiresInSeconds: 300 }`. `nonce`는 43자 base64url, **1회용이고 이 기기에 묶인다**. `deviceId`는 로그인 `device.deviceId`와 같아야 한다. 빈 `deviceId`는 400 `BAD_REQUEST`(`data.fieldErrors`). 앱: `features/auth/api/integrity-api.ts` `requestIntegrityNonce`(zod 검증, 형식 base64url·64자 이하).
+- `POST /api/auth/integrity/nonce` (Bearer 없음, 일반 `X-App-*` 헤더) `{ deviceId }` → 200 `{ nonce, expiresInSeconds: 300 }`. `nonce`는 43자 base64url, **1회용이고 이 기기에 묶인다**. `deviceId`는 로그인 `device.deviceId`와 같아야 한다. 빈 `deviceId`는 400 `BAD_REQUEST`(`data.fieldErrors`). 앱: `features/auth/session/api/integrity-api.ts` `requestIntegrityNonce`(zod 검증, 형식 base64url·64자 이하).
 - 로그인 `device.integrity` = `{ token, nonce, keyId? }`(선택, `keyId`는 iOS App Attest용). 보내면 `token`·`nonce`는 필수(없으면 400). 길이 상한: `token` 16384, `nonce` 64, `keyId` 256. 재사용한 nonce나 다른 기기의 nonce는 실패(FAILED)로 기록된다.
 - 400 `DEVICE_INSECURE`: ENFORCE 모드에서만, 아이디·비밀번호 검사 전에 온다. 지금(AUDIT)은 결과를 기록만 한다.
 
-**앱 동작 (`features/auth/model/device-integrity.ts`)**
+**앱 동작 (`features/auth/session/model/device-integrity.ts`)**
 - provider 인터페이스 `getIntegrity(nonce) => Promise<{ token, keyId? } | null>`. **1단계는 두 플랫폼 모두 provider가 없다**(네이티브 증명 미구현).
 - **provider가 없으면 nonce도 요청하지 않는다**: 쓰지 않을 nonce 때문에 매 로그인에 왕복 하나(최대 타임아웃만큼 지연)를 더하지 않기 위해서다. nonce API 함수와 스키마는 구현돼 있어 2단계는 provider만 넣으면 된다.
 - provider가 있으면 로그인 시도마다(재시도 포함) `getDeviceInfo()`가 새 nonce를 받아 provider에 넘기고, 결과를 `device.integrity`로 붙인다.

@@ -21,7 +21,7 @@
 | Android | SharedPreferences + Keystore 키가 함께 지워진다(백업 규칙도 SecureStore 제외) | 추가 처리 없이 재인증 |
 | iOS | Keychain 항목이 **앱 삭제 후에도 남는다**(문서화되지 않은 동작이라 보장도 안 됨) | 설치 후 첫 실행에 지운다(아래) |
 
-**구현 (`features/auth/model/fresh-install.ts`)**
+**구현 (`features/auth/session/model/fresh-install.ts`)**
 - 설치 표식을 앱 삭제 때 함께 지워지는 `shared/lib/storage`(kv-store, `STORAGE_KEYS.installMarker`)에 둔다.
 - 표식이 없으면(설치 후 첫 실행) SecureStore의 `device.id`, `device.secret`, 레거시 `login.savedUserId`를 지우고 표식을 쓴다. 앱 시작 시(`src/app/_layout.tsx`) 호출하고, `getDeviceInfo()`·`loadDeviceSecret()`·`saveDeviceSecret()`도 같은 promise를 기다린다(동시 호출 경쟁 방지, 실패는 캐시하지 않음).
 - 삭제가 실패하면 표식을 쓰지 않고 다음 접근에서 다시 시도하며, 로그인은 막지 않는다(남은 값이 쓰여도 서버가 판단한다).
@@ -78,7 +78,7 @@
 
 ## 앱 구현 위치 (예정)
 
-`features/auth/`: `api/`(login, send, verify), `mutations/`, `screens/`(로그인, 인증 수단 선택, 코드 입력, 기기 변경 확인), `model/`(`device-id`, `UserType`, 세션).
+`features/auth/`: 하위 영역 `login/`(로그인·인증 시트 api, mutations, 화면: 로그인, 인증 수단 선택, 코드 입력, 기기 변경 확인), `session/`(`device-info`·`device-secret`·`fresh-install`, `UserType`, 세션), `shared/`(인증번호 입력 부품, 응답 스키마). 각 영역 안은 `api/`·`mutations/`·`screens/`·`model/` 계층.
 
 ## 푸시 (Expo Push Service 권장, 구현은 사용처가 생길 때)
 
@@ -98,7 +98,7 @@
 
 | 단계 | 서버 | 앱 |
 | --- | --- | --- |
-| 1단계 (지금) | AUDIT: `device.integrity`를 기록만 함. nonce API 제공 | 구조만: `model/device-integrity.ts`(provider 인터페이스, provider 없음), `api/integrity-api.ts`(nonce 요청). provider가 없어 nonce도 요청하지 않고 `integrity`를 보내지 않는다 |
+| 1단계 (지금) | AUDIT: `device.integrity`를 기록만 함. nonce API 제공 | 구조만: `session/model/device-integrity.ts`(provider 인터페이스, provider 없음), `session/api/integrity-api.ts`(nonce 요청). provider가 없어 nonce도 요청하지 않고 `integrity`를 보내지 않는다 |
 | 2단계 | Play Integrity·App Attest 검증, iOS 키 등록 `POST /api/auth/integrity/attest`. 운영은 ENFORCE로 전환 가능(개발은 AUDIT 유지) | 플랫폼 provider만 추가(로그인 흐름 변경 없음): Android Play Integrity standard request(`requestHash` = nonce), iOS App Attest(`keyId` + assertion) |
 
 - 로그인 시도마다 새 nonce(1회용, 이 `deviceId`에 묶임). 실패·시간 초과·길이 초과는 필드 생략(최선 노력)이며 로그인을 막지 않는다. 막을지는 서버가 `DEVICE_INSECURE`로 정한다 → 보안 위험 기기 화면.

@@ -14,7 +14,7 @@
 ## 단일 출처
 
 - `features/menu/model/catalog.ts`: 카테고리와 항목(`MENU_CATALOG`). 항목마다 필요한 capability(`requires`). 항목 열기는 `model/open-menu-item.ts`(`openMenuItem`).
-- `features/auth/model/capabilities.ts`: 계정 타입별 capability 맵(`Record<UserType, Capabilities>`). 화면은 `useCapabilities()`만 읽고 타입 숫자를 비교하지 않는다.
+- `features/auth/session/model/capabilities.ts`: 계정 타입별 capability 맵(`Record<UserType, Capabilities>`). 화면은 `useCapabilities()`만 읽고 타입 숫자를 비교하지 않는다.
 - 새 항목: `MenuItemId`, `MENU_CATALOG`, i18n `menu.items.<id>`(ko/en)를 함께 추가한다(전체메뉴 행은 아이콘 없는 텍스트 행).
 
 ## capability 현재 값 (레거시 분석 기준)

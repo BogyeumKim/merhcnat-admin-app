@@ -6,8 +6,8 @@
 
 | 라우트 | 화면 | 위치 |
 | --- | --- | --- |
-| `/sign-in` | 로그인 폼 | `features/auth/screens/sign-in-screen.tsx`, `components/login-form.tsx` |
-| `/verify` | 2단계 인증(form sheet, 아래로 끌어 닫기 + 그래버): 기기 안내 → 인증 수단 선택 → 코드 입력 | `features/auth/screens/verify-screen.tsx`, `components/{device-notice,method-choice,code-entry,resend-button}.tsx` |
+| `/sign-in` | 로그인 폼 | `features/auth/login/screens/sign-in-screen.tsx`, `login/components/login-form.tsx` |
+| `/verify` | 2단계 인증(form sheet, 아래로 끌어 닫기 + 그래버): 기기 안내 → 인증 수단 선택 → 코드 입력 | `features/auth/login/screens/verify-screen.tsx`, `login/components/device-notice.tsx`, `shared/components/{method-choice,code-entry,resend-button}.tsx` |
 | `/maintenance` | 점검 안내(modal, 디자인 1-10): 제목·설명은 i18n, 카드에는 시작·종료 예정 시각(`startedAt`/`endsAt`를 앱 언어로 포맷, 없으면 행 숨김)만. 남은 시간·영향 범위·서버 문구는 표시하지 않음. [로그인 화면으로](iOS·Android 공통, 기본 채움 버튼)는 기기 시각과 무관하게 항상 로그인으로(교체 또는 로그인까지 닫기, 뒤로가기 아님). 점검이 계속되면 다음 요청이 503 `MAINTENANCE`로 다시 이 화면을 띄움 | `features/app-status/` |
 | (오류) | 렌더 오류 폴백 | `app/_layout.tsx`의 `ErrorBoundary`(스택은 `core/navigation/root-stack.tsx`) → `shared/ui/error-screen.tsx` |
 

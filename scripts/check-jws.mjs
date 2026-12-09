@@ -1,11 +1,11 @@
-// 생체 로그인 JWS 조립(`src/features/auth/model/jws.ts`) 자체 검사(`node:test`). 실행: `npm run check:jws` (Node 23.6+ 타입 제거로 .ts를 바로 불러온다).
+// 생체 로그인 JWS 조립(`src/features/auth/biometric/model/jws.ts`) 자체 검사(`node:test`). 실행: `npm run check:jws` (Node 23.6+ 타입 제거로 .ts를 바로 불러온다).
 // 1) base64/base64url 인코딩이 Node Buffer와 같은지 2) Node가 만든 P-256 DER 서명을 r‖s로 바꾼 JWS가 표준 검증(ieee-p1363)을 통과하는지
 // (r·s 앞자리가 0인 경우가 나오도록 여러 번 반복) 3) 잘못된 DER을 거부하는지 확인한다.
 import assert from 'node:assert/strict';
 import { createPublicKey, generateKeyPairSync, randomBytes, sign, verify } from 'node:crypto';
 import { test } from 'node:test';
 
-import { assembleJws, base64Decode, base64UrlEncode, derToJoseSignature, jwsSigningInput, toBase64Url } from '../src/features/auth/model/jws.ts';
+import { assembleJws, base64Decode, base64UrlEncode, derToJoseSignature, jwsSigningInput, toBase64Url } from '../src/features/auth/biometric/model/jws.ts';
 
 test('base64/base64url이 Node Buffer와 같다', () => {
   for (let length = 0; length < 70; length += 1) {

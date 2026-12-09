@@ -10,7 +10,7 @@
 - 유휴 연장은 **서버 쪽에서만** 한다: 요청마다 서버가 세션(Redis) TTL을 늘리고 토큰은 그대로다. 일반 API 응답은 새 토큰을 싣지 않는다. 토큰 절대 수명은 24시간이며 만료는 401로 온다 (2026-11 서버 확정).
 - 새 토큰은 두 경우에만 발급된다: 로그인 완료(`POST /api/auth/login` 등록 기기, `POST /api/auth/otp/verify`, `POST /api/auth/password/temp`)와 `PUT /api/users/me/password`. 둘 다 200 응답 본문 최상위 **`accessToken`**으로 온다(2026-11-23 envelope 제거).
 
-현재 코드: 토큰은 `shared/api/session-token.ts`의 zustand vanilla store(메모리, `persist` 없음)에 있고, 로그인 상태(`userType`)는 `features/auth/model/session-store.ts`에 있다.
+현재 코드: 토큰은 `shared/api/session-token.ts`의 zustand vanilla store(메모리, `persist` 없음)에 있고, 로그인 상태(`userType`)는 `features/auth/session/model/session-store.ts`에 있다.
 
 **SecureStore가 아니라 메모리(zustand)인 이유:** SecureStore는 "다음 실행에도 남겨야 하는 비밀"(refresh token, 자동 로그인)용이다. 이 앱은 refresh token이 없고 실행마다 로그인하므로 토큰을 디스크에 둘 이유가 없다. 저장하면 앱 종료 후에도 Keychain/Keystore에 유효 토큰이 남아 탈취 표면만 늘고, 매 요청마다 비동기 읽기 비용도 생긴다. 앱 종료 = 메모리 소멸 = 로그아웃이 정책과 정확히 일치한다.
 
@@ -18,7 +18,7 @@
 
 이 게이트는 **로그인에 쓰지 않는다**(생체 인증 로그인은 서버가 서명을 검증하는 별도 흐름, `biometric-login.md`). 토큰은 메모리 전용이라는 정책은 그대로다. 이 게이트는 로그인한 뒤 민감한 앱 내 동작 앞에 두는 **재사용 게이트**다(첫 사용처 예정: 설정 > 홈 금액 숨기기 토글, 아직 미구현).
 
-- API: `features/auth`의 `requireBiometric(): Promise<BiometricGateResult>`(`model/biometric-gate.ts`). 결과는 `'verified' | 'cancelled' | 'unavailable' | 'lockedOut' | 'failed'`이고 사용자 취소를 포함해 예외를 던지지 않는다. 호출하는 화면 훅이 결과에 따라 안내(토스트 등)를 정한다.
+- API: `features/auth`의 `requireBiometric(): Promise<BiometricGateResult>`(`biometric/model/biometric-gate.ts`). 결과는 `'verified' | 'cancelled' | 'unavailable' | 'lockedOut' | 'failed'`이고 사용자 취소를 포함해 예외를 던지지 않는다. 호출하는 화면 훅이 결과에 따라 안내(토스트 등)를 정한다.
 - 범위: **현재 로그인 세션 동안 한 번.** 성공한 세션 세대(`getSessionGeneration()`)를 메모리에만 기억하고, 같은 세션의 다음 호출은 프롬프트 없이 `verified`. `signOutLocally()`(사용자 로그아웃·401·차단·유휴 만료 모두 이 경로)가 `resetBiometricGate()`로 지우고, 앱 종료는 메모리 소멸로 초기화된다. 디스크에 저장하지 않는다. 프롬프트가 떠 있는 동안 세션이 끝나면 그 결과는 `cancelled`로 버린다. 동시에 여러 번 불러도 프롬프트는 하나(진행 중 promise 공유).
 - 수단: `disableDeviceFallback: false` — 생체가 없거나 등록되지 않았으면 기기 암호(PIN·패턴·암호)로 확인한다(iOS `LAPolicy.deviceOwnerAuthentication`, Android `BIOMETRIC_WEAK | DEVICE_CREDENTIAL`). 기기 잠금이 전혀 없으면 `unavailable`(iOS `passcode_not_set`, Android `not_enrolled`).
 - Android `biometricsSecurityLevel: 'weak'`: 키(CryptoObject)를 풀지 않는 화면 확인이라 Class 2(잠금 화면 해제 수준)로 충분하고, `'strong'` + 기기 암호 조합은 androidx.biometric이 API 28·29에서 지원하지 않아 프롬프트 생성이 실패한다(minSdk 24). 키를 생체에 묶는 기능이 생기면 별도 흐름으로 Class 3를 쓴다.
@@ -48,7 +48,7 @@
 - `shared/api/client.ts`의 `apiTokenJson`만 토큰을 다룬다(위 4개 엔드포인트). 일반 `apiJson`은 응답에서 토큰을 읽지 않는다.
 - 토큰은 검증된 본문 `accessToken`에서만 읽는다. 없거나 빈 값이면 스키마가 `INVALID_RESPONSE`로 거부한다. 이전 계약의 `Access-Token` 응답 헤더 폴백은 서버 전환이 끝나 제거했다(2026-11-23).
 - 적용 시점: 호출자가 응답 전체(`step`별 zod 스키마, 기기 비밀키 저장)를 수락한 뒤 `adoptIssuedToken`으로 한 번. 요청 이후 로그아웃했으면(세션 세대가 다르면) 적용하지 않고, 그때 로그인 mutation의 `assertTokenIssued()`가 `INVALID_RESPONSE`로 로그인을 막는다.
-- 호출자가 `signal`로 요청을 중단했으면 응답이 이미 왔어도 적용하지 않는다. 인증 시트의 `otp/verify`는 challenge별 `AbortController`(`features/auth/model/challenge-vault.ts`)의 `signal`을 넘기므로, 사용자가 시트를 닫은 뒤 늦게 온 `SUCCESS`는 토큰을 남기지 않고 로그인도 완료하지 않는다(`requestWithChallenge`가 결과를 `ChallengeCancelledError`로 바꾸고 mutation은 화면에 알리지 않음).
+- 호출자가 `signal`로 요청을 중단했으면 응답이 이미 왔어도 적용하지 않는다. 인증 시트의 `otp/verify`는 challenge별 `AbortController`(`features/auth/login/model/challenge-vault.ts`)의 `signal`을 넘기므로, 사용자가 시트를 닫은 뒤 늦게 온 `SUCCESS`는 토큰을 남기지 않고 로그인도 완료하지 않는다(`requestWithChallenge`가 결과를 `ChallengeCancelledError`로 바꾸고 mutation은 화면에 알리지 않음).
 - 로그인한 채 비밀번호 변경을 강제하는 상태는 없다. `SUCCESS`의 변경 요구 플래그는 서버가 항상 `false`로 보내 앱이 읽지 않으며, 바꿔야 하는 계정은 토큰 없이 `PASSWORD_CHANGE_REQUIRED`로만 온다(2026-11-29).
 - 토큰은 메모리에만 두고 로그에 남기지 않는다.
 
@@ -76,19 +76,19 @@ JWT의 `exp`는 서명된 토큰 안에 있어서 **수명을 늘리려면 새 J
 
 ## 포그라운드 복귀 (2026-11-29 구현)
 
-`features/auth/model/app-foreground.ts`의 `handleAppForeground()`를 `core/providers/query-provider.tsx`의 AppState 리스너가 `active`일 때 **`focusManager.setFocused(true)`보다 먼저** 부른다. 로그인 상태일 때만 동작한다.
+`features/auth/session/model/app-foreground.ts`의 `handleAppForeground()`를 `core/providers/query-provider.tsx`의 AppState 리스너가 `active`일 때 **`focusManager.setFocused(true)`보다 먼저** 부른다. 로그인 상태일 때만 동작한다.
 
 1. **유휴 로그아웃(보안):** 마지막 활동(`shared/api/session-activity.ts`: 토큰을 실은 앱 API 성공 + 웹 브리지 `session.activity`, 로그인 완료 시 `resetSessionActivity()`로 초기화)에서 `SESSION_IDLE_MS`(`shared/config/session.ts`, 15분 = 서버 유휴 TTL `SESSION_IDLE_MINUTES`) 이상 지났으면 `signOutLocally('expired')`. 401 `SESSION_EXPIRED`와 같은 경로라 로그인 화면이 같은 만료 안내를 먼저 보이고 쿼리 캐시가 비워진다. 캐시를 비운 뒤 focus가 켜지므로 refetch 요청이 나가지 않는다(경쟁 없음). 서버 로그아웃 API는 부르지 않는다(서버 세션은 이미 TTL로 끝났다).
    - 시계: 벽시계(`Date.now`)와 단조 시계(`performance.now`)를 함께 기록하고 경과 시간은 **둘 중 큰 값**이다. 기기 시계를 되돌려도 단조 시계가 경과를 잡고, 기기 잠자기로 단조 시계가 멈춰도 벽시계가 잡는다. 시계를 앞으로 돌리면 일찍 로그아웃된다(안전한 쪽). 활동 순서는 단조 시계로 비교한다. 웹이 보낸 미래 시각은 지금으로 자른다.
    - 판단의 주체는 여전히 서버다(이 검사는 이전 사용자의 화면이 다시 보이지 않게 하는 클라이언트 보조 조치). 포그라운드에 둔 채 15분 지나면 다음 요청의 401로 끝난다.
    - 개발 빌드만 `EXPO_PUBLIC_DEV_IDLE_SECONDS`로 기준을 줄여 확인할 수 있다(`env.ts`, 릴리스에서는 무시, 안내 문구의 15분은 그대로).
-2. **알림 권한 재동기화:** 아직 로그인 상태면 `resyncDevicePushIfChanged()`(`model/device-push.ts`): 권한을 **읽기만**(요청 프롬프트 없음) 하고, 마지막으로 서버에 반영한 허용 여부(메모리 `syncedGranted`)와 다를 때만 로그인 때와 같은 `PUT /api/devices/me`(허용이면 `expoPushToken`, 아니면 `pushEnabled: false`)를 보낸다. 반영 실패·세대 변경이면 값이 `null`로 남아 다음 복귀 때 다시 보낸다. 진행 중이면 건너뛴다. Android에서 OS가 알림 권한을 회수하면 프로세스가 종료되므로(실측) 끔 방향은 다음 실행의 로그인 동기화가, 켬 방향은 이 재동기화가 맡는다.
+2. **알림 권한 재동기화:** 아직 로그인 상태면 `resyncDevicePushIfChanged()`(`session/model/device-push.ts`): 권한을 **읽기만**(요청 프롬프트 없음) 하고, 마지막으로 서버에 반영한 허용 여부(메모리 `syncedGranted`)와 다를 때만 로그인 때와 같은 `PUT /api/devices/me`(허용이면 `expoPushToken`, 아니면 `pushEnabled: false`)를 보낸다. 반영 실패·세대 변경이면 값이 `null`로 남아 다음 복귀 때 다시 보낸다. 진행 중이면 건너뛴다. Android에서 OS가 알림 권한을 회수하면 프로세스가 종료되므로(실측) 끔 방향은 다음 실행의 로그인 동기화가, 켬 방향은 이 재동기화가 맡는다.
 
 ## 서버에 확인할 계약
 
 1. ~~새 토큰 헤더·임계값·절대 상한~~ 확정: 일반 응답은 토큰 없음(서버 TTL 연장), 새 토큰은 본문 `accessToken`, 절대 수명 24시간.
 2. ~~이전 토큰 병렬 허용~~ 해당 없음(일반 요청은 토큰을 바꾸지 않음).
-3. ~~로그아웃 시 서버 측 폐기~~ 확정(2026-11-29): `POST /api/auth/logout`이 서버 세션을 지운다(이후 그 토큰은 401). 사용자가 확인한 로그아웃만 호출하고 결과와 무관하게 로컬 로그아웃한다(`features/auth/model/sign-out.ts`, 계약 문서 5번).
+3. ~~로그아웃 시 서버 측 폐기~~ 확정(2026-11-29): `POST /api/auth/logout`이 서버 세션을 지운다(이후 그 토큰은 401). 사용자가 확인한 로그아웃만 호출하고 결과와 무관하게 로컬 로그아웃한다(`features/auth/session/model/sign-out.ts`, 계약 문서 5번).
 4. 로그인 응답 코드 체계와 오류 형식 (`api-conventions.md`).
 5. 기기 바인딩/추가 인증 응답 (`device-binding.md`, `docs/backend-contract/app-migration-server-login.md`).
 

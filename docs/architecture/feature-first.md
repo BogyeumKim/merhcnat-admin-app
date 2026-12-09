@@ -13,8 +13,11 @@ src/
     navigation/app-tabs/   # iOS/Android 공통 NativeTabs
     providers/             # (필요 시) QueryClient, 모달 호스트
   features/
-    auth/               # 현재 존재: 세션, 토큰 저장, 로그인 화면
-      api/ model/ screens/ index.ts
+    auth/               # 파일이 많아 하위 영역으로 나눈다. 바깥에서는 index.ts만 본다
+      login/ biometric/ password/ step-up/ account/   # 흐름별: 각자 api/ components/ hooks/ model/ mutations/ screens/
+      session/          # 세션 store, 로그아웃, 사용자 타입·capability, 기기 정보·비밀키·무결성·푸시
+      shared/           # 둘 이상의 영역이 쓰는 인증번호 입력 부품, 폼 상수, 응답 스키마
+      index.ts
     <users, settings, …>/
       api/ queries/ mutations/ components/ screens/ model/ index.ts
   shared/               # api client·types, i18n, lib/storage, ui …
