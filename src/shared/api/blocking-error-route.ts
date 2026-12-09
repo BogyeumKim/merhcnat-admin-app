@@ -19,7 +19,7 @@ export type BlockingPayloads = {
   suspended: Record<never, never>;
 };
 
-/** 보안 위험 기기 화면. 서버(`DEVICE_INSECURE`)와 시작 시 기기 검사(`features/app-gate`)가 같은 경로·값을 쓴다. */
+/** 보안 위험 기기 화면. 서버(`DEVICE_INSECURE`)와 시작 시 기기 검사(`features/app-status`)가 같은 경로·값을 쓴다. */
 export const insecureDeviceRoute = () => ({ kind: 'insecure' as const, href: '/insecure-device' as const, data: {} });
 
 /** 서버가 준 선택값(`extras[key]`)을 각각 검증해, 한쪽이 잘못되어도 다른 쪽은 화면에 쓴다. */

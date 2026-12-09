@@ -1,4 +1,4 @@
-// 필수 업데이트 버전 비교(`compare-versions`, `features/app-gate/hooks/use-update-required.ts`) 자체 검사(`node:test`). 실행: `npm run check:versions`.
+// 필수 업데이트 버전 비교(`compare-versions`, `features/app-status/hooks/use-update-required.ts`) 자체 검사(`node:test`). 실행: `npm run check:versions`.
 // 이전 직접 구현(점 구분 숫자 비교, 빠진 자리는 0)과 x.y.z 결과의 부호가 같은지 확인한다.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

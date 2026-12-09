@@ -2,7 +2,7 @@ import { usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef, useState } from 'react';
 
-import { checkDeviceSecurity, type DeviceSecurityVerdict } from '@/features/app-gate';
+import { checkDeviceSecurity, type DeviceSecurityVerdict } from '@/features/app-status';
 import { insecureDeviceRoute } from '@/shared/api/blocking-error-route';
 
 import { showBlockingScreen } from './route-blocking-error';

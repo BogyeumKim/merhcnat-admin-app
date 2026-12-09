@@ -1,1 +1,1 @@
-export { UpdateRequiredScreen as default } from '@/features/app-gate';
+export { UpdateRequiredScreen as default } from '@/features/app-status';

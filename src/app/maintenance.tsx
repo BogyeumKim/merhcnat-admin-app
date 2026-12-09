@@ -1,1 +1,1 @@
-export { MaintenanceScreen as default } from '@/features/maintenance';
+export { MaintenanceScreen as default } from '@/features/app-status';
