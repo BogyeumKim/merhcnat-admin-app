@@ -1,7 +1,7 @@
 /**
  * 서버 세션을 마지막으로 쓴 시각(메모리). 서버는 토큰을 실은 요청마다 유휴 TTL(15분, `SESSION_IDLE_MINUTES`)을 늘리므로
  * 앱의 API 성공과 WebView 웹의 API 성공(브리지 `session.activity`)을 모두 여기에 기록한다.
- * 포그라운드 복귀 시 유휴 로그아웃(`features/auth/model/app-foreground.ts`)이 읽는다.
+ * 포그라운드 복귀 시 유휴 로그아웃(`features/auth/session/model/app-foreground.ts`)이 읽는다.
  *
  * 벽시계(`Date.now`)와 단조 시계(`performance.now`)를 함께 기록한다. 사용자가 기기 시계를 되돌려도 단조 시계는 줄지 않고,
  * 단조 시계가 기기 잠자기 동안 멈춰도 벽시계는 흐른다. 경과 시간은 둘 중 큰 값으로 본다(애매하면 로그아웃 쪽으로).

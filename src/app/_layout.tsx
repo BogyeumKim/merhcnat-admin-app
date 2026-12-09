@@ -8,7 +8,7 @@ import { LogBox } from 'react-native';
 import { RootNavigator } from '@/core/navigation/root-stack';
 import { useStartupGate } from '@/core/navigation/use-startup-gate';
 import { AppProviders } from '@/core/providers/app-providers';
-import { checkDeviceSecurity } from '@/features/app-gate';
+import { checkDeviceSecurity } from '@/features/app-status';
 import { ensureFreshInstallHandled } from '@/features/auth';
 import { ErrorScreen } from '@/shared/ui/error-screen';
 

@@ -6,9 +6,9 @@
 
 | 라우트 | 화면 | 위치 |
 | --- | --- | --- |
-| `/sign-in` | 로그인 폼 | `features/auth/screens/sign-in-screen.tsx`, `components/login-form.tsx` |
-| `/verify` | 2단계 인증(form sheet, 아래로 끌어 닫기 + 그래버): 기기 안내 → 인증 수단 선택 → 코드 입력 | `features/auth/screens/verify-screen.tsx`, `components/{device-notice,method-choice,code-entry,resend-button}.tsx` |
-| `/maintenance` | 점검 안내(modal, 디자인 1-10): 제목·설명은 i18n, 카드에는 시작·종료 예정 시각(`startedAt`/`endsAt`를 앱 언어로 포맷, 없으면 행 숨김)만. 남은 시간·영향 범위·서버 문구는 표시하지 않음. [로그인 화면으로](iOS·Android 공통, 기본 채움 버튼)는 기기 시각과 무관하게 항상 로그인으로(교체 또는 로그인까지 닫기, 뒤로가기 아님). 점검이 계속되면 다음 요청이 503 `MAINTENANCE`로 다시 이 화면을 띄움 | `features/maintenance/` |
+| `/sign-in` | 로그인 폼 | `features/auth/login/screens/sign-in-screen.tsx`, `login/components/login-form.tsx` |
+| `/verify` | 2단계 인증(form sheet, 아래로 끌어 닫기 + 그래버): 기기 안내 → 인증 수단 선택 → 코드 입력 | `features/auth/login/screens/verify-screen.tsx`, `login/components/device-notice.tsx`, `shared/components/{method-choice,code-entry,resend-button}.tsx` |
+| `/maintenance` | 점검 안내(modal, 디자인 1-10): 제목·설명은 i18n, 카드에는 시작·종료 예정 시각(`startedAt`/`endsAt`를 앱 언어로 포맷, 없으면 행 숨김)만. 남은 시간·영향 범위·서버 문구는 표시하지 않음. [로그인 화면으로](iOS·Android 공통, 기본 채움 버튼)는 기기 시각과 무관하게 항상 로그인으로(교체 또는 로그인까지 닫기, 뒤로가기 아님). 점검이 계속되면 다음 요청이 503 `MAINTENANCE`로 다시 이 화면을 띄움 | `features/app-status/` |
 | (오류) | 렌더 오류 폴백 | `app/_layout.tsx`의 `ErrorBoundary`(스택은 `core/navigation/root-stack.tsx`) → `shared/ui/error-screen.tsx` |
 
 디자인(방향 A): 가운데 정렬 한 열. 워드마크만(심벌 없음) + 한 줄 문구, 그 아래 위쪽 라벨 + 박스형 입력창(`NativeField`: 56 높이·둥근 모서리, 휴지 상태 채움, 포커스 잉크 링), 비밀번호 눈 아이콘, **로그인 버튼은 항상 하단 고정**(`footer`, 키보드 위. 입력 전 회색 비활성, 손쉬운 사용 글꼴에서는 스크롤 맨 끝), **"로그인이 안 되나요?" 링크는 비밀번호 칸(과 그 아래 오류 문구) 바로 아래 오른쪽**(Baymard: 도움말은 비밀번호 칸 근처 오른쪽/아래). 앱 버전 줄은 없다(설정 화면에서 본다). 폰은 한 열, 넓은 창(펼친 폴더블·태블릿)은 왼쪽 로고·문구, 오른쪽 입력란·버튼 2칸이다(2026-12-01 사용자 결정, `responsive-ui.md` 1-2). 참고: KREAM·아이엠그라운드·여기어때 같은 로그인 화면의 공통점(워드마크 중심, 단일 주 버튼). 이 앱은 아이디/비밀번호만 지원하므로 소셜 로그인·가입·찾기는 없다. 밑줄은 대비 3:1 이상(`fieldBorder`), 포커스는 2pt. 오류는 테두리 색이 아니라 칸 아래 문구로 알린다. 화면에 들어와도 아이디 칸에 자동 포커스하지 않는다(키보드는 사용자가 입력란을 누를 때만 올라온다). 로고는 `korpay-logo.svg`(Poppins SemiBold, SIL OFL 1.1, 윤곽선 변환 + K 전체 브랜드 빨강). 다른 로고로 바꾸려면 파일과 `brand-logo.tsx`의 `LOGO_ASPECT_RATIO`만 바꾼다.

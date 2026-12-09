@@ -27,6 +27,7 @@ src/
 - **의존 방향**: `app → core → features → shared`. 아래로만 import한다.
 - **feature끼리**: 다른 feature는 그 feature의 `index.ts`로만 import한다 (ESLint가 강제). 둘 이상의 feature가 쓰는 것은 `shared/`로 올린다.
 - 필요한 폴더만 만든다. 빈 폴더를 미리 만들지 않는다.
+- 파일이 많은 feature는 안에서 흐름별 하위 영역(`auth/login/`, `auth/session/` …)으로 나누고, 각 영역 안에 같은 계층 폴더를 둔다. 영역끼리 공유하는 것은 그 feature의 `shared/`에 둔다. public API(`index.ts`)는 feature 최상위에 하나만 둔다.
 - `src/app/*.tsx`에는 로직을 두지 않는다. `export { XxxScreen as default } from '@/features/xxx'` 수준.
 - 기존 시작 템플릿 폴더(`src/components`, `src/hooks`, `src/constants`)는 레거시. 건드릴 때 `shared/`로 옮기고 새 코드는 넣지 않는다.
 - 플랫폼 분기 파일(`*.android.tsx`, `*.ios.tsx`)은 같은 이름의 기본 파일(`name.tsx`)을 반드시 함께 둔다 (TypeScript가 플랫폼 확장자를 해석하지 못하므로). 이 프로젝트는 **iOS/Android 전용**이며 web 대상이 아니다.
