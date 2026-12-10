@@ -18,7 +18,7 @@ function VerifyFlow({ challenge }: { challenge: ChallengeRequired }) {
 
   if (flow.step === 'noContact') return <NoContactNotice onClose={flow.cancel} />;
   if (flow.step === 'device') {
-    return <DeviceNotice registeredUserId={challenge.registeredUserIdMasked} enteredUserId={challenge.enteredUserId} onContinue={flow.confirmDevice} onCancel={flow.cancel} />;
+    return <DeviceNotice registeredUserId={challenge.registeredUserIdMasked} otherAccount={challenge.deviceRegisteredToOtherAccount} enteredUserId={challenge.enteredUserId} onContinue={flow.confirmDevice} onCancel={flow.cancel} />;
   }
   if (flow.step === 'method') {
     return (

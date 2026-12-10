@@ -142,6 +142,7 @@ export const en = {
         'One device can hold one ID. If you change it, **the previous ID has to verify again on this device** before it can sign in.',
       deviceCurrentLabel: 'Registered on this device',
       deviceNewLabel: 'ID to register',
+      deviceOtherAccount: 'Another account',
       deviceChange: 'Change',
       close: 'Close',
       chooseMethodTitle: 'Choose where\nto get the code',

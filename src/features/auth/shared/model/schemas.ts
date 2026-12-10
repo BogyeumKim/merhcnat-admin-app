@@ -88,7 +88,7 @@ export const challengeRequiredSchema = z.object({
   recentMethod: challengeMethodSchema.optional(),
   /** `CHANGED`일 때 이 기기(또는 본인의 다른 기기)에 지금 등록된 아이디(서버 마스킹). 다른 계정 기기면 그 계정의 마스킹 아이디. `NONE`/`MATCH`는 없음. */
   registeredUserIdMasked: z.string().optional(),
-  /** 이 기기가 다른 계정에 등록돼 있음. 그 계정의 마스킹 아이디는 `registeredUserIdMasked`로 온다. */
+  /** 이 기기가 다른 계정에 등록돼 있음. 이때 `registeredUserIdMasked`는 오지 않는다(그 계정 아이디는 마스킹해도 주지 않음, 2026-12-10). */
   deviceRegisteredToOtherAccount: z.boolean().optional(),
   /** 서버가 아닌 앱이 설정: 사용자가 방금 입력한 ID(메모리 전용, 기기 변경 안내에 표시). */
   enteredUserId: z.string().optional(),
