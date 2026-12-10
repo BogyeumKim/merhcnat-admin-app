@@ -145,6 +145,7 @@ export const ko: typeof en = {
         '한 기기에는 아이디 하나만 등록할 수 있어요. 변경하면 **기존 아이디는 이 기기에서 다시 인증해야** 로그인할 수 있어요.',
       deviceCurrentLabel: '현재 등록된 아이디',
       deviceNewLabel: '변경할 아이디',
+      deviceOtherAccount: '다른 계정',
       deviceChange: '변경하기',
       close: '닫기',
       chooseMethodTitle: '인증번호 받을 곳을\n골라 주세요',
