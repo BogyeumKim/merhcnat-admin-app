@@ -313,7 +313,7 @@ korpay-bio-v1|<앱 식별자(번들 ID/패키지명)>|<purpose: LOGIN|ENROLL|STE
 | 다른 기기로 교체·다른 계정이 이 기기를 넘겨받음 | `registerDevice` ①②에서 **기기가 같지 않을 때만** 생체 컬럼을 `device_secret_hash`와 함께 비움. 같은 기기가 OTP를 다시 통과해 deviceSecret만 재발급되면 생체 키는 유지(서버 제안) | 다음 로그인 응답 `biometricEnrolled=false` → 로컬 키 삭제 |
 | 앱 재설치 | 새 `deviceId`라 위와 같이 정리 | **iOS Secure Enclave 키도 Keychain 항목이라 앱 삭제 뒤에도 남는다.** `fresh-install.ts`의 삭제 목록에 키 별칭을 추가한다. Android는 삭제 때 함께 지워짐 |
 | 사용자가 끔(설정 화면, 확인 대화상자) | `DELETE /api/users/me/biometric` | 로컬 키·표식 삭제 |
-| 비밀번호 자가 변경(`PUT /api/users/me/password`) | 유지(기기 비밀키와 같은 정책, 서버 세션 경유 사용자 결정) | 없음 |
+| 비밀번호 자가 변경(`POST /api/users/me/password`) | 유지(기기 비밀키와 같은 정책, 서버 세션 경유 사용자 결정) | 없음 |
 | 임시비밀번호 발급·관리자 초기화 | 관리자 시스템에서 생체 컬럼을 비운다. 서버 CLAUDE.md 운영 체크리스트(`forceLogout` 항목)에 "생체 컬럼 비우기" 추가(서버 쪽 작업) | 다음 로그인 응답으로 로컬 키 정리 |
 | 계정 잠김·정지 | 키 유지, 로그인 때 `ACCOUNT_LOCKED`·`ACCOUNT_SUSPENDED`로 차단 | 기존 안내 화면 |
 | TOTP로 전환 | 로그인·등록 모두 실패, 생체 컬럼 비움 | 로컬 키 정리 |

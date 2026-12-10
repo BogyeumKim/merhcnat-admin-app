@@ -108,11 +108,11 @@ test('originOf: 외부로 여는 https 링크', () => {
 
 // 첫 주소: 경로의 쿼리 뒤에 `query`를 붙인다.
 test('webUrl', () => {
-  assert.equal(webUrl('/transactions', { theme: 'dark', lang: 'ko' }), 'https://web.example.test/transactions?theme=dark&lang=ko');
-  assert.equal(webUrl('/transactions/history?period=today', { lang: 'en' }), 'https://web.example.test/transactions/history?period=today&lang=en');
-  assert.equal(webUrl('/menu'), 'https://web.example.test/menu');
-  assert.equal(webUrl('/menu', {}), 'https://web.example.test/menu');
-  assert.equal(webUrl('/menu', { 'a&b': 'c=d' }), 'https://web.example.test/menu?a%26b=c%3Dd');
+  assert.equal(webUrl('/transactions', { theme: 'dark', lang: 'ko' }), 'https://web.example.test/web/transactions?theme=dark&lang=ko');
+  assert.equal(webUrl('/transactions/history?period=today', { lang: 'en' }), 'https://web.example.test/web/transactions/history?period=today&lang=en');
+  assert.equal(webUrl('/menu'), 'https://web.example.test/web/menu');
+  assert.equal(webUrl('/menu', {}), 'https://web.example.test/web/menu');
+  assert.equal(webUrl('/menu', { 'a&b': 'c=d' }), 'https://web.example.test/web/menu?a%26b=c%3Dd');
 });
 
 // 외부 링크 허용 목록(릴리스 빌드, 실행 중 링크: 막히면 `null`). 결과는 이전과 같다(문자열 해석 유지, `native-intent.ts` 주석).

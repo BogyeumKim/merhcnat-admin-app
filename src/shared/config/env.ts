@@ -6,7 +6,8 @@ const schema = z.object({
     ? z.url()
     : z.url({ protocol: /^https$/, error: 'EXPO_PUBLIC_API_BASE_URL must use https:// in release builds' }),
   /**
-   * WebView로 여는 웹(거래·정산·전체메뉴 SPA)의 기준 주소. 출처(origin)만 허용 목록이 되므로 경로 없이 적는다.
+   * WebView로 여는 웹(거래·정산·전체메뉴 SPA)의 기준 주소: 출처 + 웹 기준 경로(`/web`, API와 같은 도메인을 경로로 나눔, 2026-12-10 서버 결정).
+   * 허용 목록은 이 주소의 출처(origin)만 쓴다.
    * 릴리스 빌드는 https만 허용한다(토큰을 넘기는 출처라 평문 HTTP 금지).
    */
   webBaseUrl: __DEV__

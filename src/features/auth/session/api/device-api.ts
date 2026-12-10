@@ -16,7 +16,7 @@ export type DeviceUpdate = { expoPushToken: string } | { pushEnabled: false };
 const deviceUpdatedSchema = z.looseObject({ updated: z.literal(true) });
 
 /**
- * `PUT /api/devices/me` (Bearer): 서버가 보낸 필드만 이 기기의 행(어느 기기인지는 토큰의 claim으로 판단)에
+ * `POST /api/devices/me` (Bearer): 서버가 보낸 필드만 이 기기의 행(어느 기기인지는 토큰의 claim으로 판단)에
  * 반영한다: 200 `{ updated: true }`. 실패(400 `PUSH_TOKEN_INVALID`·`DEVICE_NOT_FOUND`·`DEVICE_NOT_VERIFIED`·`DEVICE_REQUIRED`·`BAD_REQUEST`, 401)는
  * 클라이언트가 `ApiError`로 던진다.
  */
@@ -26,5 +26,5 @@ export async function updateDevice(update: DeviceUpdate): Promise<void> {
   // 서버가 이 기기를 확인하려면 비밀키가 필요하다(없으면 400, 틀리면 400 DEVICE_NOT_VERIFIED). 없으면 보내지 않는다.
   const deviceSecret = await loadDeviceSecret();
   if (!deviceSecret) return;
-  await apiJson('/api/devices/me', deviceUpdatedSchema, { method: 'PUT', body: { deviceSecret, ...update } });
+  await apiJson('/api/devices/me', deviceUpdatedSchema, { method: 'POST', body: { deviceSecret, ...update } });
 }

@@ -10,7 +10,7 @@ import { serverLoginSuccessSchema, serverPasswordChangedSchema, type Authenticat
 export type ChangePasswordInput = { currentPassword: string; newPassword: string };
 
 /**
- * `PUT /api/users/me/password` (Bearer) `{ currentPassword, newPassword }`: 200 `{ accessToken }`(세션 교체).
+ * `POST /api/users/me/password` (Bearer) `{ currentPassword, newPassword }`: 200 `{ accessToken }`(세션 교체).
  * 응답을 수락한 뒤 메모리 토큰을 교체한다. 실패는 오류 envelope의 `code`를 가진 `ApiError`로 도착한다:
  * 400 `CURRENT_PASSWORD_INVALID`(`remainingAttempts`, 5회 잠금에 포함), 400 `PASSWORD_POLICY_VIOLATION`(`violations`: LENGTH | CHARSET | CONTAINS_USER_ID), 400 `PASSWORD_REUSED`,
  * 400 `ACCOUNT_LOCKED`(5번째 틀린 현재 비밀번호로 이 요청에서 잠김, 서버가 세션을 이미 삭제), 400 `ACCOUNT_SUSPENDED`·`LOGIN_NOT_ALLOWED`
@@ -20,7 +20,7 @@ export type ChangePasswordInput = { currentPassword: string; newPassword: string
 export async function changePassword(input: ChangePasswordInput): Promise<void> {
   if (__DEV__ && env.apiMock) return mockChangePassword(input);
   const { data, adoptIssuedToken } = await apiTokenJson('/api/users/me/password', serverPasswordChangedSchema, {
-    method: 'PUT',
+    method: 'POST',
     body: input,
   });
   adoptIssuedToken(data.accessToken);
