@@ -39,4 +39,4 @@ globalThis.URL = RuntimeURL;
 globalThis.URLSearchParams = RuntimeURLSearchParams;
 globalThis.__DEV__ = false;
 process.env.EXPO_PUBLIC_API_BASE_URL = 'https://api.example.test';
-process.env.EXPO_PUBLIC_WEB_BASE_URL = 'https://web.example.test';
+process.env.EXPO_PUBLIC_WEB_BASE_URL = 'https://web.example.test/web';

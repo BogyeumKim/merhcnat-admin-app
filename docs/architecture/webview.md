@@ -122,10 +122,12 @@
 
 | 환경 | `EXPO_PUBLIC_WEB_BASE_URL` |
 | --- | --- |
-| iOS 시뮬레이터 | `http://localhost:5173` (`.env.development`) |
+| iOS 시뮬레이터 | `http://localhost:5173/web` (`.env.development`) |
 | Android 에뮬레이터 | 같은 값, 개발 빌드가 `10.0.2.2`로 바꾼다 |
-| 실기기 | `http://<Mac IP>:5173` (`.env.development.local`) |
-| 릴리스 | https 필수(없거나 http면 시작 시 env 검증 오류). 운영 서빙 방식은 미정(`pending-decisions.md` 6) |
+| 실기기 | `http://<Mac IP>:5173/web` (`.env.development.local`) |
+| 릴리스 | `https://<API와 같은 도메인>/web`. https 필수(없거나 http면 시작 시 env 검증 오류) |
+
+웹은 API와 같은 도메인을 경로로 나눠 `/web/` 아래에서 서빙한다(2026-12-10 서버 결정 bca70a5). 값은 출처 + 기준 경로 `/web`이고, 허용 목록(`WEB_ORIGIN`)은 출처만 쓴다. 브리지 경로(`nav.open`, `nav.state.path`, `WEB_PATHS`)는 기준 경로 없이 오가고(`/menu/faq`), 첫 주소를 만들 때만 `webUrl`이 붙인다. 웹 라우터는 `basename: '/web'`.
 
 환경 변수를 바꾸면 Metro를 다시 시작해야 한다. `react-native-webview`는 네이티브 모듈이라 처음 추가할 때 `npx expo prebuild` + `run:ios`/`run:android` 재빌드가 필요하다.
 
