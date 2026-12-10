@@ -1,6 +1,6 @@
 // 브리지 `nav.openTab` 자체 검사(`node:test`). 실행: `npm run check:bridge` (Node 23.6+ 타입 제거로 .ts를 바로 불러온다).
 // 스키마(`parseWebMessage`) + 앱 경로 검사(`tabPathOf`): 올바른 메시지, 모르는 탭, 잘못된 경로.
-// 토큰을 받는 출처 검사(`isWebOrigin`)와 외부 링크 허용 목록(`redirectSystemPath`)의 공격 입력 표.
+// 토큰을 받는 출처 검사(`isWebOrigin`), 웹 문서 경로 검사(`isWebDocument`)와 외부 링크 허용 목록(`redirectSystemPath`)의 공격 입력 표.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -43,7 +43,7 @@ test('mock 계정 → 웹 dev 시나리오', () => {
 
 // 웹 출처(`https://web.example.test`, test-setup). 토큰·브리지 메시지를 받는 문서인지 정한다.
 // 표의 결과는 이전 문자열 비교(정규식) 구현과 같다(2026-12-07, 표준 `URL.origin`으로 바꾸기 전에 기록).
-const { isWebOrigin, originOf, webUrl } = await import('../src/shared/ui/web-screen/web-origin.ts');
+const { isWebDocument, isWebOrigin, originOf, webUrl } = await import('../src/shared/ui/web-screen/web-origin.ts');
 const ACCEPTED_ORIGINS = [
   'https://web.example.test',
   'https://web.example.test/',
@@ -88,6 +88,51 @@ test('isWebOrigin: 공격 입력 표', () => {
   for (const url of ACCEPTED_ORIGINS) assert.equal(isWebOrigin(url), true, JSON.stringify(url));
   for (const url of REJECTED_ORIGINS) assert.equal(isWebOrigin(url), false, JSON.stringify(url));
   assert.equal(isWebOrigin(undefined), false);
+});
+
+// 웹 문서(출처 + 기준 경로 `/web`, test-setup). 같은 출처가 `/api`도 서빙하므로 WebView 이동·메시지·토큰 전송은 경로까지 본다.
+const ACCEPTED_DOCUMENTS = [
+  'https://web.example.test/web',
+  'https://web.example.test/web/',
+  'https://web.example.test/web?theme=dark',
+  'https://web.example.test/web/transactions/history?period=today#x',
+  'https://web.example.test/web/menu/../settlement', // 정규화해도 /web 아래
+  'https://web.example.test/web//menu', // 이중 슬래시: 서버가 합쳐도 /web 아래
+  'https://web.example.test/web/menu%20x',
+];
+const REJECTED_DOCUMENTS = [
+  'https://web.example.test/', // 출처만
+  'https://web.example.test/webx',
+  'https://web.example.test/web-admin/x',
+  'https://web.example.test/web/../api/x',
+  'https://web.example.test/web/%2e%2e/api/x',
+  'https://web.example.test/web/%2E%2E/api/x',
+  'https://web.example.test/web/.%2e/api/x',
+  'https://web.example.test/web%2F..%2Fapi',
+  'https://web.example.test/web/..%2Fapi/x', // 서버가 %2F를 풀면 /api
+  'https://web.example.test/web/..%2fapi/x',
+  'https://web.example.test/web/%2e%2e%5Capi/x', // %5C = 역슬래시
+  'https://web.example.test/web/a%2F..%2F..%2Fapi',
+  'https://web.example.test/web/%E0%A4%A', // 풀 수 없는 인코딩
+  'https://web.example.test/api/web/x',
+  'https://web.example.test/api/auth',
+  'https://web.example.test/WEB/transactions', // 대문자
+  'https://web.example.test/Web',
+  'https://web.example.test//web/x', // 앞 이중 슬래시
+  'https://web.example.test/./web/../api',
+  'https://evil.test/web/x',
+  'http://web.example.test/web/x',
+  'https://web.example.test@evil.test/web/x',
+  'about:blank',
+  'data:text/html,/web/',
+  'file:///web/index.html',
+];
+test('isWebDocument: 경로 공격 입력 표', () => {
+  for (const url of ACCEPTED_DOCUMENTS) assert.equal(isWebDocument(url), true, JSON.stringify(url));
+  for (const url of REJECTED_DOCUMENTS) assert.equal(isWebDocument(url), false, JSON.stringify(url));
+  assert.equal(isWebDocument(undefined), false);
+  // 앱이 여는 첫 주소는 언제나 웹 문서다(Android는 첫 주소에 `onShouldStartLoadWithRequest`를 부르지 않는다).
+  for (const path of ['/transactions', '/settlement/history', '/menu/faq?x=1']) assert.equal(isWebDocument(webUrl(path, { theme: 'dark' })), true, path);
 });
 
 // 웹 밖의 https 링크만 OS 브라우저로 연다(`web-screen.tsx`). 표준 해석이 고쳐 주는 주소는 열지 않는다
