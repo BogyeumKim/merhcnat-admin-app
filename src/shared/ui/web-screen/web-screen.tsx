@@ -10,7 +10,7 @@ import { useTabBarInset } from '@/shared/lib/use-tab-bar-inset';
 import { useNativeColors } from '@/shared/theme';
 
 import { parseWebMessage, serializeAppMessage, type AppMessage, type WebMessage } from './bridge-messages';
-import { isWebDocument, originOf, WEB_ORIGIN, webUrl } from './web-origin';
+import { isWebDocument, isWebOrigin, originOf, WEB_ORIGIN, webUrl } from './web-origin';
 import { WebScreenStatus, type WebFailure } from './web-screen-status';
 
 /** 문서는 받았는데 웹이 첫 화면(`nav.state`)을 알리지 않으면 실패로 본다. 토큰 왕복과 lazy chunk를 받기에 충분한 시간. */
@@ -113,8 +113,9 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
   }, [phase, loadedAt]);
 
   function handleMessage(event: WebViewMessageEvent) {
-    // 출처가 보장되지 않는 입력: 웹 문서(웹 출처 + `/web` 아래)에서 온, 계약에 맞는 메시지만 처리한다. iOS는 보낸 프레임 주소, Android는 최상위 문서 주소.
-    if (!isWebDocument(event.nativeEvent.url)) return;
+    // 출처가 보장되지 않는 입력: 보낸 쪽이 웹 출처이고 지금 문서가 웹 문서(`/web` 아래)일 때, 계약에 맞는 메시지만 처리한다.
+    // 이벤트 주소는 iOS는 보낸 프레임 전체 주소, Android(WebMessageListener)는 출처만(경로 없음)이라 경로는 현재 문서로 확인한다.
+    if (!isWebOrigin(event.nativeEvent.url) || !isWebDocument(currentUrlRef.current)) return;
     const message = parseWebMessage(event.nativeEvent.data);
     if (!message) return;
     if (message.type === 'nav.state' && phase === 'loading') setPhase('ready');

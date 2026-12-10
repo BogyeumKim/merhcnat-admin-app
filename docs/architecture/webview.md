@@ -24,7 +24,7 @@
 ## WebView 설정 (`WebScreen`)
 
 - **출처 제한**: `originWhitelist=[WEB_ORIGIN, 'tel:*']`(기본값 `http://*`·`https://*`를 쓰지 않음, 와일드카드 없음). 목록 밖 주소는 WebView가 막고 외부 앱·브라우저로 넘긴다(`Linking`). 그 위에 `onShouldStartLoadWithRequest`가 출처를 정확히 비교한다(사용자 정보가 붙은 주소 등 패턴 우회 방지).
-- **경로 제한(2026-12-10)**: 같은 출처가 `/api`도 서빙하므로 출처만으로는 부족하다. 이동 허용(`onShouldStartLoadWithRequest`)·메시지 수신(`onMessage`)·토큰 전송(`post`)은 모두 `isWebDocument`(`web-origin.ts`) 하나를 쓴다: 출처가 같고(`isWebOrigin`), 표준 `URL`이 정규화한 경로가 정확히 `/web`이거나 `/web/`로 시작해야 한다. 대소문자 구분(`/WEB/` 거부), `/webx`·`//web/…` 거부. 서버·프록시가 `%XX`를 푼 뒤 점 세그먼트를 정리할 수 있으므로(nginx 등) 퍼센트 인코딩을 푼 경로에 `.`·`..` 세그먼트나 `\`가 있거나 풀 수 없으면 거부한다(`/web/..%2Fapi`, `/web%2F..%2Fapi`, `/web/%2e%2e/api`). 공격 입력 표는 `npm run check:bridge`.
+- **경로 제한(2026-12-10)**: 같은 출처가 `/api`도 서빙하므로 출처만으로는 부족하다. 이동 허용(`onShouldStartLoadWithRequest`)·메시지 수신(`onMessage`, 보낸 쪽 출처 + 현재 문서)·토큰 전송(`post`)은 모두 `isWebDocument`(`web-origin.ts`) 하나를 쓴다: 출처가 같고(`isWebOrigin`), 표준 `URL`이 정규화한 경로가 정확히 `/web`이거나 `/web/`로 시작해야 한다. 대소문자 구분(`/WEB/` 거부), `/webx`·`//web/…` 거부. 서버·프록시가 `%XX`를 푼 뒤 점 세그먼트를 정리할 수 있으므로(nginx 등) 퍼센트 인코딩을 푼 경로에 `.`·`..` 세그먼트나 `\`가 있거나 풀 수 없으면 거부한다(`/web/..%2Fapi`, `/web%2F..%2Fapi`, `/web/%2e%2e/api`). 공격 입력 표는 `npm run check:bridge`.
   - `about:blank`: 라이브러리가 허용 목록 앞에 늘 넣지만 `isWebDocument`가 아니므로 `onShouldStartLoadWithRequest`가 거부하고 메시지·토큰도 받지 않는다. 웹은 iframe·`about:blank` 문서를 쓰지 않는다.
   - 첫 주소: Android는 첫 로드에 `onShouldStartLoadWithRequest`를 부르지 않는다(react-native-webview Reference.md). 첫 주소는 앱이 `webUrl`로 만든 `/web` 아래 주소이고(검사 표에 포함), 리다이렉트로 다른 경로에 닿아도 메시지·토큰은 `isWebDocument`가 다시 막는다.
   - 같은 출처의 웹 밖 경로(`/api/…`)는 외부 브라우저로도 열지 않는다. 다른 출처의 https 링크(사용자가 누른 최상위 이동)만 OS 브라우저로 연다.
@@ -57,7 +57,7 @@
 
 ### 받기 전 검사 (웹 → 앱)
 
-1. `onMessage` 이벤트의 `url`이 웹 문서(`isWebDocument`: 웹 출처 + `/web` 경로)가 아니면 버린다. iOS는 보낸 프레임의 주소, Android는 최상위 문서 주소다.
+1. `onMessage` 이벤트의 `url`이 웹 출처(`isWebOrigin`)가 아니거나, 지금 열린 문서가 웹 문서(`isWebDocument`: 웹 출처 + `/web` 경로)가 아니면 버린다. 이벤트 `url`은 iOS는 보낸 프레임의 전체 주소지만 Android(react-native-webview 14, `WebMessageListener`)는 보낸 쪽 출처뿐(경로 없음)이라, 경로는 현재 문서 주소로 확인한다.
 2. JSON 파싱 + zod 스키마. 모르는 `type`·형식이 틀린 메시지는 버린다(내용은 로그에 남기지 않는다).
 3. 웹이 보내는 사용자 타입·권한 값은 받지도 신뢰하지도 않는다. 데이터 범위는 서버가 토큰으로 정한다.
 4. `nav.state.path`(MID·거래 id 등이 들어갈 수 있다)는 탭별 메모리에만 두고, 오류 리포팅·분석 SDK breadcrumb·로그에 넣지 않는다(앱·웹 공통, 2026-12-03 web 세션 요청). 앱은 지금 `use-web-tab.ts`의 ref에만 보관한다.
