@@ -36,7 +36,7 @@ src/
 
 | 앱 feature | 서버 도메인 | 비고 |
 | --- | --- | --- |
-| `auth` | `auth` (+ `user`의 기기 등록 `PUT /api/devices/me`) | 로그인·OTP·비밀번호·생체·step-up·로그아웃 |
+| `auth` | `auth` (+ `user`의 기기 등록 `POST /api/devices/me`) | 로그인·OTP·비밀번호·생체·step-up·로그아웃 |
 | `notices` | `notice` | |
 | `home` | `home` | `GET /api/home/summary` |
 | `app-status` | `appstatus` | 서버는 API 없이 필터가 점검(503)·필수 업데이트 오류를 돌려준다 |

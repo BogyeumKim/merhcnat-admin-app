@@ -181,7 +181,7 @@ export const stepUpVerifiedSchema = z.looseObject({
   expiresInSeconds: z.number().positive(),
 });
 
-/** `PUT /api/users/me/password`의 200 본문: 세션을 교체한 새 토큰. */
+/** `POST /api/users/me/password`의 200 본문: 세션을 교체한 새 토큰. */
 export const serverPasswordChangedSchema = z.looseObject({ accessToken: issuedAccessTokenSchema });
 
 /** `POST /api/auth/otp/send`(와 step-up 발송 `POST /api/users/me/step-up/otp/send`)의 200 본문. 서버가 마스킹한 수신처가 앱이 보는 유일한 값이다(`maskedPhone`은 이전 이름). */

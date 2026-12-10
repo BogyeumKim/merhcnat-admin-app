@@ -8,7 +8,7 @@
 - **앱을 실행하면 항상 로그인이 필요하다.** 토큰은 어디에도 저장하지 않는다 (메모리에만). 앱 종료/강제 종료 = 로그아웃.
 - **생체 인증 로그인은 crypto-bound로만**(2026-12-02 승인, 이전 "로그인에 쓰지 않는다"를 대체): 하드웨어 키로 서버 챌린지를 서명하고 매번 새 토큰을 받는다(`docs/architecture/biometric-login.md`). 아래 "생체 인증 게이트"(`requireBiometric`)는 로그인과 별개인 화면 개인정보 게이트로 남는다.
 - 유휴 연장은 **서버 쪽에서만** 한다: 요청마다 서버가 세션(Redis) TTL을 늘리고 토큰은 그대로다. 일반 API 응답은 새 토큰을 싣지 않는다. 토큰 절대 수명은 24시간이며 만료는 401로 온다 (2026-11 서버 확정).
-- 새 토큰은 두 경우에만 발급된다: 로그인 완료(`POST /api/auth/login` 등록 기기, `POST /api/auth/otp/verify`, `POST /api/auth/password/temp`)와 `PUT /api/users/me/password`. 둘 다 200 응답 본문 최상위 **`accessToken`**으로 온다(2026-11-23 envelope 제거).
+- 새 토큰은 두 경우에만 발급된다: 로그인 완료(`POST /api/auth/login` 등록 기기, `POST /api/auth/otp/verify`, `POST /api/auth/password/temp`)와 `POST /api/users/me/password`. 둘 다 200 응답 본문 최상위 **`accessToken`**으로 온다(2026-11-23 envelope 제거).
 
 현재 코드: 토큰은 `shared/api/session-token.ts`의 zustand vanilla store(메모리, `persist` 없음)에 있고, 로그인 상태(`userType`)는 `features/auth/session/model/session-store.ts`에 있다.
 
@@ -82,7 +82,7 @@ JWT의 `exp`는 서명된 토큰 안에 있어서 **수명을 늘리려면 새 J
    - 시계: 벽시계(`Date.now`)와 단조 시계(`performance.now`)를 함께 기록하고 경과 시간은 **둘 중 큰 값**이다. 기기 시계를 되돌려도 단조 시계가 경과를 잡고, 기기 잠자기로 단조 시계가 멈춰도 벽시계가 잡는다. 시계를 앞으로 돌리면 일찍 로그아웃된다(안전한 쪽). 활동 순서는 단조 시계로 비교한다. 웹이 보낸 미래 시각은 지금으로 자른다.
    - 판단의 주체는 여전히 서버다(이 검사는 이전 사용자의 화면이 다시 보이지 않게 하는 클라이언트 보조 조치). 포그라운드에 둔 채 15분 지나면 다음 요청의 401로 끝난다.
    - 개발 빌드만 `EXPO_PUBLIC_DEV_IDLE_SECONDS`로 기준을 줄여 확인할 수 있다(`env.ts`, 릴리스에서는 무시, 안내 문구의 15분은 그대로).
-2. **알림 권한 재동기화:** 아직 로그인 상태면 `resyncDevicePushIfChanged()`(`session/model/device-push.ts`): 권한을 **읽기만**(요청 프롬프트 없음) 하고, 마지막으로 서버에 반영한 허용 여부(메모리 `syncedGranted`)와 다를 때만 로그인 때와 같은 `PUT /api/devices/me`(허용이면 `expoPushToken`, 아니면 `pushEnabled: false`)를 보낸다. 반영 실패·세대 변경이면 값이 `null`로 남아 다음 복귀 때 다시 보낸다. 진행 중이면 건너뛴다. Android에서 OS가 알림 권한을 회수하면 프로세스가 종료되므로(실측) 끔 방향은 다음 실행의 로그인 동기화가, 켬 방향은 이 재동기화가 맡는다.
+2. **알림 권한 재동기화:** 아직 로그인 상태면 `resyncDevicePushIfChanged()`(`session/model/device-push.ts`): 권한을 **읽기만**(요청 프롬프트 없음) 하고, 마지막으로 서버에 반영한 허용 여부(메모리 `syncedGranted`)와 다를 때만 로그인 때와 같은 `POST /api/devices/me`(허용이면 `expoPushToken`, 아니면 `pushEnabled: false`)를 보낸다. 반영 실패·세대 변경이면 값이 `null`로 남아 다음 복귀 때 다시 보낸다. 진행 중이면 건너뛴다. Android에서 OS가 알림 권한을 회수하면 프로세스가 종료되므로(실측) 끔 방향은 다음 실행의 로그인 동기화가, 켬 방향은 이 재동기화가 맡는다.
 
 ## 서버에 확인할 계약
 
