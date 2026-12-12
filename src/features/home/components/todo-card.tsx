@@ -1,7 +1,8 @@
 import { Fragment } from 'react';
+import { View } from 'react-native';
 
 import { useTranslation } from '@/shared/i18n';
-import { spacing, useNativeColors } from '@/shared/theme';
+import { useNativeColors } from '@/shared/theme';
 import { AppIcon } from '@/shared/ui/app-icon';
 import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
@@ -9,7 +10,7 @@ import type { DecorativeIconProps } from '@/shared/ui/decorative-icon.types';
 import { icons } from '@/shared/ui/icons';
 import { DISCLOSURE_SIZE } from '@/shared/ui/list-row-metrics';
 
-import { CardTitle, EmptyLine, HomeCard, IconBadge, ROW_PADDING, RowDivider, type IconTone } from './home-card';
+import { CardTitle, EmptyLine, HomeCard, LIST_ROW, ROW_PADDING, RowBadge, RowDivider, useRowLine, type IconTone } from './home-card';
 
 export type TodoItem = {
   key: string;
@@ -31,6 +32,7 @@ export type TodoItem = {
 export function TodoCard({ items }: { items: readonly TodoItem[] | null }) {
   const { t } = useTranslation();
   const colors = useNativeColors();
+  const rowLine = useRowLine();
 
   return (
     <HomeCard shape="list" gap={0}>
@@ -57,18 +59,21 @@ export function TodoCard({ items }: { items: readonly TodoItem[] | null }) {
               label={[item.label, count].filter(Boolean).join(', ')}
               onPress={item.onPress}
               highlight
-              style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm + spacing.xs, paddingVertical: ROW_PADDING }}>
-              <IconBadge icon={item.icon} tone={item.category} />
-              {/* 문구 | 건수(목록 행 표준): 건수는 늘 오른쪽 끝·세로 가운데, 길면 문구만 줄바꿈한다(접힌 Duo 영어에서 건수가 아래 줄로 내려갔다). */}
-              <AppText variant="body" style={{ flex: 1 }}>
+              style={LIST_ROW}>
+              <RowBadge icon={item.icon} tone={item.category} />
+              {/* 문구 | 건수(목록 행 표준): 건수는 늘 오른쪽 끝·세로 가운데, 길면 문구만 줄바꿈한다(접힌 Duo 영어에서 건수가 아래 줄로 내려갔다).
+                  손쉬운 사용 글꼴에서는 문구가 한 줄을 다 쓰고 건수·쉐브론이 그 아래 오른쪽 끝으로 간다(설정 앱 행의 값처럼). */}
+              <AppText variant="body" style={[{ flex: 1 }, rowLine]}>
                 {item.label}
               </AppText>
-              {count ? (
-                <AppText variant="headline" tabular>
-                  {count}
-                </AppText>
-              ) : null}
-              <AppIcon name={icons.chevronRight} size={DISCLOSURE_SIZE} color={colors.secondaryText} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: LIST_ROW.gap, marginLeft: 'auto' }}>
+                {count ? (
+                  <AppText variant="headline" tabular>
+                    {count}
+                  </AppText>
+                ) : null}
+                <AppIcon name={icons.chevronRight} size={DISCLOSURE_SIZE} color={colors.secondaryText} />
+              </View>
             </AppPressable>
           </Fragment>
         );

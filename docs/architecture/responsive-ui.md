@@ -15,7 +15,12 @@
 - **칸 수 규칙(2026-12-01 갱신): 시트·목록·일반 폼 화면은 모든 창에서 한 컬럼, 로그인·인증·차단 화면은 넓은 창에서 2칸(아래 1-2), 대시보드형 카드 화면(홈)은 넓은 창에서 2칸(아래 1-1).**
 - **로그인·인증·차단 화면은 넓은 창에서 2칸, 폰은 한 단**(2026-12-01 사용자 결정. 이전 "모든 창에서 한 단, 좌우 분할 폐기"(2026-11)를 대체). 상세 1-2. 위쪽 여백은 `useHeroTopSpacing()`(넓은 창은 창 높이의 10%, 최소 `spacing.xl`). 화면 컴포넌트는 공용 셸만 조합하고 창 크기로 분기하지 않는다. 로고는 모든 셸이 `BrandLogoHost`(`shared/ui/brand-logo`) 하나로 그린다.
 - 콘텐츠 최대 폭은 `FormColumn`/`FormFooter`가 iOS `frame(maxWidth)`, Android 계산 `width()`로 강제한다(범용 style에 maxWidth 없음). 폼 시트도 같은 컬럼이라 넓은 시트에서 왼쪽으로 쏠리지 않는다.
-- **좌우 safe area는 양쪽에 같은 값**(`useWindowLayout().sideInset` = 왼쪽·오른쪽 인셋 중 큰 값, 2026-12-12): iPhone Duo 가로는 상태 표시줄 띠가 한쪽에만 있어 인셋이 한쪽만 온다(left 0·right 84 실측). 그대로 쓰면 내용이 반대쪽으로 쏠려 보였다(사용자 지적). 노치 iPhone 가로처럼 양쪽을 같게 둔다. 화면 셸(`TabScreen`·`PlainFormScreen`·`WebScreen`·홈)은 `insets.left`/`insets.right`를 따로 쓰지 않는다.
+- **화면 셸 좌우 패딩은 `useSidePadding(최대 폭)`**(`shared/theme/layout.ts`, 계산은 `side-padding.ts`, 2026-12-12. 같은 날의 `sideInset` = 양쪽 큰 값을 대체): safe area는 최소값이고, 콘텐츠(최대 폭, 좌우 여백 포함)가 화면 가운데에 올 여유가 있을 때만 작은 인셋 쪽을 더 민다. 작은 쪽에 더하는 값 = `min(|left − right|, spare)`, `spare = max(0, 창 폭 − left − right − 최대 폭)`(CSS `max(env(safe-area-inset-*), …)`와 같은 생각, 기기·플랫폼 분기 없음, `npm run check:layout`). iPhone Duo는 상태 표시줄 띠가 한쪽에만 있어 인셋이 left 0·right 84다(실측). 양쪽 큰 값을 쓰면 펼친 Duo의 가운데 정렬은 맞지만 접힌 Duo에서 빈 쪽 84pt를 버려 본문이 약 298pt였고, 인셋을 그대로 쓰면 펼친 Duo에서 528 폼이 42pt 쏠렸다(사용자 지적). 셸별 최대 폭:
+  - 홈 `CONTENT_WIDTHS[dashboard|form]`, `TabScreen` `CONTENT_WIDTHS[contentWidth]`, `ErrorScreen` 폼 폭, 필수 공지 다이얼로그 400 + 좌우 여백(막 안 패딩, 다이얼로그 폭도 그 안에서 계산).
+  - `PlainFormScreen` 한 컬럼은 폼 폭. 두 칸은 최대 폭 0(늘 양쪽 같게): 나눔선이 화면 가운데(폴더블 접힘선)에 있어야 한다(1-2). 창을 채우는 두 칸에 인셋을 그대로 주면 펼친 Duo에서 나눔선이 433.7pt(접힘선 475.5)에 왔다(실측).
+  - `WebScreen`은 웹이 가운데 두는 가장 좁은 틀(`Page` `max-w-2xl` = 42rem) × 16 × `fontScale`(웹은 `prefs.fontScale`을 루트 글꼴 크기로 적용해 rem 폭도 커진다). 더 넓은 탭 루트(64rem)는 이 틀을 채우므로 어떤 웹 화면이든 화면 가운데다.
+  - 결과(실측 2026-12-12, Duo): 펼침 — 로그인 두 칸 84/84(나눔선 475.7), 설정·홈 1칸(AX)·웹 기본은 콘텐츠 좌우 여백 같음(235.7/235.3, 웹 108.6/108.6). 홈 두 칸 대시보드(1200)는 창을 채워 인셋 그대로(카드 24–843, 화면 기준 여백 24/108, 쓸 수 있는 폭 기준 24/24). 접힘 — 인셋 그대로(로그인·홈·설정·웹 본문 0–382, 카드 16–366).
+  - 시트(`SheetFormScreen`)는 그대로 네이티브 `SafeAreaView`를 쓴다(창 기준 인셋을 쓰지 않는다).
 - iOS 27 리사이즈 창 모드에서는 왼쪽 위 창 컨트롤이 safe area top만으로는 로고와 겹쳐 `useScreenTopInset()`이 24pt를 더한다. 화면을 꽉 채운 창(접힌/펼친 iPhone Duo)은 더하지 않는다.
 - iPhone Duo 치수: 접힘 466×678pt, 펼침 951×669pt. 로그인은 접힘 한 컬럼, 펼침 2칸. 폼 시트는 펼친 화면에서 가운데 떠 있는 카드로 뜬다.
 - 로그인 로고·문구(`BrandHero`)는 한 컬럼에서 폼 스크롤 **안** 첫 요소다(2026-11 변경, 두 칸에서는 왼쪽 칸). 큰 글꼴에서도 숨기지 않고 폼과 함께 스크롤된다. 로고는 장식이라 고정 크기, 문구는 시스템 글꼴을 따라 줄바꿈. 기본 글꼴에서는 이전(스크롤 밖 고정)과 위치·높이가 같아 스크롤이 생기지 않는다(iPhone SE·접힌/펼친 Duo·Pixel 8·Fold 실측). 숨기는 경우는 기본 글꼴의 `isShort`(높이 < 520: 가로 폰, 분할 화면)뿐이다. 손쉬운 사용 글꼴(`isLargeText`)에서는 낮은 창이어도 보인다. 키보드가 떠도 빼지 않는다: 포커스 중 같은 네이티브 트리에서 앞 형제를 빼면 Android(Gboard)에서 입력란 포커스가 풀려 키보드가 바로 닫혔다.
@@ -57,7 +62,7 @@
 | Shopify App Design Guidelines | 대시보드 같은 페이지는 "두 칸 또는 세 칸 같은 폭 열", 상하 관계 없는 홈에 주/보조 두 칸을 쓰지 말라. 3칸은 데스크톱 관리자 폭 기준. https://shopify.dev/docs/apps/design/layout |
 | Stripe Dashboard 앱 | iPhone 전용, iPad 최적화 없음(공식 지원 문서). 참고할 태블릿 다칸 레이아웃이 없다. https://docs.stripe.com/dashboard/mobile |
 
-우리 폭에 대입: 펼친 Galaxy Fold 에뮬레이터 816dp(medium), 펼친 iPhone Duo 951pt에서 한쪽 상태 표시줄 띠 84pt를 양쪽에 두면(`sideInset`, 아래) 약 783pt(창 폭으로는 expanded). 좌우 여백 + 칸 사이 12를 빼면 칸 폭은 Fold 약 386dp, Duo 약 360pt로 폰 한 컬럼(360–430)과 같다. 3칸이면 약 250–270dp로 홈 카드의 최소 폭(7일 막대 7칸, "36,480,000원" 20sp 굵게, 라벨 | 값 행)보다 좁고, Apple의 짝수 칸 권고와도 맞지 않는다. 600dp 창이면 칸 폭이 약 280dp라 입금 예정·이번 달 타일은 칸 안에서 위아래로 쌓는다(`SummaryTiles`: 반반 나란히는 아래 1-3의 최소 폭 이상에서만).
+우리 폭에 대입: 펼친 Galaxy Fold 에뮬레이터 816dp(medium), 펼친 iPhone Duo 951pt에서 한쪽 상태 표시줄 띠 84pt를 빼면 약 867pt(창 폭으로는 expanded, 두 칸 대시보드는 창을 채워 인셋 그대로, 위 `useSidePadding`). 좌우 여백 + 칸 사이 12를 빼면 칸 폭은 Fold 약 386dp, Duo 1:1 기준 약 400pt로 폰 한 컬럼(360–430)과 같다. 3칸이면 약 250–270dp로 홈 카드의 최소 폭(7일 막대 7칸, "36,480,000원" 20sp 굵게, 라벨 | 값 행)보다 좁고, Apple의 짝수 칸 권고와도 맞지 않는다. 600dp 창이면 칸 폭이 약 280dp라 입금 예정·이번 달 타일은 칸 안에서 위아래로 쌓는다(`SummaryTiles`: 반반 나란히는 아래 1-3의 최소 폭 이상에서만).
 
 구현(2026-12-02 RN 홈): `features/home/components/home-columns.tsx`의 `HomeColumns`가 `start`/`end` 두 묶음을 받아 1칸이면 이어 쌓고, 2칸이면 RN `View` 행 안에 `flex: 1` 칸 두 개(폭 계산 없음, `alignItems: 'flex-start'`로 칸 높이 맞추지 않음)로 둔다. 폰 카드 순서 = 왼쪽 칸 + 오른쪽 칸이라 읽는 순서가 같다. 홈 화면은 스크롤 내용 컬럼(상단 이름표 포함)을 `CONTENT_WIDTHS[dashboard|form]` 최대 폭으로 가운데 둔다. 글자·숫자 크기는 창 폭에 따라 바꾸지 않는다. Fold 실측(2026-11-30): 펼침 2칸, 접힘 폭(344dp) 1칸, 펼침 + 글꼴 2.0은 528 가운데 1칸.
 
@@ -104,6 +109,8 @@
 - Android 한글 줄바꿈 (2026-12-07 사용자 결정): 특별한 줄바꿈 규칙을 두지 않고 플랫폼 기본(Compose `LineBreak.Simple`)을 쓴다. 한글이 음절 중간에서 끊길 수 있다("결/제", 토스와 같음). 이전에 쓰던 `lineBreak: 'heading'`(어절 단위 `WordBreak.Phrase`)은 줄 길이를 고르게 맞춰(Balanced) 두 줄 설명이 폭의 절반에서 끊겨(설정 알림 설명, 생체 인증 안내, Pixel 실측) 모든 Compose `Text`에서 뺐다. 그래서 Android `NativeText`는 플랫폼 중립 `native-text.tsx`(universal `Text`)를 쓴다. 앱 언어는 계속 Android 앱별 언어(per-app language)로 맞춘다: 로컬 모듈 `modules/app-locale`을 `shared/i18n/native-locale.ts`가 시작 시와 `setLanguage()`마다 부른다(Compose 날짜 선택기 등이 앱 언어를 따르게, 부수 효과로 OS 설정의 앱 언어와 Gboard 기본 입력 언어도 따른다).
 
 **RN `Text` 한글 줄바꿈 (2026-12-02 사용자 수용, 12-07 iOS 변경):** RN 화면(홈, 필수 공지 대화상자)의 `AppText`는 iOS에서만 `lineBreakStrategyIOS="hangul-word"`로 어절 단위로 끊는다(기본 `none`은 "변경/된"처럼 끊었다, iPhone SE 실측). 그 밖의 줄바꿈 옵션(`textBreakStrategy`, `dynamicTypeRamp`, `maxFontSizeMultiplier` 등)은 주지 않는다. Android RN `Text`에는 같은 설정이 없어 한글을 음절 중간에서 끊을 수 있다("결/제", 필수 공지 본문 포함). 토스와 같은 동작이라 사용자가 받아들였다. `@expo/ui` 화면의 Android `NativeText`도 플랫폼 기본 줄바꿈이다(위).
+
+**홈 목록 행(확인할 일·바로가기)은 손쉬운 사용 글꼴에서 쌓는다 (2026-12-12 코디네이터 디자인 결정):** 행은 `LIST_ROW`(`flexWrap: 'wrap'`), `isLargeText`(배율 ≥ 1.6)면 앞 배지(`RowBadge`)가 한 줄을 차지하고 글이 다음 줄에서 흐른다. 확인할 일 행은 문구도 한 줄을 다 쓰고 건수·쉐브론이 그 아래 오른쪽 끝으로 간다(`useRowLine`, `features/home/components/home-card.tsx`). 근거: Apple HIG는 접근성 크기에서 나란한 요소를 쌓고(설정 앱 행의 값이 제목 아래로 내려감), M3는 리플로한다. 나란히 두면 접힌 Duo AX5에서 글 칸이 약 170–220pt라 "payme/nts"·"payment/s"로 단어가 쪼개졌다(폭 수정 뒤에도, 실측). 쌓은 뒤 접힌 Duo AX5 확인할 일·바로가기 모든 행에서 영어 단어가 쪼개지지 않았고(가장 긴 "Cancellation" 포함), Android 2.0(휴대폰)도 같은 모양. 글자 크기·줄 수는 건드리지 않는다. 이 행들은 RN 행의 "`isLargeText` 분기 없음"(1-3) 규칙의 예외다.
 
 **금지:** `allowFontScaling={false}`, 본문에 `maxFontSizeMultiplier` 상한, RN 텍스트 `lineHeight` 고정값(큰 글꼴에서 글자가 잘림. 문구는 `NativeText` variant로만 크기를 정한다), `numberOfLines`로 의미 있는 문구 자르기.
 

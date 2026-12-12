@@ -1,7 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { radius, spacing, useNativeColors } from '@/shared/theme';
+import { radius, spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
 import { AppIcon } from '@/shared/ui/app-icon';
 import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
@@ -15,6 +15,8 @@ import type { DecorativeIconProps } from '@/shared/ui/decorative-icon.types';
 export const CARD_INSET = spacing.md + spacing.xs;
 /** 행·링크의 위아래 여백: 한 줄 글자와 합쳐 44 터치 높이. */
 export const ROW_PADDING = spacing.sm + spacing.xs;
+/** 배지 + 글 + 끝 표시 목록 행(확인할 일·바로가기). 줄바꿈을 허용해 `RowBadge`가 손쉬운 사용 글꼴에서 한 줄을 차지할 수 있게 한다. */
+export const LIST_ROW = { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm + spacing.xs, paddingVertical: ROW_PADDING } as const;
 
 const SHAPES = {
   // 맨 아래 줄("HH:mm 기준 ↻", 44 터치 높이)이 위아래 여백을 이미 가져 아래 여백을 줄인다(보이는 여백은 위와 비슷하다).
@@ -125,6 +127,26 @@ export function IconBadge({ icon, tone = 'neutral' }: { icon: DecorativeIconProp
   return (
     <View style={{ padding: spacing.sm, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: surface }}>
       <AppIcon name={icon} size={BADGE_ICON} color={glyph} />
+    </View>
+  );
+}
+
+/**
+ * 목록 행(`LIST_ROW`)에서 한 줄을 다 차지할 요소의 스타일. 손쉬운 사용 글꼴(`isLargeText`)에서만 값이 있다:
+ * Apple HIG는 접근성 크기에서 나란한 요소를 쌓고(설정 앱 행도 값이 제목 아래로 내려간다), M3는 리플로한다.
+ * 나란히 두면 접힌 Duo AX5에서 글 칸이 약 170pt라 "payme/nts"처럼 단어가 쪼개졌다(실측).
+ */
+export function useRowLine() {
+  const { isLargeText } = useWindowLayout();
+  return isLargeText ? FULL_LINE : null;
+}
+const FULL_LINE = { flexBasis: '100%' } as const;
+
+/** 목록 행 맨 앞 배지: 손쉬운 사용 글꼴이면 배지만 한 줄(`useRowLine`), 글은 다음 줄에서 넓게 흐른다. */
+export function RowBadge(props: { icon: DecorativeIconProps['name']; tone?: IconTone }) {
+  return (
+    <View style={[{ alignItems: 'flex-start' }, useRowLine()]}>
+      <IconBadge {...props} />
     </View>
   );
 }

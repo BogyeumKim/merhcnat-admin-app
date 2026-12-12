@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTranslation } from '@/shared/i18n';
 import { useScreenTopInset } from '@/shared/lib/use-screen-top-inset';
-import { useNativeColors, useWindowLayout } from '@/shared/theme';
+import { CONTENT_WIDTHS, useNativeColors, useSidePadding } from '@/shared/theme';
 
 import { icons } from './icons';
 import { NativeButton } from './native-button';
@@ -23,11 +23,11 @@ export function ErrorScreen({ message, onRetry }: ErrorScreenProps) {
   const insets = useSafeAreaInsets();
   const topInset = useScreenTopInset();
   const native = useNativeColors();
-  const { sideInset } = useWindowLayout();
+  const sidePadding = useSidePadding(CONTENT_WIDTHS.form);
 
   return (
-    // 좌우 safe area는 다른 화면 셸(`PlainFormScreen` 등)과 같이 양쪽 같은 값: 가로 Duo의 한쪽 띠 아래로 내용이 들어가지 않게.
-    <View style={{ flex: 1, backgroundColor: native.background, paddingTop: topInset, paddingHorizontal: sideInset }}>
+    // 좌우 패딩은 다른 화면 셸과 같은 `useSidePadding`(본문은 `FormColumn` 폼 폭): 한쪽 띠 아래로 들어가지 않고, 여유가 있으면 화면 가운데.
+    <View style={{ flex: 1, backgroundColor: native.background, paddingTop: topInset, ...sidePadding }}>
       <NativeHost fill>
         <NativeFormScroll bottomInset={insets.bottom}>
           <StatusHeader icon={icons.error} title={t('errors.screenTitle')} body={message ?? t('errors.UNKNOWN')} />

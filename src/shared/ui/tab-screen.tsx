@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useScreenTopInset } from '@/shared/lib/use-screen-top-inset';
-import { spacing, useNativeColors, useWindowLayout, type ContentWidth } from '@/shared/theme';
+import { CONTENT_WIDTHS, spacing, useNativeColors, useSidePadding, useWindowLayout, type ContentWidth } from '@/shared/theme';
 
 import type { ColumnLayout } from './form-column';
 import { NativeFormScroll } from './native-form-scroll';
@@ -35,7 +35,8 @@ export function TabScreen({
   const topInset = useScreenTopInset();
   const headerShown = use(HeaderShownContext);
   const native = useNativeColors();
-  const { gutter, sideInset } = useWindowLayout();
+  const { gutter } = useWindowLayout();
+  const sidePadding = useSidePadding(CONTENT_WIDTHS[contentWidth]);
   const canvasLayout: ColumnLayout = { gap: CANVAS_GAP, gutter, width: contentWidth };
 
   return (
@@ -44,7 +45,7 @@ export function TabScreen({
         flex: 1,
         backgroundColor: canvas ? native.canvas : native.background,
         paddingTop: headerShown ? 0 : topInset,
-        paddingHorizontal: sideInset,
+        ...sidePadding,
       }}>
       {header}
       {/* 스크롤 영역을 헤더 아래에서 자른다: iOS SwiftUI 스크롤 내용은 Host 경계 밖(헤더 글자 아래)까지 그려졌다(Duo 실측). */}

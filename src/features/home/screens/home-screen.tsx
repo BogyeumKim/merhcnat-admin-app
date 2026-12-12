@@ -4,7 +4,7 @@ import { RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from '@/shared/i18n';
 import { useScreenTopInset } from '@/shared/lib/use-screen-top-inset';
 import { useTabBarInset } from '@/shared/lib/use-tab-bar-inset';
-import { CONTENT_WIDTHS, radius, spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
+import { CONTENT_WIDTHS, radius, spacing, useNativeColors, useSidePadding, useWindowLayout } from '@/shared/theme';
 import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
 import { ICON_BUTTON_TARGET } from '@/shared/ui/icon-button.types';
@@ -37,11 +37,12 @@ import { HOME_PANE_FLEX, type HomeCardId } from '../model/home-layout';
 export default function HomeScreen() {
   const { t } = useTranslation();
   const home = useHomeScreen();
-  const { dashboardColumns, widthClass, gutter, sideInset } = useWindowLayout();
+  const { dashboardColumns, widthClass, gutter } = useWindowLayout();
   const colors = useNativeColors();
   const topInset = useScreenTopInset();
   const tabBarInset = useTabBarInset();
   const maxWidth = CONTENT_WIDTHS[dashboardColumns > 1 ? 'dashboard' : 'form'];
+  const sidePadding = useSidePadding(maxWidth);
   // 요약에 기대는 카드: 받았거나 첫 로딩이 실패하면 실제 카드, 아니면 스켈레톤(로딩 문구는 대표 카드 스켈레톤 한 곳만 읽는다).
   const loaded = (id: HomeCardId, node: ReactNode, label?: string) => (home.ready ? node : <HomeSkeletonCard id={id} label={label} />);
 
@@ -52,7 +53,7 @@ export default function HomeScreen() {
         flex: 1,
         backgroundColor: colors.canvas,
         paddingTop: topInset,
-        paddingHorizontal: sideInset,
+        ...sidePadding,
       }}>
       {/* 아래 여백: iOS는 `automatic`이 탭 바만큼 인셋(`tabBarInset` 0), Android는 탭 바 + 내비게이션 인셋(react-native-screens#4664 우회). */}
       <ScrollView
