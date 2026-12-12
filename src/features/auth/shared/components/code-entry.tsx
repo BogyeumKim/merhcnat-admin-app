@@ -20,7 +20,7 @@ import { ResendButton } from './resend-button';
 import { StepBars } from './step-bars';
 import { TOP_BAR_GLYPH } from './top-bar';
 import { useSecondsLeft } from '../hooks/use-seconds-left';
-import { CODE_LENGTH } from '../model/forms';
+import { CODE_LENGTH } from '../model/otp-code';
 import type { ChallengeMethod } from '../model/schemas';
 
 type CodeEntryProps = {

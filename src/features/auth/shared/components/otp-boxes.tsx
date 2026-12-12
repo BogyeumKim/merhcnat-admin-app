@@ -5,7 +5,7 @@ import { FILL_ROW } from '@/shared/ui/fill-row';
 import { NativeText } from '@/shared/ui/native-text';
 
 import { OTP_BOX_GAP, OTP_BOX_HEIGHT } from '../hooks/use-otp-code-field';
-import { CODE_LENGTH } from '../model/forms';
+import { CODE_LENGTH } from '../model/otp-code';
 
 const RING = 1.5;
 const CARET = '|';

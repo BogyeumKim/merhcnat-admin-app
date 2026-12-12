@@ -2,8 +2,6 @@ import { z } from 'zod';
 
 import { validationCode } from '@/shared/forms/validation';
 
-export const CODE_LENGTH = 6;
-
 /** 서버 길이 상한(넘으면 400 BAD_REQUEST). 로그인·비밀번호 변경 입력란의 `maxLength`로 막는다(네이티브가 붙여넣기도 자른다). */
 export const USER_ID_MAX_LENGTH = 30;
 export const PASSWORD_MAX_LENGTH = 64;

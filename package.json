@@ -66,7 +66,8 @@
     "check:jws": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-jws.mjs",
     "check:dates": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-dates.mjs",
     "check:bridge": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-bridge.mjs",
-    "check:versions": "node --test scripts/check-versions.mjs"
+    "check:versions": "node --test scripts/check-versions.mjs",
+    "check:inputs": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-inputs.mjs"
   },
   "private": true
 }

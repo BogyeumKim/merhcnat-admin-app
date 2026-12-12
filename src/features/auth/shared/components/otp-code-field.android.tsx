@@ -6,7 +6,7 @@ import { useRef } from 'react';
 import { OtpBoxes } from './otp-boxes';
 import type { OtpCodeFieldProps } from './otp-code-field.types';
 import { OTP_BOX_HEIGHT, useOtpCodeField } from '../hooks/use-otp-code-field';
-import { CODE_LENGTH } from '../model/forms';
+import { OTP_INPUT_MAX_LENGTH } from '../model/otp-code';
 
 /** 칸 행과 같은 영역(부모 폭 × 칸 높이). 입력란은 같은 영역을 투명하게 덮는다. */
 const OVERLAY_AREA = [fillMaxWidth(), height(OTP_BOX_HEIGHT)];
@@ -31,7 +31,8 @@ export function OtpCodeField({ invalid, locked, disabled, autoFocus, accessibili
         keyboardType="number-pad"
         autoComplete="one-time-code"
         autoFocus={autoFocus}
-        maxLength={CODE_LENGTH}
+        value={field.text}
+        maxLength={OTP_INPUT_MAX_LENGTH}
         editable={!disabled}
         onChangeText={field.change}
         onSelectionChange={field.selectionChange}
