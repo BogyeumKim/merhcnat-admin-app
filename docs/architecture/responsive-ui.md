@@ -15,6 +15,7 @@
 - **칸 수 규칙(2026-12-01 갱신): 시트·목록·일반 폼 화면은 모든 창에서 한 컬럼, 로그인·인증·차단 화면은 넓은 창에서 2칸(아래 1-2), 대시보드형 카드 화면(홈)은 넓은 창에서 2칸(아래 1-1).**
 - **로그인·인증·차단 화면은 넓은 창에서 2칸, 폰은 한 단**(2026-12-01 사용자 결정. 이전 "모든 창에서 한 단, 좌우 분할 폐기"(2026-11)를 대체). 상세 1-2. 위쪽 여백은 `useHeroTopSpacing()`(넓은 창은 창 높이의 10%, 최소 `spacing.xl`). 화면 컴포넌트는 공용 셸만 조합하고 창 크기로 분기하지 않는다. 로고는 모든 셸이 `BrandLogoHost`(`shared/ui/brand-logo`) 하나로 그린다.
 - 콘텐츠 최대 폭은 `FormColumn`/`FormFooter`가 iOS `frame(maxWidth)`, Android 계산 `width()`로 강제한다(범용 style에 maxWidth 없음). 폼 시트도 같은 컬럼이라 넓은 시트에서 왼쪽으로 쏠리지 않는다.
+- **좌우 safe area는 양쪽에 같은 값**(`useWindowLayout().sideInset` = 왼쪽·오른쪽 인셋 중 큰 값, 2026-12-12): iPhone Duo 가로는 상태 표시줄 띠가 한쪽에만 있어 인셋이 한쪽만 온다(left 0·right 84 실측). 그대로 쓰면 내용이 반대쪽으로 쏠려 보였다(사용자 지적). 노치 iPhone 가로처럼 양쪽을 같게 둔다. 화면 셸(`TabScreen`·`PlainFormScreen`·`WebScreen`·홈)은 `insets.left`/`insets.right`를 따로 쓰지 않는다.
 - iOS 27 리사이즈 창 모드에서는 왼쪽 위 창 컨트롤이 safe area top만으로는 로고와 겹쳐 `useScreenTopInset()`이 24pt를 더한다. 화면을 꽉 채운 창(접힌/펼친 iPhone Duo)은 더하지 않는다.
 - iPhone Duo 치수: 접힘 466×678pt, 펼침 951×669pt. 로그인은 접힘 한 컬럼, 펼침 2칸. 폼 시트는 펼친 화면에서 가운데 떠 있는 카드로 뜬다.
 - 로그인 로고·문구(`BrandHero`)는 한 컬럼에서 폼 스크롤 **안** 첫 요소다(2026-11 변경, 두 칸에서는 왼쪽 칸). 큰 글꼴에서도 숨기지 않고 폼과 함께 스크롤된다. 로고는 장식이라 고정 크기, 문구는 시스템 글꼴을 따라 줄바꿈. 기본 글꼴에서는 이전(스크롤 밖 고정)과 위치·높이가 같아 스크롤이 생기지 않는다(iPhone SE·접힌/펼친 Duo·Pixel 8·Fold 실측). 숨기는 경우는 기본 글꼴의 `isShort`(높이 < 520: 가로 폰, 분할 화면)뿐이다. 손쉬운 사용 글꼴(`isLargeText`)에서는 낮은 창이어도 보인다. 키보드가 떠도 빼지 않는다: 포커스 중 같은 네이티브 트리에서 앞 형제를 빼면 Android(Gboard)에서 입력란 포커스가 풀려 키보드가 바로 닫혔다.
@@ -56,7 +57,7 @@
 | Shopify App Design Guidelines | 대시보드 같은 페이지는 "두 칸 또는 세 칸 같은 폭 열", 상하 관계 없는 홈에 주/보조 두 칸을 쓰지 말라. 3칸은 데스크톱 관리자 폭 기준. https://shopify.dev/docs/apps/design/layout |
 | Stripe Dashboard 앱 | iPhone 전용, iPad 최적화 없음(공식 지원 문서). 참고할 태블릿 다칸 레이아웃이 없다. https://docs.stripe.com/dashboard/mobile |
 
-우리 폭에 대입: 펼친 Galaxy Fold 에뮬레이터 816dp(medium), 펼친 iPhone Duo 951pt에서 오른쪽 세로 탭 바 84pt를 빼면 약 867pt(창 폭으로는 expanded). 좌우 여백 16 + 칸 사이 12를 빼면 칸 폭은 Fold 약 386dp, Duo 약 411pt로 폰 한 컬럼(360–430)과 같다. 3칸이면 약 250–270dp로 홈 카드의 최소 폭(7일 막대 7칸, "36,480,000원" 20sp 굵게, 라벨 | 값 행)보다 좁고, Apple의 짝수 칸 권고와도 맞지 않는다. 600dp 창이면 칸 폭이 약 280dp라 입금 예정·이번 달 타일은 칸 안에서 위아래로 쌓는다(`SummaryTiles`: 반반 나란히는 아래 1-3의 최소 폭 이상에서만).
+우리 폭에 대입: 펼친 Galaxy Fold 에뮬레이터 816dp(medium), 펼친 iPhone Duo 951pt에서 한쪽 상태 표시줄 띠 84pt를 양쪽에 두면(`sideInset`, 아래) 약 783pt(창 폭으로는 expanded). 좌우 여백 + 칸 사이 12를 빼면 칸 폭은 Fold 약 386dp, Duo 약 360pt로 폰 한 컬럼(360–430)과 같다. 3칸이면 약 250–270dp로 홈 카드의 최소 폭(7일 막대 7칸, "36,480,000원" 20sp 굵게, 라벨 | 값 행)보다 좁고, Apple의 짝수 칸 권고와도 맞지 않는다. 600dp 창이면 칸 폭이 약 280dp라 입금 예정·이번 달 타일은 칸 안에서 위아래로 쌓는다(`SummaryTiles`: 반반 나란히는 아래 1-3의 최소 폭 이상에서만).
 
 구현(2026-12-02 RN 홈): `features/home/components/home-columns.tsx`의 `HomeColumns`가 `start`/`end` 두 묶음을 받아 1칸이면 이어 쌓고, 2칸이면 RN `View` 행 안에 `flex: 1` 칸 두 개(폭 계산 없음, `alignItems: 'flex-start'`로 칸 높이 맞추지 않음)로 둔다. 폰 카드 순서 = 왼쪽 칸 + 오른쪽 칸이라 읽는 순서가 같다. 홈 화면은 스크롤 내용 컬럼(상단 이름표 포함)을 `CONTENT_WIDTHS[dashboard|form]` 최대 폭으로 가운데 둔다. 글자·숫자 크기는 창 폭에 따라 바꾸지 않는다. Fold 실측(2026-11-30): 펼침 2칸, 접힘 폭(344dp) 1칸, 펼침 + 글꼴 2.0은 528 가운데 1칸.
 

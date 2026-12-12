@@ -35,7 +35,7 @@ export function TabScreen({
   const topInset = useScreenTopInset();
   const headerShown = use(HeaderShownContext);
   const native = useNativeColors();
-  const { gutter } = useWindowLayout();
+  const { gutter, sideInset } = useWindowLayout();
   const canvasLayout: ColumnLayout = { gap: CANVAS_GAP, gutter, width: contentWidth };
 
   return (
@@ -44,8 +44,7 @@ export function TabScreen({
         flex: 1,
         backgroundColor: canvas ? native.canvas : native.background,
         paddingTop: headerShown ? 0 : topInset,
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
+        paddingHorizontal: sideInset,
       }}>
       {header}
       {/* 스크롤 영역을 헤더 아래에서 자른다: iOS SwiftUI 스크롤 내용은 Host 경계 밖(헤더 글자 아래)까지 그려졌다(Duo 실측). */}
