@@ -111,7 +111,7 @@
 
 **RN `Text` 한글 줄바꿈 (2026-12-02 사용자 수용, 12-07 iOS 변경):** RN 화면(홈, 필수 공지 대화상자)의 `AppText`는 iOS에서만 `lineBreakStrategyIOS="hangul-word"`로 어절 단위로 끊는다(기본 `none`은 "변경/된"처럼 끊었다, iPhone SE 실측). 그 밖의 줄바꿈 옵션(`textBreakStrategy`, `dynamicTypeRamp`, `maxFontSizeMultiplier` 등)은 주지 않는다. Android RN `Text`에는 같은 설정이 없어 한글을 음절 중간에서 끊을 수 있다("결/제", 필수 공지 본문 포함). 토스와 같은 동작이라 사용자가 받아들였다. `@expo/ui` 화면의 Android `NativeText`도 플랫폼 기본 줄바꿈이다(위).
 
-**홈 목록 행(확인할 일·바로가기)은 손쉬운 사용 글꼴에서 쌓는다 (2026-12-12 코디네이터 디자인 결정):** 행은 `LIST_ROW`(`flexWrap: 'wrap'`), `isLargeText`(배율 ≥ 1.6)면 앞 배지(`RowBadge`)가 한 줄을 차지하고 글이 다음 줄에서 흐른다. 확인할 일 행은 문구도 한 줄을 다 쓰고 건수·쉐브론이 그 아래 오른쪽 끝으로 간다(`useRowLine`, `features/home/components/home-card.tsx`). 근거: Apple HIG는 접근성 크기에서 나란한 요소를 쌓고(설정 앱 행의 값이 제목 아래로 내려감), M3는 리플로한다. 나란히 두면 접힌 Duo AX5에서 글 칸이 약 170–220pt라 "payme/nts"·"payment/s"로 단어가 쪼개졌다(폭 수정 뒤에도, 실측). 쌓은 뒤 접힌 Duo AX5 확인할 일·바로가기 모든 행에서 영어 단어가 쪼개지지 않았고(가장 긴 "Cancellation" 포함), Android 2.0(휴대폰)도 같은 모양. 글자 크기·줄 수는 건드리지 않는다. 이 행들은 RN 행의 "`isLargeText` 분기 없음"(1-3) 규칙의 예외다.
+**큰 글꼴에서 단어·숫자 중간 줄바꿈은 결함이 아니다 (2026-12-12 사용자 결정, 앱·웹 같은 기준):** 영어·한글 단어("payme/nts", "가맹/점")와 금액("₩1,2/50,000")이 중간에서 끊겨도 된다(토스와 같음). 이를 막으려고 배치를 바꾸거나(`isLargeText` 쌓기), 줄바꿈 규칙(`keep-all` 등)이나 글자 줄이기(`adjustsFontSizeToFit`)를 쓰지 않는다. 결함은 가로로 넘치거나 잘려 안 보이는 것뿐이다. (같은 날 넣었던 홈 목록 행 쌓기는 되돌림.)
 
 **금지:** `allowFontScaling={false}`, 본문에 `maxFontSizeMultiplier` 상한, RN 텍스트 `lineHeight` 고정값(큰 글꼴에서 글자가 잘림. 문구는 `NativeText` variant로만 크기를 정한다), `numberOfLines`로 의미 있는 문구 자르기.
 
