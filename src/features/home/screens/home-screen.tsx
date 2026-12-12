@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTranslation } from '@/shared/i18n';
 import { useScreenTopInset } from '@/shared/lib/use-screen-top-inset';
@@ -38,9 +37,8 @@ import { HOME_PANE_FLEX, type HomeCardId } from '../model/home-layout';
 export default function HomeScreen() {
   const { t } = useTranslation();
   const home = useHomeScreen();
-  const { dashboardColumns, widthClass, gutter } = useWindowLayout();
+  const { dashboardColumns, widthClass, gutter, sideInset } = useWindowLayout();
   const colors = useNativeColors();
-  const insets = useSafeAreaInsets();
   const topInset = useScreenTopInset();
   const tabBarInset = useTabBarInset();
   const maxWidth = CONTENT_WIDTHS[dashboardColumns > 1 ? 'dashboard' : 'form'];
@@ -54,8 +52,7 @@ export default function HomeScreen() {
         flex: 1,
         backgroundColor: colors.canvas,
         paddingTop: topInset,
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
+        paddingHorizontal: sideInset,
       }}>
       {/* 아래 여백: iOS는 `automatic`이 탭 바만큼 인셋(`tabBarInset` 0), Android는 탭 바 + 내비게이션 인셋(react-native-screens#4664 우회). */}
       <ScrollView

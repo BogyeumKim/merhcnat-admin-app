@@ -82,7 +82,7 @@ export const IOS_LARGE_DETENT_TOP = 10;
 
 export function useWindowLayout() {
   const { width, height, fontScale } = useWindowDimensions();
-  const { top } = useSafeAreaInsets();
+  const { top, left, right } = useSafeAreaInsets();
 
   /** 펼친 폴더블, 태블릿, 넓은 창(Material medium 이상): 콘텐츠를 `CONTENT_MAX_WIDTH`로 가운데 둔다. */
   const isWide = width >= WIDE_MIN_WIDTH;
@@ -114,6 +114,11 @@ export function useWindowLayout() {
    * 글꼴 배율은 보지 않는다(대시보드와 같음, 2026-12-06).
    */
   const formPanes = isWide && !isShort ? FORM_WIDE_PANES : 1;
+  /**
+   * 화면 좌우 safe area(둘 중 큰 값을 양쪽에). iPhone Duo 가로는 상태 표시줄 띠가 한쪽에만 있어 인셋이 한쪽만 온다(left 0·right 84 실측):
+   * 그대로 쓰면 내용이 반대쪽으로 쏠려 가운데가 어긋난다. 노치 iPhone 가로처럼 양쪽을 같게 둔다.
+   */
+  const sideInset = Math.max(left, right);
   /** 페이지 좌우 여백(dp): Material 3 창 크기 클래스 여백(compact 16, medium 이상 24). 웹 탭 `--gutter`와 같은 기준이라 탭을 오가도 가장자리가 같다. */
   const gutter = isWide ? spacing.lg : spacing.md;
   /**
@@ -136,6 +141,7 @@ export function useWindowLayout() {
       : 1;
 
   return {
+    sideInset,
     width,
     height,
     fontScale,

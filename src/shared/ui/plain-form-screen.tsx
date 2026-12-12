@@ -42,14 +42,14 @@ export function PlainFormScreen({ children, footer, aside, asideInset = NO_ASIDE
   // 네이티브 헤더가 보이면(설정 > 비밀번호 변경) 내용이 이미 헤더 아래에서 시작한다(`TabScreen`과 같음).
   const headerShown = use(HeaderShownContext);
   const native = useNativeColors();
-  const { formPanes } = useWindowLayout();
+  const { formPanes, sideInset } = useWindowLayout();
   // 오른쪽 칸에 둘 본문(입력란·상세 카드)이 있을 때만 나눈다: 버튼뿐인 화면(자동 로그아웃, 상세 없는 차단 화면)은
   // 오른쪽 칸에 버튼 하나만 떠 보여(펼친 Fold·Duo 실측) 한 컬럼 그대로 둔다.
   const split = aside != null && Children.toArray(children).length > 0 && formPanes > 1;
   const asideBlock = aside == null ? null : <InlineAside inset={asideInset}>{aside}</InlineAside>;
 
   return (
-    <View style={{ flex: 1, backgroundColor: native.background, paddingTop: headerShown ? 0 : topInset, paddingLeft: insets.left, paddingRight: insets.right }}>
+    <View style={{ flex: 1, backgroundColor: native.background, paddingTop: headerShown ? 0 : topInset, paddingHorizontal: sideInset }}>
       <View style={[{ flex: 1, flexDirection: 'row' }, split ? SPLIT_ROW : null]}>
         {split ? (
           <View style={{ flex: 1 }}>
