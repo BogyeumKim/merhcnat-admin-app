@@ -31,27 +31,40 @@ export function blurFocusedField(): Promise<void> {
   });
 }
 
-/** 키보드가 완전히 내려가기(`keyboardDidHide`)를 기다리는 최대 시간. iOS 내림 애니메이션은 약 250ms. */
+/** 키보드가 내려가기 시작했다는 알림(`keyboardDidHide`)을 기다리는 최대 시간. */
 const KEYBOARD_HIDE_TIMEOUT_MS = 600;
 
 /**
+ * 진행 중인 iOS 키보드 내림 애니메이션이 끝나는 시각. iOS는 `keyboardDidHide`를 애니메이션 끝이 아니라 `keyboardWillHide`
+ * 직후(약 16ms, 애니메이션은 약 380ms)에 보낸다(iPhone Duo iOS 27 실측). 그래서 끝 시각은 `keyboardWillHide`의 `duration`으로 정한다.
+ * Android는 `keyboardWillHide`를 보내지 않아 0으로 남는다(`keyboardDidHide`가 끝).
+ */
+let hideAnimationEndsAt = 0;
+Keyboard.addListener('keyboardWillHide', (event) => {
+  hideAnimationEndsAt = Date.now() + event.duration;
+});
+
+/**
  * 화면을 떠나는 제출(로그인, 비밀번호 변경) 전에 부른다: 포커스된 입력란을 블러하고(`blurFocusedField`)
- * OS 키보드가 실제로 내려갈 때까지 기다린다. 입력란의 `onBlur`는 SwiftUI 포커스 상태일 뿐이라, 키보드가 아직 내려가는
- * 중에 화면이 바뀌면 다음 화면·시트 위에 닫히지 않는 키보드가 남을 수 있다(접힌 iPhone Duo 실측). 마지막 칸의 완료 키(Return)는
- * 제출하지 않고 키보드만 내린다: 완료 키 제출은 이 대기로도 키보드가 남았다(`.claude/rules/expo-ui.md`).
- * 키보드 표시 여부는 OS 키보드 알림을 따르는 RN `Keyboard`로 판단한다(입력란 레지스트리와 무관).
+ * OS 키보드가 화면에서 완전히 내려갈 때까지 기다린다. 내려가는 중에 입력란이 있는 화면이 바뀌면 다음 화면 위에
+ * 닫히지 않는 키보드가 남는다(iPhone Duo 실측, 다른 탭에 다녀와야 사라짐). 비밀번호 칸 완료 키(Return)를 누르고 곧바로
+ * [로그인]을 누르면 키보드는 이미 내려가는 중이라 블러할 칸도 없고 RN `Keyboard.isVisible()`도 거짓이지만,
+ * 애니메이션은 아직 남아 있으므로 그 끝까지 기다린다(`hideAnimationEndsAt`).
  */
 export async function dismissKeyboard(): Promise<void> {
   await blurFocusedField();
-  if (!Keyboard.isVisible()) return;
-  Keyboard.dismiss();
-  await new Promise<void>((resolve) => {
-    const done = () => {
-      clearTimeout(timer);
-      subscription.remove();
-      resolve();
-    };
-    const subscription = Keyboard.addListener('keyboardDidHide', done);
-    const timer = setTimeout(done, KEYBOARD_HIDE_TIMEOUT_MS);
-  });
+  if (Keyboard.isVisible()) {
+    Keyboard.dismiss();
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        subscription.remove();
+        resolve();
+      };
+      const subscription = Keyboard.addListener('keyboardDidHide', done);
+      const timer = setTimeout(done, KEYBOARD_HIDE_TIMEOUT_MS);
+    });
+  }
+  const remaining = hideAnimationEndsAt - Date.now();
+  if (remaining > 0) await new Promise<void>((resolve) => setTimeout(resolve, remaining));
 }
