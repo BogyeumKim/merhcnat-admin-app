@@ -20,6 +20,7 @@ import { maskUserId } from '../model/mask-user-id';
  *   emailonly  타입 1, 새 기기, 휴대폰 없음 -> 받을 이메일 확인 후 코드
  *   nocontact  타입 1, 새 기기, 연락처 없음 -> 빈 channels: "등록된 연락처가 없어요"
  *   changed    타입 1, 다른 기기 -> 기기 변경 안내, 방법 선택 후 코드
+ *   otherdevice 타입 1, 이 기기가 다른 계정에 등록 -> 기기 변경 안내("현재 등록된 아이디" = 다른 계정, 아이디 없음), 방법 선택 후 코드
  *   totp       타입 0(인증 앱), 등록된 기기 -> 코드 입력(타입 0은 항상 코드 필요)
  *   totpnew    타입 0, 새 기기 -> 기기 안내 후 코드
  *   bio        타입 1, 등록된 기기, 매 로그인 2단계 -> 생체 등록 전에는 인증번호, 등록 뒤에는 생체 확인(실패·취소 시 인증번호).
@@ -52,6 +53,7 @@ type MockAccount = { userType: UserType; loginType: 0 | 1; deviceState: DeviceSt
 const ACCOUNTS: Record<string, MockAccount> = {
   kakao: { userType: UserType.Mid, loginType: 1, deviceState: 'NONE' },
   changed: { userType: UserType.L3Vid, loginType: 1, deviceState: 'CHANGED' },
+  otherdevice: { userType: UserType.Mid, loginType: 1, deviceState: 'CHANGED' },
   totp: { userType: UserType.L1Vid, loginType: 0, deviceState: 'MATCH' },
   totpnew: { userType: UserType.Vgrp, loginType: 0, deviceState: 'NONE' },
   phoneonly: { userType: UserType.Mid, loginType: 1, deviceState: 'NONE' },
@@ -190,7 +192,8 @@ export const mockAuthApi: AuthApi = {
       status: 'CHALLENGE_REQUIRED',
       loginType: account.loginType,
       deviceState: account.deviceState,
-      ...(account.deviceState === 'CHANGED' ? { registeredUserIdMasked: 'mer*****01' } : {}),
+      // 서버(96fb6d4)처럼 다른 계정 소유 기기면 그 계정 아이디를 주지 않는다.
+      ...(id === 'otherdevice' ? { deviceRegisteredToOtherAccount: true } : account.deviceState === 'CHANGED' ? { registeredUserIdMasked: 'mer*****01' } : {}),
       methods,
       ...(id === 'kakao' ? { recentMethod: 'KAKAO' as const } : {}),
       ...(id === 'bio' && isMockBiometricEnrolled() ? { biometric: mockBiometricChallenge('LOGIN') } : {}),
