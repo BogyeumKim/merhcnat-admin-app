@@ -29,7 +29,8 @@ export function HelpItem({ id, open, onToggle }: { id: HelpItemId; open: boolean
       <Divider color={colors.hairline} />
       <Column spacing={spacing.sm} style={{ width: '100%', paddingVertical: spacing.sm + spacing.xs }}>
         <PressableBox testID={`help-${id}`} onPress={onToggle} label={title} value={state} style={{ width: '100%', paddingVertical: spacing.xs }}>
-          <Row alignment="center" spacing={spacing.sm} style={{ width: '100%' }}>
+          {/* 폭은 `FILL_ROW` 제목 열이 채운다(퍼센트는 iOS 버튼 라벨 안에서 풀리지 않음, `PressableBox`): 셰브런이 행 끝에 붙는다. */}
+          <Row alignment="center" spacing={spacing.sm}>
             <Column modifiers={FILL_ROW}>
               <NativeText variant="headline">{title}</NativeText>
             </Column>

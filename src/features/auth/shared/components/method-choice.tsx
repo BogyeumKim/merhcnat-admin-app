@@ -175,10 +175,11 @@ export function MethodChoice({ methods, recentMethod, sendingMethod, errorMessag
                 backgroundColor: recent ? colors.ink : colors.hairline,
                 opacity: sending && !spinning ? DIMMED : 1,
               }}>
+              {/* 폭은 퍼센트 대신 `FILL_ROW` 글 열이 채운다: iOS 버튼 라벨 안에서는 `'100%'`가 풀리지 않는다(`PressableBox`). */}
               <Row
                 alignment="center"
                 spacing={spacing.md}
-                style={{ width: '100%', padding: spacing.md - CARD_RING, borderRadius: radius.card - CARD_RING, backgroundColor: colors.card }}>
+                style={{ padding: spacing.md - CARD_RING, borderRadius: radius.card - CARD_RING, backgroundColor: colors.card }}>
                 <ChannelTile method={option.method} />
                 {/* 글 열이 남는 폭만 받아 줄바꿈된다: 긴 안내(영문 카카오톡 등)가 셰브런을 밀어내지 않게. */}
                 <Column spacing={spacing.xxs} modifiers={FILL_ROW}>
