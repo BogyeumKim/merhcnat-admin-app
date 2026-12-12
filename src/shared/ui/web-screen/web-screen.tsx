@@ -7,7 +7,7 @@ import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTyp
 import { useKeyboardInset } from '@/shared/lib/use-keyboard-inset';
 import { useScreenTopInset } from '@/shared/lib/use-screen-top-inset';
 import { useTabBarInset } from '@/shared/lib/use-tab-bar-inset';
-import { useNativeColors } from '@/shared/theme';
+import { useNativeColors, useWindowLayout } from '@/shared/theme';
 
 import { parseWebMessage, serializeAppMessage, type AppMessage, type WebMessage } from './bridge-messages';
 import { isWebDocument, isWebOrigin, originOf, WEB_ORIGIN, webUrl } from './web-origin';
@@ -76,6 +76,7 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const colors = useNativeColors();
   const insets = useSafeAreaInsets();
+  const { sideInset } = useWindowLayout();
   const topInset = useScreenTopInset();
   const tabBarInset = useTabBarInset();
   const keyboardInset = useKeyboardInset();
@@ -144,8 +145,7 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
         flex: 1,
         backgroundColor: colors.canvas,
         paddingTop: topInset,
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
+        paddingHorizontal: sideInset,
         // 아래를 가리는 것(safe area·탭 바·키보드) 중 가장 높은 것 위에서 끝난다. iOS는 `insets.bottom`이 탭 바를 포함하고 `tabBarInset`은 0.
         paddingBottom: Math.max(insets.bottom, tabBarInset, keyboardInset),
       }}>

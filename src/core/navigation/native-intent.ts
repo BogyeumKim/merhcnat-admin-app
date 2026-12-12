@@ -9,7 +9,7 @@ import { unwrapDevLaunchURL } from 'expo-linking';
  * 절대 열지 않는 것: 차단 화면(점검·업데이트·보안 위험·잠김·정지)과 인증 흐름 내부(`verify`, `temp-password`, `login-help`),
  * 공지(`notice-popup`, `notice-required`). 모두 앱 내부 상태가 있어야 의미가 있다.
  */
-const PUBLIC_PATHS: ReadonlySet<string> = new Set(['', 'menu', 'stores', 'transactions', 'settings']);
+const PUBLIC_PATHS: ReadonlySet<string> = new Set(['', 'menu', 'settlement', 'transactions', 'settings']);
 
 /**
  * 개발 빌드(`__DEV__`)에서만: 기기에서 화면을 바로 열어 확인하는 경로. 운영 번들에는 영향이 없다.
