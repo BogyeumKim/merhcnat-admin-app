@@ -67,7 +67,8 @@
     "check:dates": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-dates.mjs",
     "check:bridge": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-bridge.mjs",
     "check:versions": "node --test scripts/check-versions.mjs",
-    "check:inputs": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-inputs.mjs"
+    "check:inputs": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-inputs.mjs",
+    "check:layout": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-layout.mjs"
   },
   "private": true
 }

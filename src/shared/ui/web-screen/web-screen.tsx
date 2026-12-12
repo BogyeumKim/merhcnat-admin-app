@@ -7,7 +7,7 @@ import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTyp
 import { useKeyboardInset } from '@/shared/lib/use-keyboard-inset';
 import { useScreenTopInset } from '@/shared/lib/use-screen-top-inset';
 import { useTabBarInset } from '@/shared/lib/use-tab-bar-inset';
-import { useNativeColors, useWindowLayout } from '@/shared/theme';
+import { useNativeColors, useSidePadding, useWindowLayout } from '@/shared/theme';
 
 import { parseWebMessage, serializeAppMessage, type AppMessage, type WebMessage } from './bridge-messages';
 import { isWebDocument, isWebOrigin, originOf, WEB_ORIGIN, webUrl } from './web-origin';
@@ -22,6 +22,9 @@ const READY_TIMEOUT_MS = 15_000;
  */
 const WHITELIST = [WEB_ORIGIN, 'tel:*'];
 const TEL = /^tel:/i;
+/** 웹 화면 틀의 가장 좁은 최대 폭(rem, korpay-merchant-web `shared/ui/page.tsx` `max-w-2xl`)과 rem 기준 px(브라우저 기본 16). 웹이 바꾸면 같이 바꾼다. */
+const WEB_PAGE_MAX_WIDTH_REM = 42;
+const WEB_REM_PX = 16;
 
 export type WebScreenController = {
   /** 앱 → 웹 메시지. 문서가 웹 문서(웹 출처 + `/web` 아래)일 때만 보낸다(다른 문서가 열려 있으면 토큰이 새지 않게). 보냈으면 `true`. */
@@ -76,7 +79,10 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const colors = useNativeColors();
   const insets = useSafeAreaInsets();
-  const { sideInset } = useWindowLayout();
+  const { fontScale } = useWindowLayout();
+  // 웹이 가운데 두는 가장 좁은 틀(`Page` max-w-2xl = 42rem)에 맞춘다. 웹은 `prefs.fontScale`을 루트 글꼴 크기로 적용해 rem 폭도 배율만큼 커진다.
+  // 더 넓은 탭 루트(64rem)는 이 틀 안을 채우므로 어느 웹 화면이든 화면 가운데에 온다.
+  const sidePadding = useSidePadding(WEB_PAGE_MAX_WIDTH_REM * WEB_REM_PX * fontScale);
   const topInset = useScreenTopInset();
   const tabBarInset = useTabBarInset();
   const keyboardInset = useKeyboardInset();
@@ -145,7 +151,7 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
         flex: 1,
         backgroundColor: colors.canvas,
         paddingTop: topInset,
-        paddingHorizontal: sideInset,
+        ...sidePadding,
         // 아래를 가리는 것(safe area·탭 바·키보드) 중 가장 높은 것 위에서 끝난다. iOS는 `insets.bottom`이 탭 바를 포함하고 `tabBarInset`은 0.
         paddingBottom: Math.max(insets.bottom, tabBarInset, keyboardInset),
       }}>

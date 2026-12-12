@@ -10,7 +10,7 @@ import type { DecorativeIconProps } from '@/shared/ui/decorative-icon.types';
 import { icons } from '@/shared/ui/icons';
 import { DISCLOSURE_SIZE } from '@/shared/ui/list-row-metrics';
 
-import { CardTitle, HomeCard, IconBadge, ROW_PADDING, RowDivider, type Category } from './home-card';
+import { CardTitle, HomeCard, LIST_ROW, RowBadge, RowDivider, type Category } from './home-card';
 
 export type Shortcut = {
   key: string;
@@ -52,7 +52,7 @@ function ShortcutRow({ item }: { item: Shortcut }) {
   const label = [item.title, item.body, item.badge?.spoken].filter(Boolean).join(', ');
   const content = (
     <>
-      <IconBadge icon={item.icon} tone={item.category} />
+      <RowBadge icon={item.icon} tone={item.category} />
       <View style={{ flex: 1, gap: spacing.xxs }}>
         {/* 이름표는 제목 옆 줄바꿈 행에 둔다(인증 수단 카드의 "최근 사용"과 같은 자리): 행 끝 고정 폭 칸에 두면 좁은 창·큰 글꼴에서
             글 열이 한 글자 폭까지 줄고 이름표가 카드 밖으로 밀렸다(접힌 Duo AX5 실측). 들어가지 않으면 제목 아래로 내려간다. */}
@@ -84,14 +84,13 @@ function ShortcutRow({ item }: { item: Shortcut }) {
       {item.onPress ? <AppIcon name={icons.chevronRight} size={DISCLOSURE_SIZE} color={colors.secondaryText} /> : null}
     </>
   );
-  const row = { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + spacing.xs, paddingVertical: ROW_PADDING } as const;
 
   return item.onPress ? (
-    <AppPressable testID={`home-shortcut-${item.key}`} label={label} onPress={item.onPress} highlight style={row}>
+    <AppPressable testID={`home-shortcut-${item.key}`} label={label} onPress={item.onPress} highlight style={LIST_ROW}>
       {content}
     </AppPressable>
   ) : (
-    <View testID={`home-shortcut-${item.key}`} accessible accessibilityLabel={label} style={row}>
+    <View testID={`home-shortcut-${item.key}`} accessible accessibilityLabel={label} style={LIST_ROW}>
       {content}
     </View>
   );

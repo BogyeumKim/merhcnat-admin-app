@@ -1,6 +1,7 @@
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { sidePadding } from './side-padding';
 import { spacing } from './spacing';
 
 /**
@@ -82,7 +83,7 @@ export const IOS_LARGE_DETENT_TOP = 10;
 
 export function useWindowLayout() {
   const { width, height, fontScale } = useWindowDimensions();
-  const { top, left, right } = useSafeAreaInsets();
+  const { top } = useSafeAreaInsets();
 
   /** 펼친 폴더블, 태블릿, 넓은 창(Material medium 이상): 콘텐츠를 `CONTENT_MAX_WIDTH`로 가운데 둔다. */
   const isWide = width >= WIDE_MIN_WIDTH;
@@ -114,11 +115,6 @@ export function useWindowLayout() {
    * 글꼴 배율은 보지 않는다(대시보드와 같음, 2026-12-06).
    */
   const formPanes = isWide && !isShort ? FORM_WIDE_PANES : 1;
-  /**
-   * 화면 좌우 safe area(둘 중 큰 값을 양쪽에). iPhone Duo 가로는 상태 표시줄 띠가 한쪽에만 있어 인셋이 한쪽만 온다(left 0·right 84 실측):
-   * 그대로 쓰면 내용이 반대쪽으로 쏠려 가운데가 어긋난다. 노치 iPhone 가로처럼 양쪽을 같게 둔다.
-   */
-  const sideInset = Math.max(left, right);
   /** 페이지 좌우 여백(dp): Material 3 창 크기 클래스 여백(compact 16, medium 이상 24). 웹 탭 `--gutter`와 같은 기준이라 탭을 오가도 가장자리가 같다. */
   const gutter = isWide ? spacing.lg : spacing.md;
   /**
@@ -141,7 +137,6 @@ export function useWindowLayout() {
       : 1;
 
   return {
-    sideInset,
     width,
     height,
     fontScale,
@@ -156,4 +151,14 @@ export function useWindowLayout() {
     sheetTopGap,
     fullSheetDetent,
   };
+}
+
+/**
+ * 화면 셸의 좌우 패딩: safe area를 최소값으로 두고, 최대 폭 `contentMaxWidth`(좌우 여백 포함, 셸이 실제로 쓰는 값) 콘텐츠가
+ * 화면 가운데에 올 여유가 있으면 작은 인셋 쪽을 더 민다(`sidePadding`). 펼친 iPhone Duo(한쪽 띠 84pt)는 가운데, 접힌 Duo는 빈 쪽 폭을 버리지 않는다.
+ */
+export function useSidePadding(contentMaxWidth: number) {
+  const { width } = useWindowDimensions();
+  const { left, right } = useSafeAreaInsets();
+  return sidePadding(width, left, right, contentMaxWidth);
 }

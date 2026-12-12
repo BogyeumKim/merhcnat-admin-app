@@ -10,6 +10,7 @@ paths:
 
 ## 원칙
 
+- **화면 셸 좌우 패딩은 `useSidePadding(셸이 쓰는 최대 폭)`**(`shared/theme`): safe area를 최소값으로 두고 여유가 있을 때만 화면 가운데로 민다(펼친 Duo 한쪽 띠 84pt). `insets.left`/`insets.right`를 셸에서 따로 쓰거나 양쪽 큰 값을 쓰지 않는다. 근거·셸별 최대 폭: `docs/architecture/responsive-ui.md` 1절.
 - **기기가 아니라 창 크기로만** 분기한다: `useWindowLayout()`(`isWide`, `isShort`, `fontScale`). 실측: 같은 iPhone Duo에서도 창 폭이 466pt·951pt로 바뀌었다.
 - **콘텐츠는 `CONTENT_MAX_WIDTH`(528dp, 좌우 여백 포함)로 가운데 정렬**한다(두 칸 대시보드는 `DASHBOARD_MAX_WIDTH`). 넓은 창에서 입력창·버튼·목록이 창 끝까지 늘어나거나 왼쪽으로 쏠리면 안 된다.
   - 폼/시트/탭 본문: `BrandedFormScreen` · `SheetFormScreen` · `PlainFormScreen` · `TabScreen` → `NativeFormScroll` → `FormColumn`/`FormFooter`가 이미 가운데 정렬한다. 새 화면은 반드시 이 셸을 쓴다.

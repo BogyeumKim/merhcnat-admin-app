@@ -20,7 +20,7 @@ import { useRequiredNotice } from '../hooks/use-required-notice';
 export default function NoticeRequiredScreen() {
   const { t } = useTranslation();
   const colors = useNativeColors();
-  const { notice, width, maxImageHeight, position, confirm } = useRequiredNotice();
+  const { notice, width, sidePadding, maxImageHeight, position, confirm } = useRequiredNotice();
   const insets = useSafeAreaInsets();
 
   if (!notice) return null;
@@ -35,6 +35,7 @@ export default function NoticeRequiredScreen() {
         backgroundColor: REQUIRED_DIALOG.scrim,
         paddingTop: insets.top + spacing.lg,
         paddingBottom: insets.bottom + spacing.lg,
+        ...sidePadding,
       }}>
       {/* 내용만큼 자라다가 화면(위아래 여백 제외)에 닿으면 본문 글이 스크롤된다. */}
       <View style={{ width, maxHeight: '100%', borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.card }}>

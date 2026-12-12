@@ -4,7 +4,7 @@ import { useWindowDimensions } from 'react-native';
 
 import { navigateOnce } from '@/shared/lib/navigation-lock';
 import { useBlockBackButton } from '@/shared/lib/use-block-back-button';
-import { spacing, useWindowLayout } from '@/shared/theme';
+import { spacing, useSidePadding } from '@/shared/theme';
 
 import { REQUIRED_DIALOG } from '../components/config/required-dialog';
 import { requiredNoticesOf } from '../model/notice-queue';
@@ -18,7 +18,8 @@ import { usePopupNoticesData } from '../queries/use-popup-notices-data';
 export function useRequiredNotice() {
   const { data } = usePopupNoticesData();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const { sideInset } = useWindowLayout();
+  // 다이얼로그 + 좌우 여백을 한 상자로 본다: 접힌 Duo는 카메라 띠(84pt) 쪽만 피하고, 펼친 Duo는 화면 가운데.
+  const sidePadding = useSidePadding(REQUIRED_DIALOG.maxWidth + spacing.lg * 2);
   // 열릴 때 목록을 고정한다(백그라운드 refetch로 순서가 바뀌지 않게).
   const [notices] = useState(() => requiredNoticesOf(data ?? []));
   const [index, setIndex] = useState(0);
@@ -30,14 +31,15 @@ export function useRequiredNotice() {
     if (notices.length === 0 && router.canGoBack()) router.back();
   }, [notices.length]);
 
-  // 좌우 safe area(양쪽 같은 값)를 빼야 가운데 다이얼로그가 접힌 Duo의 오른쪽 카메라 띠(84pt) 아래로 들어가지 않는다.
-  const width = Math.min(windowWidth - (sideInset + spacing.lg) * 2, REQUIRED_DIALOG.maxWidth);
+  const width = Math.min(windowWidth - sidePadding.paddingLeft - sidePadding.paddingRight - spacing.lg * 2, REQUIRED_DIALOG.maxWidth);
   const maxImageHeight = Math.round(windowHeight * REQUIRED_DIALOG.maxImageShare);
   const notice = notices[index] ?? null;
 
   return {
     notice,
     width,
+    /** 막(화면 전체) 안 좌우 패딩: 다이얼로그는 이 안에서 가운데. */
+    sidePadding,
     maxImageHeight,
     /** 여러 건이면 "1 / 2". 한 건이면 `null`. */
     position: notices.length > 1 ? { index: index + 1, count: notices.length } : null,

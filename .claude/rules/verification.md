@@ -3,7 +3,7 @@
 작업 완료를 선언하기 전에:
 
 1. `npx tsc --noEmit`
-2. `npx expo lint`, `npm run check:compiler`(React Compiler bail-out: lint 프리셋이 켜지 않는 `todo`류까지 잡는다), 그리고 Node 내장 `node --test` 검사 `npm run check:dates`(홈 날짜 경계), `npm run check:bridge`(브리지 `nav.openTab`, 웹 출처·외부 링크 공격 입력 표), `npm run check:jws`(생체 로그인 JWS), `npm run check:versions`(필수 업데이트 버전 비교), `npm run check:inputs`(인증번호 입력 정리). 앱 코드(.ts)를 불러오는 검사는 `scripts/test-setup.mjs`를 먼저 import한다.
+2. `npx expo lint`, `npm run check:compiler`(React Compiler bail-out: lint 프리셋이 켜지 않는 `todo`류까지 잡는다), 그리고 Node 내장 `node --test` 검사 `npm run check:dates`(홈 날짜 경계), `npm run check:bridge`(브리지 `nav.openTab`, 웹 출처·외부 링크 공격 입력 표), `npm run check:jws`(생체 로그인 JWS), `npm run check:versions`(필수 업데이트 버전 비교), `npm run check:inputs`(인증번호 입력 정리), `npm run check:layout`(화면 셸 좌우 패딩 `sidePadding`). 앱 코드(.ts)를 불러오는 검사는 `scripts/test-setup.mjs`를 먼저 import한다.
 3. 의존성을 건드렸다면 `npx expo-doctor`
 4. UI 변경은 가능하면 실제로 실행해 확인한다 (`npx expo start`, 로컬 prebuild 빌드(`expo run:ios` / `run:android`)를 시뮬레이터나 기기에서). 확인하지 못했으면 확인하지 못했다고 보고한다.
 

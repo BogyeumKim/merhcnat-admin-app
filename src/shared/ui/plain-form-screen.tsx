@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useScreenTopInset } from '@/shared/lib/use-screen-top-inset';
-import { FORM_PANES_MAX_WIDTH, spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
+import { CONTENT_WIDTHS, FORM_PANES_MAX_WIDTH, spacing, useNativeColors, useSidePadding, useWindowLayout } from '@/shared/theme';
 
 import { NativeFormScroll } from './native-form-scroll';
 import { NativeHost } from './native-host';
@@ -42,14 +42,17 @@ export function PlainFormScreen({ children, footer, aside, asideInset = NO_ASIDE
   // 네이티브 헤더가 보이면(설정 > 비밀번호 변경) 내용이 이미 헤더 아래에서 시작한다(`TabScreen`과 같음).
   const headerShown = use(HeaderShownContext);
   const native = useNativeColors();
-  const { formPanes, sideInset } = useWindowLayout();
+  const { formPanes } = useWindowLayout();
   // 오른쪽 칸에 둘 본문(입력란·상세 카드)이 있을 때만 나눈다: 버튼뿐인 화면(자동 로그아웃, 상세 없는 차단 화면)은
   // 오른쪽 칸에 버튼 하나만 떠 보여(펼친 Fold·Duo 실측) 한 컬럼 그대로 둔다.
   const split = aside != null && Children.toArray(children).length > 0 && formPanes > 1;
+  // 한 컬럼은 `FormColumn` 폼 폭 기준. 두 칸은 나눔선이 화면 가운데(폴더블 접힘선)에 와야 해 폭과 상관없이 양쪽을 맞춘다(최대 폭 0):
+  // 창을 채우는 두 칸에 인셋을 그대로 쓰면 펼친 Duo에서 나눔선이 접힘선보다 42pt 왼쪽에 왔다(실측).
+  const sidePadding = useSidePadding(split ? 0 : CONTENT_WIDTHS.form);
   const asideBlock = aside == null ? null : <InlineAside inset={asideInset}>{aside}</InlineAside>;
 
   return (
-    <View style={{ flex: 1, backgroundColor: native.background, paddingTop: headerShown ? 0 : topInset, paddingHorizontal: sideInset }}>
+    <View style={{ flex: 1, backgroundColor: native.background, paddingTop: headerShown ? 0 : topInset, ...sidePadding }}>
       <View style={[{ flex: 1, flexDirection: 'row' }, split ? SPLIT_ROW : null]}>
         {split ? (
           <View style={{ flex: 1 }}>
