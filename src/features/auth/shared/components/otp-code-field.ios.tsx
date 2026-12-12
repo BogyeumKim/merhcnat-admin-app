@@ -6,7 +6,7 @@ import { useRef } from 'react';
 import { OtpBoxes } from './otp-boxes';
 import type { OtpCodeFieldProps } from './otp-code-field.types';
 import { OTP_BOX_HEIGHT, useOtpCodeField } from '../hooks/use-otp-code-field';
-import { CODE_LENGTH } from '../model/forms';
+import { OTP_INPUT_MAX_LENGTH } from '../model/otp-code';
 
 /**
  * iOS: SwiftUI `ZStack`으로 칸 위에 입력란을 겹친다. 입력란은 거의 투명(0.011)하게 둔다:
@@ -29,7 +29,8 @@ export function OtpCodeField({ invalid, locked, disabled, autoFocus, accessibili
         keyboardType="number-pad"
         autoComplete="one-time-code"
         autoFocus={autoFocus}
-        maxLength={CODE_LENGTH}
+        value={field.text}
+        maxLength={OTP_INPUT_MAX_LENGTH}
         editable={!disabled}
         onChangeText={field.change}
         onSelectionChange={field.selectionChange}
