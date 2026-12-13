@@ -5,7 +5,7 @@ export const mockPopupNotices: NoticePopup[] = [
   {
     id: 'mock-required-1',
     title: '개인정보 처리방침 변경 안내',
-    body: '개인정보 처리방침이 변경되었습니다. 변경된 내용은 전체메뉴의 약관에서 확인할 수 있습니다.',
+    body: '개인정보 처리방침이 바뀌었어요. 바뀐 내용은 전체메뉴의 약관에서 확인할 수 있어요.',
     required: true,
   },
   {
@@ -18,13 +18,13 @@ export const mockPopupNotices: NoticePopup[] = [
   {
     id: 'mock-2',
     title: '부가세 신고 자료 제공 일정',
-    body: '부가세 신고에 필요한 매출 자료를 전체메뉴의 부가세 자료에서 확인할 수 있습니다.',
+    body: '부가세 신고에 필요한 매출 자료를 전체메뉴의 부가세 자료에서 확인할 수 있어요.',
     required: false,
   },
   {
     id: 'mock-3',
     title: '앱 업데이트 안내',
-    body: '더 빠르고 안정적인 새 버전이 준비되었습니다. 스토어에서 최신 버전으로 업데이트해 주세요.',
+    body: '더 빠르고 안정적인 새 버전이 나왔어요. 스토어에서 최신 버전으로 업데이트해 주세요.',
     required: false,
     image: { url: 'https://placehold.co/800x400/2D3640/FFFFFF/png?text=New+version', width: 800, height: 400, alt: '업데이트 안내 이미지' },
   },
