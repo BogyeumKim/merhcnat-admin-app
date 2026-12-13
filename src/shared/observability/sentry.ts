@@ -52,6 +52,11 @@ export function setSentryUser(analyticsId: string | undefined): void {
   Sentry.setUser(analyticsId ? { id: analyticsId } : null);
 }
 
+/** 성공한 API 호출 요약(쿼리 없는 경로, 서버 traceId). 오류 이벤트 앞의 흐름을 보여준다. */
+export function reportApiSuccess({ method, path, status, serverTraceId }: Omit<ApiFailure, 'code'>): void {
+  Sentry.addBreadcrumb({ category: 'api', level: 'info', data: { method, path, status, server_trace_id: serverTraceId } });
+}
+
 type ApiFailure = {
   method: string;
   /** 쿼리를 뗀 경로. */

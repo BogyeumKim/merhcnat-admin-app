@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { APP_PLATFORM, type AppPlatform } from '@/shared/config/app-platform';
 import { env } from '@/shared/config/env';
 import { getCurrentLanguage } from '@/shared/i18n';
-import { reportApiFailure } from '@/shared/observability/sentry';
+import { reportApiFailure, reportApiSuccess } from '@/shared/observability/sentry';
 import { toServerTraceId } from '@/shared/observability/sentry-policy';
 
 import { ApiError, isApiError, toErrorCode } from './errors';
@@ -127,14 +127,14 @@ async function send(path: string, options: RequestOptions): Promise<Sent> {
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
 
   // 오류 보고: 쿼리 없는 경로와, 서버가 준 형식 맞는 `X-Request-Id`(서버 traceId)만 싣는다. 실패는 모두 breadcrumb, 이벤트 여부는 정책이 정한다.
+  const summaryOf = (status: number, response?: Response) => ({
+    method: options.method ?? 'GET',
+    path: path.split('?')[0],
+    status,
+    serverTraceId: toServerTraceId(response?.headers.get('X-Request-Id') ?? null),
+  });
   const report = (error: ApiError, response?: Response): ApiError => {
-    reportApiFailure({
-      method: options.method ?? 'GET',
-      path: path.split('?')[0],
-      status: error.status,
-      code: error.code,
-      serverTraceId: toServerTraceId(response?.headers.get('X-Request-Id') ?? null),
-    });
+    reportApiFailure({ ...summaryOf(error.status, response), code: error.code });
     return error;
   };
 
@@ -164,6 +164,7 @@ async function send(path: string, options: RequestOptions): Promise<Sent> {
     }
     throw error;
   }
+  reportApiSuccess(summaryOf(response.status, response));
   // 토큰을 실은 성공 응답은 서버가 세션 유휴 시간을 늘렸다는 뜻이다.
   if (token && sameSession) markSessionActivity();
   return { response, generation, timeout, report: (error) => report(error, response) };
