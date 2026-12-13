@@ -5,6 +5,7 @@ import { completeLogin } from '../../session/api/login-completion';
 import { UserType } from '../../session/model/user-type';
 import type { BiometricChallenge } from '../../shared/model/schemas';
 import { keyIdOf } from '../model/biometric-key';
+import { CHALLENGE_AUDIENCE, CHALLENGE_AUTHORIZED_PARTY } from '../model/jws';
 
 /**
  * 서버가 없을 때(`EXPO_PUBLIC_API_MOCK=1`) 쓰는 개발 전용 대역. JWS 서명은 검증하지 않는다(실제 키·프롬프트·JWS 조립 경로는 그대로 탄다).
@@ -25,7 +26,7 @@ const wait = () => new Promise<void>((resolve) => setTimeout(resolve, 450));
 
 export const mockBiometricChallenge = (purpose: 'ENROLL' | 'LOGIN'): BiometricChallenge => ({
   challengeId: `mock-bio-${Date.now()}`,
-  claims: { nonce: `${Math.random()}`, aud: 'mock', azp: 'mock', purpose, dih: 'mock' },
+  claims: { nonce: `${Math.random()}`, aud: CHALLENGE_AUDIENCE, azp: CHALLENGE_AUTHORIZED_PARTY, purpose, dih: 'mock' },
   expiresInSeconds: 120,
   ...(purpose === 'LOGIN' ? { keyId: mockBiometricKeyIdPrefix() } : {}),
 });

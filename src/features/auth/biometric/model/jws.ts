@@ -4,6 +4,17 @@
  * 값(서명·claims)은 로그로 남기지 않는다.
  */
 
+/**
+ * 서버가 서명을 요청할 때 보내는 `aud`(받는 API)·`azp`(이 앱) 기대값(서버 main 78128e4). 다른 값이면 서명하지 않는다:
+ * 다른 서비스·앱용 challenge에 이 기기 키로 서명해 주지 않기 위해서다.
+ */
+export const CHALLENGE_AUDIENCE = 'merchant-api';
+export const CHALLENGE_AUTHORIZED_PARTY = 'korpay-merchant-app';
+
+/** 서명해도 되는 challenge인가: 용도(`purpose`)와 `aud`·`azp`가 모두 기대값이어야 한다. */
+export const isSignableChallenge = (claims: { purpose: string; aud: string; azp: string }, purpose: string): boolean =>
+  claims.purpose === purpose && claims.aud === CHALLENGE_AUDIENCE && claims.azp === CHALLENGE_AUTHORIZED_PARTY;
+
 /** 바이트 → base64url(패딩 없음, RFC 4648 §5). 전역 `btoa`(Hermes·Node 내장)를 쓴다. */
 export function base64UrlEncode(bytes: Uint8Array): string {
   const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
