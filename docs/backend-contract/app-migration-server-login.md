@@ -171,8 +171,12 @@ envelope가 없는 응답(프록시·CDN·WAF HTML 등)은 503만 `MAINTENANCE`�
 - `DEVICE_INSECURE`는 기존 경로 그대로: `presentationOf` → `insecure` → `routeBlockingError`가 메모리 표시 값(`holdBlockingPayload`, 데이터 없음)을 채우고 `/insecure-device`를 띄운다. `useErrorPresenter`가 차단 오류로 처리해 `onInline`을 부르지 않으므로 비밀번호 칸을 지우지 않고 비밀번호 실패로 세지 않는다.
 - token·nonce는 로그에 남기지 않는다.
 
-**2단계**
-- Android(앱 구현됨 2026-12-13, 프로젝트 번호 설정 전까지 꺼짐): Play Integrity **standard request**, nonce를 `requestHash`로 사용(`@expo/app-integrity`). `token`은 Play Integrity 토큰 원문. Google Cloud **프로젝트 번호**가 필요하다(Play Console에서 앱과 연결, 앱 `EXPO_PUBLIC_PLAY_CLOUD_PROJECT_NUMBER`). 서버는 `decodeIntegrityToken`으로 복호화해 `requestDetails.requestHash == nonce`, 패키지명 `com.korpay.mms`, `appRecognitionVerdict`, `deviceRecognitionVerdict`를 확인한다.
-- iOS: App Attest. 키 등록용 `POST /api/auth/integrity/attest`(서버 신규) 후 로그인에는 `keyId` + assertion을 `token`으로 보낸다. Apple Developer에서 **App Attest capability**와 entitlement(`com.apple.developer.devicecheck.appattest-environment`, config plugin으로 설정)가 필요하다.
+**2단계 (서버 main 90c024a, 앱 구현 2026-12-13)**
+- nonce: 위와 같다(기기에 묶인 1회용, 300초).
+- Android(로그인마다): nonce → Play Integrity **classic** `requestIntegrityToken`의 `nonce`에 그대로 → `device.integrity = { token, nonce }`(keyId 없음).
+- iOS 키 등록(키마다 한 번): `generateKey()` → keyId, nonce → `attestKey(keyId, clientDataHash = SHA-256(nonce UTF-8))` → `POST /api/auth/integrity/attest { deviceId, keyId, nonce, attestation(base64, base64url도 허용, ≤16384) }` → 200 `{ attested: true|false }`(`false` = 서버 꺼짐·설정 없음·AUDIT 실패, 로그인은 평소대로). ENFORCE에서 실패는 400 `DEVICE_INSECURE`.
+- iOS 로그인(매번): 새 nonce → `generateAssertion(keyId, SHA-256(nonce UTF-8))` → `device.integrity = { token: base64(assertion), nonce, keyId }`.
+- 400 `DEVICE_ATTESTATION_REQUIRED`(모르는 keyId) → 키를 다시 증명하고 새 nonce로 로그인 한 번 재시도. 503 `INTEGRITY_CHECK_UNAVAILABLE`(Google 장애 + 서버 BLOCK 설정) → 일반 서버 오류 UI. 400 `DEVICE_INSECURE` → 보안 위험 기기 화면.
+- 상세(구현, 필요한 설정, 한계): `docs/architecture/device-binding.md` "기기 무결성".
 - 에뮬레이터·시뮬레이터는 실패하거나 지원되지 않는다: 개발 서버는 AUDIT로 유지한다.
 

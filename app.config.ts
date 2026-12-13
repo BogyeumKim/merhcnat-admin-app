@@ -59,6 +59,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         'activator'
       ]
     },
+    // App Attest(로그인 기기 무결성). Xcode가 capability를 추가할 때와 같은 값: 개발 빌드는 sandbox, TestFlight·App Store 배포는
+    // Apple이 이 값을 무시하고 production을 쓴다(Apple 문서). App ID에 App Attest capability가 있어야 실기기 서명이 된다.
+    entitlements: {
+      'com.apple.developer.devicecheck.appattest-environment': 'development'
+    },
     bundleIdentifier: 'com.mmsmobile',
     googleServicesFile: './GoogleService-Info.plist',
     buildNumber: '1'

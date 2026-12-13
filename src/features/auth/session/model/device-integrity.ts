@@ -1,7 +1,8 @@
 import { env } from '@/shared/config/env';
 import { withTimeout } from '@/shared/lib/with-timeout';
 
-import { preparePlayIntegrity, requestPlayIntegrityToken } from './play-integrity';
+import { appAttestAssertion, appAttestSupported } from './app-attest';
+import { playIntegrity } from './play-integrity';
 import { requestIntegrityNonce } from '../api/integrity-api';
 
 /** 로그인 `device.integrity`. 서버는 지금 AUDIT 모드라 기록만 한다(ENFORCE에서는 실패 시 400 `DEVICE_INSECURE`). */
@@ -10,43 +11,33 @@ export type DeviceIntegrity = { token: string; nonce: string; keyId?: string };
 /** 플랫폼 증명 결과. iOS App Attest는 `keyId`(등록한 키)와 assertion(`token`)을 준다. */
 type IntegrityAttestation = { token: string; keyId?: string };
 
-/** 플랫폼 증명 구현. `prepare`: 앱 실행 때 미리 할 준비(선택). `getIntegrity`: 쓸 수 없으면 `null`(필드 생략). */
+/** 플랫폼 증명 구현. 쓸 수 없으면 `null`(필드 생략). */
 type IntegrityProvider = {
-  prepare?(): Promise<void>;
-  getIntegrity(nonce: string): Promise<IntegrityAttestation | null>;
+  getIntegrity(nonce: string, deviceId: string): Promise<IntegrityAttestation | null>;
 };
 
 /**
- * 2단계(2026-12-13): Android는 Play Integrity standard request(`requestHash` = 서버 nonce, `@expo/app-integrity`).
- * Google Cloud 프로젝트 번호(`EXPO_PUBLIC_PLAY_CLOUD_PROJECT_NUMBER`)가 없으면 provider가 없다.
- * iOS App Attest는 서버 계약(키 증명 1회 + 로그인마다 assertion, clientData 형식) 확정 뒤에 넣는다. 그때까지 iOS는 provider가 없다.
- * provider가 없으면 nonce도 요청하지 않는다: 쓰지 않을 nonce 때문에 매 로그인에 왕복을 더하지 않는다.
+ * 2단계(2026-12-13, 서버 main 90c024a 계약):
+ * - Android: Play Integrity classic request, 서버 nonce를 그대로 `nonce`로(`play-integrity.ts`). `{ token, nonce }`.
+ * - iOS: App Attest. 키 등록은 설치마다 한 번(`POST /api/auth/integrity/attest`), 로그인마다 assertion(`app-attest.ts`). `{ token, nonce, keyId }`.
+ * provider가 없으면(시뮬레이터, 모듈 없는 옛 빌드) nonce도 요청하지 않는다: 쓰지 않을 nonce 때문에 매 로그인에 왕복을 더하지 않는다.
  *
- * TODO(2026-12-02 사용자 지시): provider(Play Integrity·App Attest)를 연결한 뒤 서버 `auth.integrity.mode`를 AUDIT(기록만)에서
- * ENFORCE(차단)로 올린다. 그래야 변조 앱·루팅 기기가 생체 서명을 실시간으로 악용하는 경로까지 막힌다
- * (`docs/architecture/biometric-login.md` "남는 위협", 서버 `DeviceIntegrityService`의 같은 TODO).
+ * TODO(2026-12-02 사용자 지시): provider를 연결한 뒤 서버 `auth.integrity.mode`를 AUDIT(기록만)에서 ENFORCE(차단)로 올린다.
+ * 그래야 변조 앱·루팅 기기가 생체 서명을 실시간으로 악용하는 경로까지 막힌다(`docs/architecture/biometric-login.md` "남는 위협",
+ * 서버 `DeviceIntegrityService`의 같은 TODO). 옛 버전 앱은 `integrity`를 보내지 않으므로 ENFORCE 전에 필수 업데이트를 먼저 건다.
  */
 function platformProvider(): IntegrityProvider | null {
-  const projectNumber = env.playCloudProjectNumber;
-  if (process.env.EXPO_OS === 'android' && projectNumber) {
-    return {
-      prepare: () => preparePlayIntegrity(projectNumber),
-      getIntegrity: async (nonce) => ({ token: await requestPlayIntegrityToken(projectNumber, nonce) }),
-    };
+  if (playIntegrity) {
+    const native = playIntegrity;
+    const projectNumber = env.playCloudProjectNumber ?? null;
+    return { getIntegrity: async (nonce) => ({ token: await native.requestIntegrityTokenAsync(nonce, projectNumber) }) };
   }
+  if (appAttestSupported) return { getIntegrity: (nonce, deviceId) => appAttestAssertion(deviceId, nonce) };
   return null;
 }
 
 // 개발 mock(`EXPO_PUBLIC_API_MOCK=1`)에는 nonce를 줄 서버가 없고 Google·Apple도 부르지 않는다.
 const integrityProvider: IntegrityProvider | null = __DEV__ && env.apiMock ? null : platformProvider();
-
-/**
- * 앱 실행 때 미리 준비한다(Play Integrity 토큰 제공자 준비는 수 초 걸릴 수 있어, 로그인 때 하면 5초 예산을 넘기기 쉽다).
- * 실패는 무시한다: 로그인 때 다시 준비하고, 그래도 실패하면 필드를 생략한다.
- */
-export function prepareDeviceIntegrity() {
-  integrityProvider?.prepare?.().catch(() => undefined);
-}
 
 /** 서버 길이 상한(초과 시 400). 넘으면 잘라 보내지 않고 통째로 생략한다. */
 const MAX_LENGTH = { token: 16_384, nonce: 64, keyId: 256 } as const;
@@ -65,7 +56,7 @@ function withinLimits({ token, nonce, keyId }: DeviceIntegrity): boolean {
 
 async function attest(provider: IntegrityProvider, deviceId: string, signal: AbortSignal) {
   const { nonce } = await requestIntegrityNonce(deviceId, signal);
-  const attestation = await provider.getIntegrity(nonce);
+  const attestation = await provider.getIntegrity(nonce, deviceId);
   if (!attestation || signal.aborted) return undefined;
   const integrity: DeviceIntegrity = { token: attestation.token, nonce, ...(attestation.keyId ? { keyId: attestation.keyId } : {}) };
   return withinLimits(integrity) ? integrity : undefined;

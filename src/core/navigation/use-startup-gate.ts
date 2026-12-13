@@ -3,7 +3,6 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef, useState } from 'react';
 
 import { checkDeviceSecurity, type DeviceSecurityVerdict } from '@/features/app-status';
-import { prepareDeviceIntegrity } from '@/features/auth';
 import { insecureDeviceRoute } from '@/shared/api/blocking-error-route';
 
 import { showBlockingScreen } from './route-blocking-error';
@@ -28,8 +27,6 @@ export function useStartupGate() {
   const finished = useRef(false);
 
   useEffect(() => {
-    // 로그인 때 서버로 보낼 무결성 증명의 준비(Play Integrity)를 시작 검사와 함께 미리 시작한다. 결과를 기다리지 않는다.
-    prepareDeviceIntegrity();
     checkDeviceSecurity()
       .catch((): DeviceSecurityVerdict => 'unknown')
       .then(setVerdict);

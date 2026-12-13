@@ -99,12 +99,16 @@
 | 단계 | 서버 | 앱 |
 | --- | --- | --- |
 | 1단계 (지금) | AUDIT: `device.integrity`를 기록만 함. nonce API 제공 | 구조만: `session/model/device-integrity.ts`(provider 인터페이스, provider 없음), `session/api/integrity-api.ts`(nonce 요청). provider가 없어 nonce도 요청하지 않고 `integrity`를 보내지 않는다 |
-| 2단계 | Play Integrity·App Attest 검증, iOS 키 등록 `POST /api/auth/integrity/attest`. 운영은 ENFORCE로 전환 가능(개발은 AUDIT 유지) | **Android 구현됨(2026-12-13)**: `@expo/app-integrity`(Expo 공식, SDK 58 버전) Play Integrity standard request, `requestHash` = 서버 nonce(`session/model/play-integrity.ts`). 토큰 제공자는 앱 실행 때 미리 준비(`prepareDeviceIntegrity`, `use-startup-gate`), 실패는 캐시하지 않고 로그인 때 다시 준비, `ERR_APP_INTEGRITY_PROVIDER_INVALID`면 한 번 다시 준비해 재요청(`npm run check:integrity`). Google Cloud 프로젝트 번호 `EXPO_PUBLIC_PLAY_CLOUD_PROJECT_NUMBER`가 없으면 provider 없음(지금 상태). **iOS App Attest는 서버 계약(키 증명 1회 + 로그인마다 assertion, clientData 형식) 확정 대기**: 그때까지 provider 없음 |
+| 2단계 (2026-12-13, 서버 main 90c024a) | Play Integrity(classic)·App Attest 검증, iOS 키 등록 `POST /api/auth/integrity/attest`. 로컬 8080은 AUDIT(설정이 없으면 `UNVERIFIED`로 기록만). 운영은 ENFORCE로 전환 가능 | **구현됨**. Android: 로컬 모듈 `modules/play-integrity`(Google `com.google.android.play:integrity` classic `requestIntegrityToken`, 서버 nonce를 그대로 `nonce`로) → `{ token, nonce }`. iOS: `@expo/app-integrity`(Expo 공식 SDK 58) App Attest. 키는 설치마다 하나(`generateKey` → 새 nonce → `attestKey(keyId, SHA-256(nonce))` → `attest` 등록, `attested: true`일 때만 키 ID를 kv-store `integrity.appAttestKeyId`에 저장), 로그인마다 새 nonce로 `generateAssertion` → `{ token: assertion(base64), nonce, keyId }`. `DEVICE_ATTESTATION_REQUIRED`(서버가 키를 모름)면 키를 버리고 로그인을 한 번 재시도(`use-login`, 재시도의 `device`가 새 키를 등록하고 새 nonce를 받는다). 검사: `npm run check:integrity` |
 
 - 로그인 시도마다 새 nonce(1회용, 이 `deviceId`에 묶임). 실패·시간 초과·길이 초과는 필드 생략(최선 노력)이며 로그인을 막지 않는다. 막을지는 서버가 `DEVICE_INSECURE`로 정한다 → 보안 위험 기기 화면.
-- 2단계에 필요한 것(사용자 제공, `docs/pending-decisions.md` #3): **Google Cloud 프로젝트 번호**(숫자, 비밀 아님. Play Console > 앱 무결성에서 Play Integrity API를 그 Cloud 프로젝트에 연결하고 API 사용 설정, 서버는 같은 프로젝트의 서비스 계정으로 토큰을 복호화) → `.env.production`·EAS 환경 변수 `EXPO_PUBLIC_PLAY_CLOUD_PROJECT_NUMBER`. **Apple App Attest**: Apple Developer App ID(`com.mmsmobile`)에 App Attest capability, entitlement `com.apple.developer.devicecheck.appattest-environment`(`app.config.ts` `ios.entitlements`, 개발 `development`·출시 `production`), 서버 검증용 Team ID·bundle id. `@expo/app-integrity`는 네이티브 모듈이라 prebuild 재빌드가 필요하다.
+- 2단계에 필요한 것(사용자 제공, `docs/pending-decisions.md` #3): **Android** Google Cloud 프로젝트(Play Integrity API 사용 설정) + Play Console 앱 연결 + 서버 복호화용 서비스 계정(서버 환경 변수), 서버 설정의 패키지명 `com.korpay.mms`와 앱 서명 인증서 SHA-256. 앱의 `EXPO_PUBLIC_PLAY_CLOUD_PROJECT_NUMBER`는 선택(classic은 Play 전용 배포면 없어도 되고, Play 밖 배포 빌드에 필요). **iOS** Apple Team ID·bundle id `com.mmsmobile`(서버 설정), App ID에 App Attest capability. 앱 entitlement `com.apple.developer.devicecheck.appattest-environment`는 `app.config.ts` `ios.entitlements`에 `development`(Xcode 기본값)로 둔다: Apple 문서상 TestFlight·App Store 배포는 이 값을 무시하고 production을 쓰므로 서버는 두 환경(AAGUID `appattestdevelop`·`appattest`)을 구분해 받는다. 운영 DB 테이블 `device_attest_key`. 네이티브 모듈이라 prebuild 재빌드가 필요하다.
 - **mock 모드**(`__DEV__ && EXPO_PUBLIC_API_MOCK=1`): provider를 만들지 않는다. Google·Apple 호출도, nonce 요청도 없다.
-- **에뮬레이터·시뮬레이터·실패 처리**: Play 서비스가 없는 에뮬레이터는 준비가 `ERR_APP_INTEGRITY_API_NOT_AVAILABLE` 등으로 실패하고, 앱은 `integrity`를 생략한다(5초 예산 초과·nonce 실패도 같음). Play 스토어 이미지 에뮬레이터·사이드로드한 개발 빌드는 토큰은 오지만 판정이 `MEETS_DEVICE_INTEGRITY` 없음·`UNRECOGNIZED_VERSION`이다. 서버 처리: AUDIT는 생략·실패 판정을 기록만 하고 로그인을 계속한다. ENFORCE는 400 `DEVICE_INSECURE` → 앱 보안 위험 기기 화면(비밀번호 실패로 세지 않음). 그래서 **개발·스테이징 서버는 AUDIT를 유지**하고, 생략(필드 없음)을 ENFORCE에서 차단할지(구버전 앱·Play 미설치 기기 포함)는 서버가 정한다(`pending-decisions.md` #3). 릴리스 빌드는 클라이언트 검사가 에뮬레이터를 먼저 막는다(아래 "시작 시 루팅·탈옥 검사").
+- **최선 노력·실패 처리**: nonce 요청 실패, 증명 실패, 5초 예산 초과, 길이 초과면 `integrity`를 생략하고 로그인을 진행한다. iOS 키 등록은 예산이 지나도 끊지 않아 다음 로그인이 저장된 키를 쓴다. 서버가 `attested: false`(검증 꺼짐·설정 없음·AUDIT 실패)를 주면 키를 저장하지 않고 이번 로그인은 생략한다(받아들이지 않은 키로 assertion을 보내면 `DEVICE_ATTESTATION_REQUIRED`가 반복된다). 이 동안은 로그인마다 새 키를 만든다(알려진 한계, 서버 검증을 켜면 한 번).
+- **에뮬레이터·시뮬레이터**: iOS 시뮬레이터는 `isSupported === false`라 아무것도 보내지 않는다. Play 서비스 없는 Android 에뮬레이터는 Play 오류(`ERR_PLAY_INTEGRITY_-1` 등)로 생략한다. Play 스토어 이미지 에뮬레이터·사이드로드 개발 빌드는 토큰은 오지만 판정이 기기 무결성 없음·`UNRECOGNIZED_VERSION`이다.
+- **서버 오류**: 400 `DEVICE_INSECURE`(ENFORCE에서 증명 실패·누락) → 보안 위험 기기 화면. 400 `DEVICE_ATTESTATION_REQUIRED` → 위 재시도. 503 `INTEGRITY_CHECK_UNAVAILABLE`(Google 장애 + 서버 BLOCK 설정) → 앱이 모르는 코드라 `UNKNOWN`으로 낮춰 일반 서버 오류 안내(토스트)를 보인다. 서버 AUDIT은 생략·실패를 기록만 하고 로그인을 계속한다: **개발·스테이징 서버는 AUDIT 유지**.
+- **ENFORCE 전환 전 필수 업데이트**: 이 버전보다 옛 앱은 `integrity`를 보내지 않는다. 운영을 ENFORCE로 올리기 전에 최소 버전(필수 업데이트)을 이 버전 이상으로 먼저 올린다.
+- **Play Integrity standard request를 쓰지 않는 이유**: 서버 계약이 토큰 안의 `nonce`(classic)를 확인한다. `@expo/app-integrity`의 Android API는 standard(`requestHash`)만 있어 Android는 로컬 모듈로 classic을 부른다(Google 공식 라이브러리를 직접 호출하는 30줄. classic 전용 커뮤니티 패키지는 주간 수천 다운로드로 작다).
 
 ## 시작 시 루팅·탈옥 검사 (클라이언트, 2026-11-29)
 
@@ -125,4 +129,4 @@
 
 ## 이번에 하지 않는 것
 
-하드웨어 키 기반 바인딩, 챌린지 서명, iOS App Attest(위 2단계, 서버 계약 대기). Android Play Integrity는 2026-12-13 구현.
+하드웨어 키 기반 바인딩, 챌린지 서명. (Play Integrity·App Attest는 2026-12-13 구현, 위 2단계.)
