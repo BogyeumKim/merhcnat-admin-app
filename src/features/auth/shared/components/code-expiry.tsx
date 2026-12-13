@@ -1,7 +1,7 @@
 import { useTranslation } from '@/shared/i18n';
 import { NativeText } from '@/shared/ui/native-text';
 
-import { formatClock } from '../hooks/use-seconds-left';
+import { formatCountdown } from '../hooks/use-seconds-left';
 
 /**
  * 현재 코드의 남은 시간("남은 시간 2:57"). 남은 초는 코드 단계(`CodeEntry`)가 한 번 계산해 넘긴다:
@@ -12,7 +12,7 @@ export function CodeExpiry({ secondsLeft }: { secondsLeft: number }) {
 
   return (
     <NativeText variant="subhead" tone="secondary" tabular>
-      {t('auth.verify.expiresIn', { time: formatClock(secondsLeft) })}
+      {t('auth.verify.expiresIn', { time: formatCountdown(secondsLeft) })}
     </NativeText>
   );
 }

@@ -2,6 +2,8 @@ import type { ReactElement } from 'react';
 
 import type { EqualHeightSlot } from './equal-heights.types';
 
+export type NativeButtonVariant = 'filled' | 'secondary' | 'tonal' | 'text';
+
 export type NativeButtonProps = {
   label: string;
   onPress: () => void;
@@ -9,7 +11,7 @@ export type NativeButtonProps = {
    * 역할: `filled` 주 행동(action 빨강, 화면에 하나), `secondary` 주가 아닌 긍정 행동(옅은 빨강 tonal: 다시 시도 등),
    * `tonal` 취소·닫기·나중에(옅은 회색 pill), `text` 키보드 위 폼 footer의 보조 동작(중립 회색 글자, 2026-12-06).
    */
-  variant?: 'filled' | 'secondary' | 'tonal' | 'text';
+  variant?: NativeButtonVariant;
   disabled?: boolean;
   /**
    * 요청 진행 중: 라벨 자리에 네이티브 스피너를 보이고(버튼 크기·색 유지) 눌러도 아무 일도 하지 않는다.

@@ -47,7 +47,6 @@ export function LabeledField({ label, error, secureTextEntry, trailing, ...props
       </NativeText>
       <NativeField
         accessibilityLabel={label}
-        invalid={Boolean(error)}
         secureTextEntry={secureTextEntry && !revealed}
         // 비밀번호를 보이게 해도 iOS는 ASCII 키보드를 유지한다(한글 자판으로 바뀌지 않게). SecureField는 원래 ASCII라 영향 없다.
         // Android는 보이는 동안 `visible-password`(Compose `KeyboardType.PasswordVisible`, @expo/ui 58.1.0부터): Gboard가 입력값을 추천 줄에 띄우지 않는다.

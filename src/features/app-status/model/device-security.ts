@@ -2,6 +2,7 @@ import { type NativeModule, requireOptionalNativeModule } from 'expo';
 import * as Device from 'expo-device';
 
 import { env } from '@/shared/config/env';
+import { withTimeout } from '@/shared/lib/with-timeout';
 
 /**
  * 로컬 Expo 모듈 `modules/device-security`(Kotlin·Swift). 발견한 루팅·탈옥 신호 이름 목록을 돌려준다(비어 있으면 신호 없음).
@@ -64,15 +65,9 @@ async function evaluate(): Promise<DeviceSecurityVerdict> {
 /** 네이티브 신호 목록. 모듈 없음·오류·시간 초과는 `null`(판단 불가). */
 async function readSignals(): Promise<string[] | null> {
   if (!native) return null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), CHECK_TIMEOUT_MS);
-  });
   try {
-    return await Promise.race([native.getCompromiseSignalsAsync(), timeout]);
+    return (await withTimeout(native.getCompromiseSignalsAsync(), CHECK_TIMEOUT_MS)) ?? null;
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }

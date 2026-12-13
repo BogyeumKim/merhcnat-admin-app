@@ -407,7 +407,6 @@ export const ko: typeof en = {
     pushOn: '켜짐',
     pushOff: '꺼짐',
     pushUnknown: '확인 중',
-    pushUnavailable: '사용할 수 없음',
     pushHint: '알림 허용과 차단은 기기 설정에서 바꿀 수 있어요.',
     openSystem: '기기 설정 열기',
     general: '일반',
@@ -447,7 +446,7 @@ export const ko: typeof en = {
   notices: {
     close: '닫기',
     hideToday: "오늘 하루 보지 않기",
-    confirm: '확인',
+    confirm: '확인했어요',
     position: '{{index}} / {{count}}',
   },
 };

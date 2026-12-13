@@ -39,8 +39,6 @@ function assignRef(ref: Ref<TextInputRef> | undefined, instance: TextInputRef | 
 export function NativeFieldBase({
   style,
   textStyle,
-  // 박스 모양에 쓰지 않는다(아래 주석). TextInput으로 넘기지 않으려고 꺼내기만 한다.
-  invalid: _invalid,
   trailing,
   onFocus,
   onBlur,

@@ -3,6 +3,8 @@ import * as Crypto from 'expo-crypto';
 import * as Device from 'expo-device';
 import * as SecureStore from 'expo-secure-store';
 
+import { APP_PLATFORM, type AppPlatform } from '@/shared/config/app-platform';
+
 import { collectDeviceIntegrity, type DeviceIntegrity } from './device-integrity';
 import { loadDeviceSecret } from './device-secret';
 import { DEVICE_SECURE_KEYS, ensureFreshInstallHandled } from './fresh-install';
@@ -10,7 +12,7 @@ import { DEVICE_SECURE_KEYS, ensureFreshInstallHandled } from './fresh-install';
 export type DeviceInfo = {
   /** 설치 단위 랜덤 UUID. 앱 업데이트 후에도 유지되고, 재설치하면 새로 만든다(`fresh-install`). */
   deviceId: string;
-  platform: 'IOS' | 'ANDROID';
+  platform: AppPlatform;
   osVersion?: string;
   deviceModel?: string;
   appVersion?: string;
@@ -54,13 +56,12 @@ function getDeviceId() {
  * 로그인 시도마다 부른다: 무결성 nonce는 1회용이라 재시도에도 새로 받아야 한다.
  */
 export async function getDeviceInfo(): Promise<DeviceInfo> {
-  const isAndroid = process.env.EXPO_OS === 'android';
   const deviceId = await getDeviceId();
   const integrity = await collectDeviceIntegrity(deviceId);
 
   return {
     deviceId,
-    platform: isAndroid ? 'ANDROID' : 'IOS',
+    platform: APP_PLATFORM,
     osVersion: Device.osVersion ?? undefined,
     deviceModel: Device.modelName ?? undefined,
     appVersion: Application.nativeApplicationVersion ?? undefined,

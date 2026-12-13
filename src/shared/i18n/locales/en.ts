@@ -401,7 +401,6 @@ export const en = {
     pushOn: 'On',
     pushOff: 'Off',
     pushUnknown: 'Checking',
-    pushUnavailable: 'Not available',
     pushHint: 'Allowing or blocking notifications is done in your device settings.',
     openSystem: 'Open device settings',
     general: 'General',

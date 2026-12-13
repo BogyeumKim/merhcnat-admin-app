@@ -25,7 +25,7 @@ export function useSecondsLeft(endAt: number): number {
 }
 
 /** 185 -> "3:05". */
-export function formatClock(totalSeconds: number): string {
+export function formatCountdown(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;

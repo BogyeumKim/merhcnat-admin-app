@@ -1,4 +1,5 @@
 import { isApiError } from '@/shared/api/errors';
+import { APP_PLATFORM } from '@/shared/config/app-platform';
 import { translate } from '@/shared/i18n';
 import { STORAGE_KEYS, storage } from '@/shared/lib/storage';
 
@@ -257,7 +258,7 @@ async function enrollWithNewKey(): Promise<BiometricEnrollResult> {
       publicKey,
       jws: signed.jws,
       deviceSecret,
-      platform: process.env.EXPO_OS === 'android' ? 'ANDROID' : 'IOS',
+      platform: APP_PLATFORM,
     }));
   } catch (error) {
     await biometricKey.deleteKey().catch(() => undefined);

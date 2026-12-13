@@ -13,7 +13,10 @@ import {
 
 import { spacing, useNativeColors } from '@/shared/theme';
 
-import type { NativeButtonProps } from './native-button.types';
+import type { NativeButtonProps, NativeButtonVariant } from './native-button.types';
+
+type Colors = ReturnType<typeof useNativeColors>;
+type Modifier = ReturnType<typeof tint>;
 
 /** 라벨을 버튼이 받은 너비만큼 늘린다. 버튼 스타일이 배경을 전체 너비로 그린다. */
 const FILL_WIDTH = frame({ maxWidth: Infinity });
@@ -32,6 +35,20 @@ const FULL_WIDTH_STYLE = { width: '100%' } as const;
 /** 로딩 중에도 라벨을 투명하게 남겨 버튼 높이·폭이 바뀌지 않게 한다(스피너는 그 위에 겹친다). */
 const HIDDEN = opacity(0);
 const noop = () => {};
+/** variant별 버튼 모양. secondary: borderedProminent(universal filled)에 옅은 빨강 tint + 라벨 actionText(대비 5.5/7.5). */
+const SHAPE_MODIFIERS: Record<NativeButtonVariant, (colors: Colors) => Modifier[]> = {
+  filled: () => [SHAPE],
+  secondary: (colors) => [SHAPE, tint(colors.actionSurface)],
+  tonal: (colors) => [SHAPE, TONAL_STYLE, tint(colors.ink)],
+  text: () => [],
+};
+/** variant별 라벨·스피너 색. */
+const CONTENT_COLOR: Record<NativeButtonVariant, (colors: Colors) => string> = {
+  filled: (colors) => colors.onAction,
+  secondary: (colors) => colors.actionText,
+  tonal: (colors) => colors.ink,
+  text: (colors) => colors.secondaryText,
+};
 
 /**
  * 일반 SwiftUI 버튼은 라벨 높이(약 22pt)뿐이라 최소 터치 영역 44pt에 못 미친다. 패딩을 라벨 안쪽에 넣어 눌림 영역에 포함시킨다.
@@ -52,18 +69,9 @@ export function NativeButton({
   equalHeight,
 }: NativeButtonProps) {
   const colors = useNativeColors();
-  // secondary: borderedProminent(universal filled)에 옅은 빨강 tint + 라벨 actionText(대비 5.5/7.5).
-  const shapeModifiers =
-    variant === 'text'
-      ? []
-      : variant === 'tonal'
-        ? [SHAPE, TONAL_STYLE, tint(colors.ink)]
-        : variant === 'secondary'
-          ? [SHAPE, tint(colors.actionSurface)]
-          : [SHAPE];
+  const shapeModifiers = SHAPE_MODIFIERS[variant](colors);
   const buttonModifiers = accessibilityLabel ? [...shapeModifiers, accessibilityLabelModifier(accessibilityLabel)] : shapeModifiers;
-  const contentColor =
-    variant === 'secondary' ? colors.actionText : variant === 'filled' ? colors.onAction : variant === 'tonal' ? colors.ink : colors.secondaryText;
+  const contentColor = CONTENT_COLOR[variant](colors);
   // text: 중립 회색(빨강은 주 행동에만, 2026-12-06). 시스템 tint 대신 라벨 색을 직접 준다.
   const labelModifiers = variant === 'secondary' || variant === 'text' ? [LABEL, foregroundStyle(contentColor)] : [LABEL];
   const text = <Text modifiers={labelModifiers}>{label}</Text>;

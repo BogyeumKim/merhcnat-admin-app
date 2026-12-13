@@ -1,6 +1,7 @@
 import * as Application from 'expo-application';
 import { z } from 'zod';
 
+import { APP_PLATFORM, type AppPlatform } from '@/shared/config/app-platform';
 import { env } from '@/shared/config/env';
 import { getCurrentLanguage } from '@/shared/i18n';
 
@@ -16,13 +17,11 @@ const TIMEOUT_MS = 10_000;
  * 함께 오거나 둘 다 없어야 하며, 한쪽만 있거나 형식이 틀리면 400 `BAD_REQUEST`다. 그래서 설치 버전을 그 형식으로 읽지 못하면
  * (일부 개발 환경에서 `null`) 둘 다 보내지 않는다. 앱 실행 중 바뀌지 않으므로 모듈 로드 때 한 번만 만든다.
  */
-export type AppPlatform = 'IOS' | 'ANDROID';
-
 /** 헤더와 WebView 브리지(`auth.token`의 `appVersion`/`appPlatform`)가 같은 값을 쓴다. 형식에 맞지 않으면 둘 다 `null`. */
 export const APP_VERSION_INFO = ((): { appVersion: string; appPlatform: AppPlatform } | { appVersion: null; appPlatform: null } => {
   const appVersion = Application.nativeApplicationVersion;
   if (!appVersion || !/^\d+\.\d+\.\d+$/.test(appVersion)) return { appVersion: null, appPlatform: null };
-  return { appVersion, appPlatform: process.env.EXPO_OS === 'ios' ? 'IOS' : 'ANDROID' };
+  return { appVersion, appPlatform: APP_PLATFORM };
 })();
 
 const APP_VERSION_HEADERS: Readonly<Record<string, string>> =

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { AppPlatform } from '@/shared/api/client';
+import type { AppPlatform } from '@/shared/config/app-platform';
 import type { Language } from '@/shared/i18n';
 
 /**

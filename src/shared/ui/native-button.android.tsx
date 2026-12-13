@@ -20,7 +20,9 @@ import {
 import { spacing, useNativeColors } from '@/shared/theme';
 
 import { BUTTON_CONTENT_PADDING_HORIZONTAL, BUTTON_CONTENT_PADDING_VERTICAL, BUTTON_MIN_HEIGHT } from './native-button-metrics';
-import type { NativeButtonProps } from './native-button.types';
+import type { NativeButtonProps, NativeButtonVariant } from './native-button.types';
+
+type Colors = ReturnType<typeof useNativeColors>;
 
 /**
  * 56dp: Korpay 디자인 pill 버튼 높이 (Material 최소 터치 영역 48dp보다 큼). 고정 `height`가 아니라 최소 높이다:
@@ -45,6 +47,13 @@ const VISIBLE: typeof HIDDEN = [];
 const SPINNER = [size(20, 20)];
 const LEADING_GAP = { spacedBy: spacing.sm } as const;
 const noop = () => {};
+/** variant별 라벨·스피너 색. */
+const CONTENT_COLOR: Record<NativeButtonVariant, (colors: Colors) => string> = {
+  filled: (colors) => colors.onAction,
+  secondary: (colors) => colors.actionText,
+  tonal: (colors) => colors.text,
+  text: (colors) => colors.secondaryText,
+};
 
 /**
  * Material 3 버튼 (Android). 브랜드 `action` 색을 명시적으로 지정한다. 범용 `Button`은 Host가 생성한 Material 색상표에서
@@ -74,8 +83,7 @@ export function NativeButton({
   ];
   const common = { onClick: disabled ? undefined : loading ? noop : onPress, enabled: !disabled, modifiers };
   const padded = { ...common, contentPadding: CONTENT_PADDING };
-  const contentColor =
-    variant === 'tonal' ? colors.text : variant === 'secondary' ? colors.actionText : variant === 'filled' ? colors.onAction : colors.secondaryText;
+  const contentColor = CONTENT_COLOR[variant](colors);
   const content = (
     <Box
       contentAlignment="center"

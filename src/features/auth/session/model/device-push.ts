@@ -1,36 +1,28 @@
 import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
-import type * as NotificationsModule from 'expo-notifications';
+import {
+  AndroidImportance,
+  getExpoPushTokenAsync,
+  getPermissionsAsync,
+  requestPermissionsAsync,
+  setNotificationChannelAsync,
+} from 'expo-notifications';
 
 import { getSessionGeneration } from '@/shared/api/session-token';
 import { env } from '@/shared/config/env';
 
 import { updateDevice } from '../api/device-api';
 
-type Notifications = typeof NotificationsModule;
-
-/**
- * `expo-notifications`는 네이티브 모듈이다. 지연·선택적으로 로드한다: 모듈이 추가되기 전에 만든 빌드(또는
- * 로드할 수 없는 빌드)는 import 시점에 크래시하지 않고 푸시 등록을 건너뛴다.
- */
-async function loadNotifications(): Promise<Notifications | null> {
-  try {
-    return await import('expo-notifications');
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Expo 푸시 토큰, 발급할 수 없으면 `undefined`. 발급에는 앱 설정의 EAS 프로젝트 id(`eas init`),
  * Android의 Firebase(`google-services.json`), iOS의 Apple 푸시 자격 증명이 필요하며, 없으면
  * 알림 권한은 그대로 보고하고 토큰만 생략한다.
  */
-async function issuePushToken(Notifications: Notifications): Promise<string | undefined> {
+async function issuePushToken(): Promise<string | undefined> {
   const projectId: unknown = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
   if (typeof projectId !== 'string' || projectId.length === 0) return undefined;
   try {
-    return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+    return (await getExpoPushTokenAsync({ projectId })).data;
   } catch {
     return undefined;
   }
@@ -63,20 +55,17 @@ async function syncDevicePush({ prompt, onlyIfChanged }: { prompt: boolean; only
   if (syncing && onlyIfChanged) return;
   syncing = true;
   try {
-    const Notifications = await loadNotifications();
-    if (!Notifications) return;
-
     // Android 13+는 알림 채널이 있어야 권한 프롬프트를 띄운다.
     if (prompt && process.env.EXPO_OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
+      await setNotificationChannelAsync('default', {
         name: 'default',
-        importance: Notifications.AndroidImportance.DEFAULT,
+        importance: AndroidImportance.DEFAULT,
       });
     }
 
-    let permission = await Notifications.getPermissionsAsync();
+    let permission = await getPermissionsAsync();
     if (prompt && !permission.granted && permission.canAskAgain) {
-      permission = await Notifications.requestPermissionsAsync();
+      permission = await requestPermissionsAsync();
     }
     if (onlyIfChanged && permission.granted === syncedGranted) return;
 
@@ -85,7 +74,7 @@ async function syncDevicePush({ prompt, onlyIfChanged }: { prompt: boolean; only
     syncedGranted = null;
     await updateDevice(
       permission.granted
-        ? { expoPushToken: (await issuePushToken(Notifications)) ?? placeholderPushToken() }
+        ? { expoPushToken: (await issuePushToken()) ?? placeholderPushToken() }
         : { pushEnabled: false },
     );
     if (generation === getSessionGeneration()) syncedGranted = permission.granted;

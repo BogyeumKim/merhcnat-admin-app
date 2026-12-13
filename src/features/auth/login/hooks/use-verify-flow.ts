@@ -42,7 +42,7 @@ type VerifyStep = 'noContact' | 'device' | 'method' | 'code';
 export const RESENT_TOAST_ID = 'otp-resent';
 
 /** 단계가 바뀐 직후의 연타 잠금 시간: 새 단계의 같은 자리 버튼(기기 "변경" → 이메일 "인증번호 받기")이 두 번째 탭을 받지 않게 한다. */
-const STEP_SETTLE_MS = 500;
+export const STEP_SETTLE_MS = 500;
 
 /** 닫기 X·취소 버튼·발송 한도 오류가 모두 부른다. 이동 잠금으로 `back()`이 두 번 불려 로그인 화면까지 닫히지 않게 한다. */
 function leaveVerification() {
@@ -179,10 +179,12 @@ export function useVerifyFlow(challenge: ChallengeRequired) {
     isTotp,
     /** 서버가 코드 시간이 지났다고 거부함: 새 코드를 요청해야 한다(화면은 남은 시간 0초도 같은 상태로 본다). */
     expired: error?.code === 'OTP_EXPIRED',
-    /** 받을 곳 다시 고르기(문자 코드 전용). 입력 중이던 코드는 버린다: 다음 카드 선택이 새 코드를 보낸다. */
-    backToMethod: () => {
-      setSent(null);
-      clearError();
-    },
+    /** 받을 곳 다시 고르기(문자 코드 전용). 입력 중이던 코드는 버린다: 다음 카드 선택이 새 코드를 보낸다. 두 번째 탭이 수단 카드에 닿지 않게 잠깐 잠근다. */
+    backToMethod: () =>
+      runOnce((done) => {
+        setSent(null);
+        clearError();
+        setTimeout(done, STEP_SETTLE_MS);
+      }),
   };
 }

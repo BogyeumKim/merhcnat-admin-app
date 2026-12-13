@@ -8,7 +8,10 @@ export type LinkTextProps = {
   onPress: () => void;
   testID?: string;
   /** `strong`은 본문색(어두운) 링크(재전송 같은 액션), 기본값은 차분한 회색 링크. */
-  tone?: 'quiet' | 'strong';
-  /** 강조 액션 링크("인증번호 다시 받기", PDF p11): 굵은 글씨 + 본문색. `tone`보다 우선한다. */
-  strong?: boolean;
+  tone?: LinkTone;
 };
+
+export type LinkTone = 'quiet' | 'strong';
+
+/** 톤별 글자색(`useNativeColors()` 키). */
+export const LINK_TONE_COLOR = { quiet: 'secondaryText', strong: 'text' } as const satisfies Record<LinkTone, string>;
