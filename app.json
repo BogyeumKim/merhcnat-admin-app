@@ -2,7 +2,7 @@
   "expo": {
     "name": "korpay-merchant-admin",
     "slug": "korpay-merchant-admin",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "korpaymerchantadmin",
@@ -24,8 +24,9 @@
           "activator"
         ]
       },
-      "bundleIdentifier": "com.anonymous.korpay-merchant-admin",
-      "googleServicesFile": "./GoogleService-Info.plist"
+      "bundleIdentifier": "com.mmsmobile",
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "buildNumber": "1"
     },
     "android": {
       "adaptiveIcon": {
@@ -35,8 +36,9 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.korpaymerchantadmin",
-      "googleServicesFile": "./google-services.json"
+      "package": "com.korpay.mms",
+      "googleServicesFile": "./google-services.json",
+      "versionCode": 42
     },
     "plugins": [
       "expo-router",
