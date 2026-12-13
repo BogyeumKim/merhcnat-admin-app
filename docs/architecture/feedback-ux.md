@@ -77,7 +77,7 @@
 | `react-native-toast-message` | JS 뷰, 완전 커스텀(스타일을 직접), 순수 JS라 Expo Go에서도 동작. 한 가이드는 "특별한 의견이 없으면 기본 선택"이라 소개 |
 | `burnt` | 네이티브 토스트(iOS SPIndicator/AlertKit, Android ToastAndroid). 스타일 거의 불가, 겹침/갱신 없음, 개발 빌드 필요 |
 
-- 이 프로젝트는 이미 Reanimated 4.7, gesture-handler 3.3, screens 4.30, safe-area, worklets 0.13을 갖췄고 sonner-native 0.27.0의 peer 요건(Reanimated ≥ 4.1, gesture-handler ≥ 2.28, screens ≥ 4.16, worklets ≥ 0.6.1, svg ≥ 15.12)을 만족한다. 추가 설치는 `react-native-svg`뿐이다. 최근 Expo SDK 57 + Reanimated 4 스택에서 선택한 사례가 있다(GitHub 이슈, 2차 출처).
+- 이 프로젝트는 이미 Reanimated 4.7, gesture-handler 3.3, screens 4.30, safe-area, worklets 0.13을 갖췄고 sonner-native 0.28.0(2026-12-13 업그레이드: 0.27.0은 Reanimated 훅에 의존성 배열을 넘겨 네이티브에서 "Dependencies should only be used on the web" 경고가 났다)의 peer 요건(Reanimated ≥ 4.1, gesture-handler ≥ 2.28, screens ≥ 4.16, worklets ≥ 0.6.1, svg ≥ 15.12)을 만족한다. 추가 설치는 `react-native-svg`뿐이다. 최근 Expo SDK 57 + Reanimated 4 스택에서 선택한 사례가 있다(GitHub 이슈, 2차 출처).
 - gesture-handler 3.x에서도 sonner-native가 쓰는 `Gesture.Pan()/Tap()/Race()`는 `Gesture`로 export된다 (레거시 빌더 API, 설치본 확인). 실제 동작은 기기 확인 필요.
 - 라이브러리 README는 "Reanimated 3"이라고 적지만 peer 의존성은 `^4.1.1`이다 (README가 오래됨).
 - 교체 가능성: 앱 코드는 `sonner-native`를 직접 import하지 않고 `shared/ui/toast.ts`(`showErrorToast`/`showSuccessToast`)만 쓴다.
