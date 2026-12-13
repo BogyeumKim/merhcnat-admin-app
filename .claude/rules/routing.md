@@ -20,7 +20,7 @@ paths:
 - 보호할 화면은 `(tabs)` 같은 그룹 단위로 `Stack.Protected guard={isSignedIn}` 안에 선언한다. 비로그인 화면(`sign-in`)은 `guard={!isSignedIn}` (`isSignedIn` = `userType !== null`).
 - 로그인 완료는 `completeSignIn(userType)`, 로그아웃은 `signOutLocally()`만 쓴다.
 - 루트 스택 anchor는 `sign-in`(`src/app/_layout.tsx` `unstable_settings`): 로그아웃 상태로 시작할 때 막힌 `(tabs)` 대신 갈 화면이다. 없으면 Expo Router가 파일 순서상 첫 화면(`verify` 시트)을 스택 첫 화면(카드)으로 띄웠다. anchor는 콜드 스타트·딥링크에만 쓰인다.
-- 알려진 개발 경고(그대로 둔다, 2026-12-13 결정): 인증번호 로그인이 끝날 때 `Route "verify" uses presentation "formSheet" but is the first screen in its native stack…`가 실행마다 한 번 뜬다. expo-router 58.0.34가 가드가 바뀌면 포커스된 `verify`만 남기고 나머지를 지운 뒤(`REMOVE_ROUTES`) 대체 화면 `(tabs)`로 바꾸는(`GuardFallbackReplace`) 한 렌더 사이의 상태다. 개발 전용이고 사용자 동작은 같다. 시트를 먼저 닫으면 경고는 사라지지만 화면 전환이 바뀌고, LogBox 필터는 억제라 쓰지 않는다.
+- 인증번호 로그인이 끝날 때 뜨던 개발 경고 `Route "verify" uses presentation "formSheet" but is the first screen in its native stack…`(가드가 바뀐 한 렌더 동안 포커스된 `verify`만 남던 expo-router 58.0.34 동작, 그대로 두기로 결정)는 expo-router 58.1.0에서 더 나오지 않는다(2026-12-13 Duo 확인). 다시 나오면 같은 원인이며 LogBox 필터로 숨기지 않는다.
 
 ## 딥링크 (외부 링크)
 
