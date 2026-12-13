@@ -19,6 +19,7 @@ paths:
 - 세션 상태는 `features/auth`의 `useSession()`(zustand, 메모리 전용). 토큰은 저장하지 않는다 (`.claude/rules/auth-jwt.md`).
 - 보호할 화면은 `(tabs)` 같은 그룹 단위로 `Stack.Protected guard={isSignedIn}` 안에 선언한다. 비로그인 화면(`sign-in`)은 `guard={!isSignedIn}` (`isSignedIn` = `userType !== null`).
 - 로그인 완료는 `completeSignIn(userType)`, 로그아웃은 `signOutLocally()`만 쓴다.
+- 루트 스택 anchor는 `sign-in`(`src/app/_layout.tsx` `unstable_settings`): 로그아웃 상태로 시작할 때 막힌 `(tabs)` 대신 갈 화면이다. 없으면 Expo Router가 파일 순서상 첫 화면(`verify` 시트)을 스택 첫 화면(카드)으로 띄웠다. anchor는 콜드 스타트·딥링크에만 쓰인다.
 
 ## 딥링크 (외부 링크)
 

@@ -31,11 +31,16 @@ ensureFreshInstallHandled();
 checkDeviceSecurity();
 
 /**
- * 로그인 시트는 로그인 화면 위에 의도적으로 띄운다. 로그인 그룹이 스택의 첫 화면일 때 Expo Router가 경고하므로 이를 감수한다.
- * 차단 화면(점검·업데이트)은 스택을 비우고 단독으로 남기므로(뒤로 돌아갈 화면이 없어야 함) 카드로 그려진다는 같은 경고를 감수한다.
+ * 루트 스택의 기본 화면(anchor): 로그아웃 상태로 시작하면 `(tabs)`가 막혀 Expo Router가 대신 보여줄 화면을 고르는데,
+ * anchor가 없으면 파일 순서상 첫 화면(`verify` 시트)을 스택의 첫 화면(카드)으로 잠깐 띄웠다. anchor는 콜드 스타트·딥링크에만 쓰이고
+ * 앱 안 이동(시트 열기 등)은 바꾸지 않는다. 로그인 상태에서는 `sign-in`이 막혀 있어 지금처럼 남은 첫 화면(`(tabs)`)으로 간다.
+ */
+export const unstable_settings = { anchor: 'sign-in' };
+
+/**
+ * 차단 화면(점검·업데이트)은 스택을 비우고 단독으로 남기므로(뒤로 돌아갈 화면이 없어야 함) 카드로 그려진다는 경고를 감수한다.
  */
 LogBox.ignoreLogs([
-  'uses presentation "formSheet" but is the first screen in its native stack',
   'uses presentation "fullScreenModal" but is the first screen in its native stack',
   'Sending `onAnimatedValueUpdate` with no listeners registered',
 ]);
