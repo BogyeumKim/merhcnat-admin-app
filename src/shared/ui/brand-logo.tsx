@@ -13,7 +13,7 @@ const brandLogoWidth = (height: number) => height * LOGO_ASPECT_RATIO;
 
 /**
  * Korpay 가로 로고 (심벌 + 워드마크, 브랜드 가이드 Option 01). SVG는 `expo-image`가 네이티브로 디코딩한다 (캐시되며 벡터 유지).
- *  심벌 윗선과 K는 브랜드 레드로 채우고 나머지(심벌 남색 선, 글자)는 `svgVariables`(SDK 58)로 테마를 따르므로 다크 모드용 에셋이 따로 필요 없다.
+ *  심벌 윗선과 K는 브랜드 레드로 채우고 나머지(심벌 짙은 선, 글자)는 `svgVariables`(SDK 58)로 테마를 따르므로 다크 모드용 에셋이 따로 필요 없다.
  *  다른 로고를 쓰려면 `korpay-logo.svg`(또는 PNG)를 교체하고 `LOGO_ASPECT_RATIO`를 갱신한다.
  */
 export function BrandLogo({ height = 44 }: { height?: number }) {

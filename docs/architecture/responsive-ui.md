@@ -158,10 +158,10 @@
 
 ## 4. 로고(SVG)
 
-- 2026-12 리브랜딩: 새 심벌(두 고리가 맞물린 K "flow loop", 윗선 Korpay Red `#E61E38`, 아랫선 Deep Trust Navy `#0F172A`)과 브랜드 가이드의 Option 01(심벌과 워드마크를 나란히, 워드마크의 K 유지)을 따른다. 원본은 래스터 그림뿐이라 모양을 기하 도형(굵기 같은 선, 둥근 모서리, 겹치는 곳의 작은 틈)으로 다시 그렸다.
+- 2026-12 리브랜딩: 새 심벌(두 고리가 맞물린 K "flow loop", 윗선 빨강, 아랫선 짙은 색)과 브랜드 가이드의 Option 01(심벌과 워드마크를 나란히, 워드마크의 K 유지)을 따른다. 원본은 래스터 그림뿐이라 모양을 기하 도형(굵기 같은 선, 둥근 모서리, 겹치는 곳의 작은 틈)으로 다시 그렸다. 색은 가이드의 `#E61E38`/`#0F172A` 대신 앱의 기존 색을 쓴다(2026-12-13 사용자 결정): 빨강은 테마 `brand` `#ff003a`, 짙은 선은 워드마크 글자와 같은 `korpay-ink`(라이트 `#2D3640`, 다크 `#F2F6FF`).
 - `assets/images/korpay-symbol.svg`(심벌 단독)와 `assets/images/korpay-logo.svg`(viewBox `0 0 232.4 56.83`: 심벌 + 워드마크 `Korpay`, Poppins SemiBold(SIL OFL 1.1)를 윤곽선으로 변환, K 전체 브랜드 빨강)를 `expo-image`로 렌더한다 (`BrandLogo height={…}`). 이미 설치돼 있고 SVG를 네이티브 디코더로 그리며 캐시된다.
-- 앱 아이콘(iOS `assets/expo.icon` 레이어, `icon.png`, Android 적응형 전경·배경·단색)과 스플래시(`splash-logo*.png`, 심벌만)는 같은 심벌에서 만든다. 다크 스플래시·다크 아이콘은 남색 선을 `#F8FAFC`로 바꾼다.
-- SDK 58 `svgVariables`로 심벌 남색 선과 글자 색만 바꾼다: `--korpay-ink`(다크 모드 대응). 심벌 윗선과 K의 빨강은 고정 색. `var(--x, 기본값)`이라 변수를 안 줘도 기본색으로 그려진다 (Expo 문서).
+- 앱 아이콘(iOS `assets/expo.icon` 레이어, `icon.png`, Android 적응형 전경·배경·단색)과 스플래시(`splash-logo*.png`, 심벌만)는 같은 심벌에서 만든다. 래스터 파일의 짙은 선은 `#2D3640`, 다크 스플래시·다크 아이콘은 흰색 `#FFFFFF`로 바꾸고 빨강은 그대로 둔다.
+- SDK 58 `svgVariables`로 심벌 짙은 선과 글자 색만 바꾼다: `--korpay-ink`(다크 모드 대응). 심벌 윗선과 K의 빨강은 고정 색. `var(--x, 기본값)`이라 변수를 안 줘도 기본색으로 그려진다 (Expo 문서).
 - 테마 빨강 `brand` `#ff003a`(레거시 `CustomColor.mainColor`)는 흰색과 3.95:1이라 **텍스트/버튼 색으로 쓰지 않는다** (로고 같은 그래픽은 대비 규정에서 제외). 버튼/링크는 `action` 색.
 - **iOS 시스템 SVG 디코더 제약**: `A/a`(타원 호) 명령이 일부 깨질 수 있다고 문서가 경고 → 로고는 `M/L/H/V/C/Q`만 쓴다 (둥근 타일도 `rect rx`가 아니라 C 곡선 path). 호 명령을 추가하지 않는다.
 - Expo의 `react-native-svg` 문서는 SVG를 컴포넌트로 바꿔 쓰는 방식(SVGR)이다. 정적 로고에는 필요 없어 로고에는 쓰지 않았다. (`react-native-svg`는 `sonner-native`의 peer 의존성으로 설치돼 있다.)
