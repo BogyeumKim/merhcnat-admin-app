@@ -102,8 +102,7 @@
         {
           "url": "https://sentry.io/",
           "organization": "korpay-za",
-          "project": "merchant-app",
-          "disableAutoUpload": true
+          "project": "merchant-app"
         }
       ],
       "@react-native-firebase/app",

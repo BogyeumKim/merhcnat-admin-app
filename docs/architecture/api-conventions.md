@@ -123,7 +123,7 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
 - **서버 추적 연결:** 응답 헤더 `X-Request-Id` = OpenTelemetry traceId(소문자 hex 32자, `/^[0-9a-f]{32}$/`만 수락, 서버 반영 전에는 없을 수 있음). breadcrumb `data.server_trace_id`와 이벤트 태그 `server_trace_id`로 싣는다. 앱은 서버로 추적 헤더(`sentry-trace`·`baggage`·`traceparent`)를 보내지 않는다(`tracePropagationTargets: []`, 성능 측정을 켜도 헤더는 보내지 않는다).
 - **보내지 않는 것:** `sendDefaultPii: false`, 사용자(`user`, 로그인 아이디 포함), 요청·응답 헤더(`Authorization` 포함)·본문·쿠키·쿼리 문자열, 토큰·비밀번호·인증번호·`deviceSecret`·`deviceId`·설치 식별자처럼 보이는 키, JWT 모양 문자열. 세션 리플레이·스크린샷·뷰 계층·프로파일링·세션 추적(설치 식별자 포함) 끔. console breadcrumb 끔.
 - **한계:** 정리(`beforeSend`/`beforeBreadcrumb`)는 JS 이벤트에만 걸린다. 네이티브 크래시는 네이티브 SDK가 보내며 `sendDefaultPii: false`만 적용된다.
-- **대기 중:** 소스맵 업로드용 `SENTRY_AUTH_TOKEN`(빌드 환경 변수, 커밋 금지). 받기 전까지 플러그인 `disableAutoUpload: true`로 빌드 중 업로드를 건너뛴다. 받은 뒤 이 값을 지운다.
+- **소스맵·디버그 파일 업로드:** 출시용 빌드 때 `SENTRY_AUTH_TOKEN`(조직 키, 권한 `org:ci` = 업로드만, 이름 `merchant-app-build-upload`)으로 자동 업로드한다. 키는 `.env.local`(git 제외)이나 빌드 환경 변수에만 두고, 앱에 들어가는 `EXPO_PUBLIC_*`·`app.json`에는 넣지 않는다.
 
 ## 10. 사용 분석: Firebase Analytics (2026-12-13)
 
