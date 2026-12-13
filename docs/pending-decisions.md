@@ -27,7 +27,7 @@
 | T2 | 홈을 "길게"로 방향 변경 | `docs/architecture/home-menu.md`의 "홈은 짧게" 방침을 바꾼다. 추가할 정보는 사용자가 토스·당근 화면을 보여준 뒤 정한다(조사는 미리). | 앱 홈 |
 | T3 | iPhone Duo 반쯤 접힘(tabletop/book 자세) | iPhone Duo half-folded (tabletop/book posture): switching home 2:1 to 1:1 or avoiding the fold needs posture info. SDK 58 `expo-hinge` gives only angle/status (no fold rect) and its docs say "Use hinge state for interactions and effects, not for layout"; third-party foldable libs have <10 stars. Deferred by user 2026-12-06. | 앱 홈, `src/shared/theme/layout.ts` |
 | T4 | 빠른 로그인(추후) | 빠른 로그인(추후): OS 비밀번호 저장·자동 완성 연동. Android는 삼성패스(Android 자동 완성 서비스, Google 비밀번호 관리자도 같은 경로), iOS는 iCloud 키체인 '암호 자동 완성'(Face ID/Touch ID로 저장된 아이디·비밀번호 채움, Associated Domains webcredentials 필요). 앱이 따로 저장하지 않고 OS 저장소를 쓴다. 현재 로그인 방식(아이디·비밀번호 + 2단계 인증, 매 실행)은 유지. | 로그인 |
-| T5 | 앱 아이콘 | 앱 아이콘: 실제 Korpay 아이콘 이미지 받은 뒤 교체(추후). | `app.json`, `assets/images` |
+| T5 | 앱 아이콘 | 앱 아이콘: 실제 Korpay 아이콘 이미지 받은 뒤 교체(추후). | `app.config.ts`, `assets/images` |
 
 ## 서버 계약 후보 (2026-12-06 서버 초안, 도메인 답변 대기)
 
@@ -68,6 +68,7 @@
 
 | 날짜 | 결정 |
 |---|---|
+| 2026-12-13 | (사용자) 결제 요청 금액은 서버 long, 상한 9,999,999,999원(99억), DB는 BIGINT 이상. 서버에 결제 요청 API가 아직 없어 만들 때 적용(서버 세션 기록). 중복 요청 방지(멱등 키)는 이번에 넣지 않는다(사용자 제외 결정). 앱 Sentry 연동 승인(서버 traceId 연결, 로그인 아이디 미전송 기본). Firebase Analytics 사용자 ID는 서버가 사용자마다 한 번 만든 무작위 analytics_id(UUID, push token 저장 표, MMS에는 일련번호 없음)를 로그인 응답 `analyticsId`로 받아 쓴다(아이디 원문·해시 금지). |
 | 2026-12-10 | (사용자) 생체 인증 "이 기기에서만 해제"(device-only revoke) 기능은 만들지 않는다. 다시 제안하지 않는다. |
 | 2026-12-09 | (사용자) 진동(햅틱) 피드백은 넣지 않는다(앱·웹 모두, `expo-haptics` 미도입). 시스템 기본 진동(iOS 스위치·당겨서 새로고침)은 그대로. 폴더 정리 승인: 앱 `app-status` 통합·기능↔서버 도메인 표·`auth` 하위 영역, 웹 `pages/`·`widgets/scoped-list`(웹 5558978). |
 | 2026-12-08 | (사용자) 작은 화면(SE, 펼친 Fold) 로그인: 입력 중 로그인 버튼이 키보드 밑에 있는 현재 동작을 그대로 둔다. 키보드 완료 키로 닫은 뒤 로그인한다. 완료 키 즉시 로그인·keyboard-controller 도입은 하지 않는다. |

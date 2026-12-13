@@ -38,7 +38,7 @@ export function useBiometricVerify(callbacks?: UseMutationCallback<BiometricVeri
     onMutate: () => callbacks?.onMutate?.(),
     onSuccess: ({ result, authenticated }) => {
       if (authenticated) {
-        completeSignIn(authenticated, getAuthChallenge()?.enteredUserId ?? null);
+        completeSignIn(authenticated, 'biometric', getAuthChallenge()?.enteredUserId ?? null);
         void registerDevicePush();
       }
       callbacks?.onSuccess?.(result);

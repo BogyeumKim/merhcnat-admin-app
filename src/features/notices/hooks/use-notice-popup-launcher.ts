@@ -1,10 +1,11 @@
 import { router, usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
-import { useBiometricFollowUpPending } from '@/features/auth';
+import { getAccountKey, useBiometricFollowUpPending } from '@/features/auth';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
 import { openSheet } from '@/shared/lib/open-sheet';
 
+import { getAcknowledgedIds } from '../model/acknowledged';
 import { getHiddenTodayIds } from '../model/hidden-today';
 import { requiredNoticesOf, sheetNoticesOf } from '../model/notice-queue';
 import { markNoticeShown, wasNoticeShown } from '../model/shown-store';
@@ -39,7 +40,7 @@ export function useNoticePopupLauncher(): void {
 
   useEffect(() => {
     if (!data || biometricPending) return;
-    const hasRequired = requiredNoticesOf(data).length > 0;
+    const hasRequired = requiredNoticesOf(data, getAcknowledgedIds(getAccountKey())).length > 0;
     const hasSheet = sheetNoticesOf(data, getHiddenTodayIds()).length > 0;
     let step: Step = hasRequired ? 'required' : hasSheet ? 'sheet' : 'done';
     let attempts = 0;

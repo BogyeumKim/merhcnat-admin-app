@@ -6,7 +6,7 @@ import { STORAGE_KEYS, storage } from '@/shared/lib/storage';
 import { biometricKey, keyIdOf, type SignResult } from './biometric-key';
 import { hasMarker, readKeyId, readOwner, setMarker, writeKeyId, writeOwner } from './biometric-markers';
 import { getBiometricSession, refreshBiometricStatus, setBiometricBusy } from './biometric-status';
-import { assembleJws, jwsSigningInput } from './jws';
+import { assembleJws, isSignableChallenge, jwsSigningInput } from './jws';
 import { loadDeviceSecret } from '../../session/model/device-secret';
 import type { Authenticated, BiometricChallenge, VerifyApiResult } from '../../shared/model/schemas';
 import { biometricApi } from '../api/biometric-api';
@@ -84,8 +84,7 @@ type ChallengePurpose = 'LOGIN' | 'ENROLL';
 /**
  * 챌린지 → JWS 서명 입력 → 생체 프롬프트 안에서 하드웨어 서명(DER) → JWS compact(ES256 r‖s).
  * 서버 claims는 그대로 복사하고 `iat`(초)만 더한다(서버 허용 ±300초, 실제 만료는 서버의 120초). `exp`는 선택이라 넣지 않는다(기기 시계 오차로 거부될 여지를 없앤다).
- * 서명 전에 용도를 확인한다: 다른 용도의 challenge에는 프롬프트 없이 서명하지 않는다(`failed`).
- * `aud`·`azp`의 기대값 상수는 이 저장소 문서에서 확인하지 못해 형식(비어 있지 않음, `schemas.ts`)만 본다(서버 세션 확인 대기).
+ * 서명 전에 용도와 `aud`·`azp`를 확인한다(`isSignableChallenge`): 하나라도 다르면 프롬프트 없이 서명하지 않는다(`failed`).
  */
 async function signChallenge(
   challenge: BiometricChallenge,
@@ -93,7 +92,7 @@ async function signChallenge(
   title: string,
   cancelLabel: string,
 ): Promise<SignedChallenge> {
-  if (challenge.claims.purpose !== purpose) return { status: 'failed' };
+  if (!isSignableChallenge(challenge.claims, purpose)) return { status: 'failed' };
   const claims = { ...challenge.claims, iat: Math.floor(Date.now() / 1000) };
   const signingInput = jwsSigningInput(JWS_HEADER, claims);
   const signed = await biometricKey.sign(signingInput, {

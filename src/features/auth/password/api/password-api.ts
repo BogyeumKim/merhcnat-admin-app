@@ -1,7 +1,8 @@
 import { apiTokenJson } from '@/shared/api/client';
 import { ApiError } from '@/shared/api/errors';
-import { setAccessToken } from '@/shared/api/session-token';
+import { getAccessToken, setAccessToken } from '@/shared/api/session-token';
 import { env } from '@/shared/config/env';
+import { identifyAnalyticsUser } from '@/shared/observability/analytics';
 
 import { completeLogin } from '../../session/api/login-completion';
 import { UserType } from '../../session/model/user-type';
@@ -24,6 +25,8 @@ export async function changePassword(input: ChangePasswordInput): Promise<void> 
     body: input,
   });
   adoptIssuedToken(data.accessToken);
+  // 새 토큰이 실제로 적용됐을 때만(요청 중 로그아웃했으면 건너뜀).
+  if (getAccessToken() === data.accessToken) identifyAnalyticsUser(data.analyticsId);
 }
 
 /** 개발 전용 대역의 연속 오류 횟수(서버처럼 5번째에 잠김). 성공하면 0. */

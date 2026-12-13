@@ -47,7 +47,7 @@ export function useChangePassword(variant: PasswordChangeVariant, callbacks?: Us
       // `voluntary`는 새 토큰이 이미 적용돼 더 할 일이 없다.
       if (result) {
         // 아이디를 세션으로 넘긴 뒤 토큰을 버린다(순서 주의).
-        completeSignIn(result, getTempPasswordUserId());
+        completeSignIn(result, 'temp_password', getTempPasswordUserId());
         clearTempPasswordToken();
         void registerDevicePush();
       }

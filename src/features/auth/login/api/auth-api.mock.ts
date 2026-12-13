@@ -2,9 +2,10 @@ import { ApiError } from '@/shared/api/errors';
 import { getSessionGeneration, notifyUnauthorized, setAccessToken } from '@/shared/api/session-token';
 
 import type { AuthApi } from './auth-api.types';
-import { isMockBiometricEnrolled, mockBiometricChallenge, mockBiometricKeyIdPrefix } from '../../biometric/api/biometric-api.mock';
+import { isMockBiometricEnrolled, mockBiometricChallenge, mockBiometricKeyIdPrefix, mockDeviceSecret } from '../../biometric/api/biometric-api.mock';
+import { completeLogin } from '../../session/api/login-completion';
 import { UserType } from '../../session/model/user-type';
-import type { Authenticated, ChallengeOption, DeviceState, LoginApiResult } from '../../shared/model/schemas';
+import type { Authenticated, ChallengeOption, DeviceState, LoginApiResult, ServerLoginSuccess } from '../../shared/model/schemas';
 import { maskUserId } from '../model/mask-user-id';
 
 /**
@@ -65,16 +66,23 @@ const ACCOUNTS: Record<string, MockAccount> = {
   tempotp: { userType: UserType.Mid, loginType: 1, deviceState: 'NONE' },
 };
 
-/** 로그인 완료 본문의 대역. 메시지 코드 계정(`loginType` 1)만 생체 로그인 대상이다. 등록 여부는 생체 mock이 기억한다. */
-const authenticated = (userType: UserType, loginType: 0 | 1 = 1): Authenticated => ({
-  status: 'AUTHENTICATED',
-  userType,
-  biometric: {
-    eligible: loginType === 1,
-    enrolled: loginType === 1 && isMockBiometricEnrolled(),
-    keyId: loginType === 1 ? mockBiometricKeyIdPrefix() : undefined,
-  },
-});
+/**
+ * 로그인 완료 본문(`step: SUCCESS`)의 대역. 실제 응답과 같은 `completeLogin`을 거쳐 토큰을 적용하고, 본문에 `deviceSecret`이
+ * 있으면 저장한다. 메시지 코드 계정(`loginType` 1)만 생체 로그인 대상이다. 등록 여부는 생체 mock이 기억한다.
+ */
+const loginSuccess = (userType: UserType, loginType: 0 | 1 = 1, extra: Partial<ServerLoginSuccess> = {}): Promise<Authenticated> =>
+  completeLogin(
+    {
+      step: 'SUCCESS',
+      userType,
+      accessToken: MOCK_TOKEN,
+      loginType,
+      biometricEnrolled: loginType === 1 && isMockBiometricEnrolled(),
+      biometricKeyId: loginType === 1 ? mockBiometricKeyIdPrefix() : undefined,
+      ...extra,
+    },
+    setAccessToken,
+  );
 
 type MockChallenge = { userId: string; account: MockAccount; attempts: number };
 const challenges = new Map<string, MockChallenge>();
@@ -113,8 +121,7 @@ export const mockAuthApi: AuthApi = {
     // 개발용 단축: 1234 / 1234 는 바로 메인(탭) 화면으로 이동한다.
     if (id === '1234') {
       if (password !== '1234') throw invalidCredentials();
-      setAccessToken(MOCK_TOKEN);
-      return authenticated(UserType.Mid);
+      return loginSuccess(UserType.Mid);
     }
 
     switch (id) {
@@ -133,12 +140,12 @@ export const mockAuthApi: AuthApi = {
       case 'idle': {
         // 로그인 후 몇 초 뒤 서버가 세션을 끊어(유휴 타임아웃) 로그아웃 안내를 확인할 수 있게 한다.
         // 그사이 로그아웃했으면(세션 세대가 바뀜) 다음 세션을 끊지 않는다: 실제 401도 요청 시점의 세대가 같을 때만 처리된다.
-        setAccessToken(MOCK_TOKEN);
+        const result = await loginSuccess(UserType.Mid);
         const generation = getSessionGeneration();
         setTimeout(() => {
           if (getSessionGeneration() === generation) notifyUnauthorized('SESSION_EXPIRED');
         }, 6000);
-        return authenticated(UserType.Mid);
+        return result;
       }
       case 'blocked':
         throw new ApiError({ status: 400, code: 'UNSUPPORTED_LOGIN_TYPE' });
@@ -156,8 +163,7 @@ export const mockAuthApi: AuthApi = {
         });
       }
       case 'merchant':
-        setAccessToken(MOCK_TOKEN);
-        return authenticated(UserType.Mid);
+        return loginSuccess(UserType.Mid);
     }
 
     const account = ACCOUNTS[id];
@@ -166,8 +172,7 @@ export const mockAuthApi: AuthApi = {
 
     // 등록된 기기의 메시지 코드 계정은 코드가 필요 없다(서버가 결정하며 mock은 이를 따른다).
     if (account.loginType === 1 && account.deviceState === 'MATCH' && id !== 'lockotp' && id !== 'bio') {
-      setAccessToken(MOCK_TOKEN);
-      return authenticated(account.userType, account.loginType);
+      return loginSuccess(account.userType, account.loginType);
     }
 
     const challengeToken = `mock-challenge-${Date.now()}-${challenges.size}`;
@@ -242,8 +247,8 @@ export const mockAuthApi: AuthApi = {
       return { status: 'TEMP_PASSWORD_REQUIRED', challengeToken: `mock-temp-${Date.now()}` };
     }
     challenges.delete(challengeToken);
-    setAccessToken(MOCK_TOKEN);
-    return authenticated(challenge.account.userType, challenge.account.loginType);
+    // 서버처럼 인증번호를 통과할 때마다 새 기기 비밀키를 준다(회전). 명백한 더미 값이다.
+    return loginSuccess(challenge.account.userType, challenge.account.loginType, { deviceSecret: mockDeviceSecret() });
   },
 
   /** 서버처럼 항상 성공한다(멱등). 지연은 로그아웃 확인 후 화면이 서버 응답을 기다리는 동안의 모습 확인용. */

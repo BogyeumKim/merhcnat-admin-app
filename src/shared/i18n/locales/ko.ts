@@ -48,6 +48,7 @@ export const ko: typeof en = {
   },
   errors: {
     screenTitle: '문제가 발생했어요',
+    supportCode: '오류 코드 {{code}}',
     UNKNOWN: '일시적인 문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
     INVALID_CREDENTIALS: '아이디 또는 비밀번호가 맞지 않아요.',
     UNSUPPORTED_LOGIN_TYPE: '이 계정 유형은 앱에서 로그인할 수 없어요.',
@@ -130,6 +131,11 @@ export const ko: typeof en = {
           title: 'Google OTP 앱을 쓸 수 없어요',
           body: '휴대폰 변경 등으로 인증 앱을 쓸 수 없으면 고객센터에서 OTP를 다시 등록하도록 도와드려요.',
           prepare: '준비: 아이디 · 사업자번호',
+        },
+        signUp: {
+          title: '회원가입을 하고 싶어요',
+          body: '개인 회원가입은 할 수 없어요. Korpay와 계약한 가맹점·영업점만 이용할 수 있고, 계약하면 담당자가 아이디를 알려드려요. 계약이나 계정 발급이 궁금하면 아래 카카오톡이나 전화로 문의해 주세요.',
+          prepare: '준비: 사업자번호',
         },
       },
     },

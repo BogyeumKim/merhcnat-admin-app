@@ -63,3 +63,6 @@ coverage/
 # @generated expo skills start
 .claude/skills/expo-sqlite
 # @generated expo skills end
+
+# Sentry 네이티브 초기화 옵션(DSN 포함): 출시용 prebuild가 만든다(app.config.ts)
+sentry.options.json

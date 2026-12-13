@@ -35,7 +35,7 @@ export function useVerifyCode(callbacks?: UseMutationCallback<VerifyResult>) {
     onMutate: () => callbacks?.onMutate?.(),
     onSuccess: (result) => {
       if (result.status === 'AUTHENTICATED') {
-        completeSignIn(result, getAuthChallenge()?.enteredUserId ?? null);
+        completeSignIn(result, 'otp', getAuthChallenge()?.enteredUserId ?? null);
         void registerDevicePush();
       }
       callbacks?.onSuccess?.(result);

@@ -50,4 +50,4 @@ docs/
 | react-native-reanimated / worklets | 4.7.1 / 0.13.0 |
 | typescript | ~6.0.3 |
 
-`app.json`: `platforms: ["ios", "android"]` (web 제거), `experiments.typedRoutes`, `experiments.reactCompiler` 활성.
+`app.config.ts`: `platforms: ["ios", "android"]` (web 제거), `experiments.typedRoutes`, `experiments.reactCompiler` 활성.

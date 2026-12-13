@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
 import { useWindowLayout } from '@/shared/theme';
 
-export const HELP_ITEMS = ['id', 'pw', 'lock', 'phone', 'otp'] as const;
+/** 로그인 문제 → 계정이 없는 경우(회원가입) 순. 계약 전용 서비스라 가입 화면 대신 여기서 안내한다(`docs/architecture/login-ui.md`). */
+export const HELP_ITEMS = ['id', 'pw', 'lock', 'phone', 'otp', 'signUp'] as const;
 export type HelpItemId = (typeof HELP_ITEMS)[number];
 
 /** 보통 처음 펼쳐 두는 항목(디자인 1-3). */

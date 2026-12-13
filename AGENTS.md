@@ -38,7 +38,7 @@ npx expo install --fix       # 호환되지 않는 버전 수정
 - UI는 `@expo/ui`(네이티브 스크롤·키보드). 예외: 직접 디자인한 카드 화면(홈)은 RN `View`/`Text`/`ScrollView`/`Pressable`(2026-12-02 사용자 결정, 폼·시트·설정은 계속 `@expo/ui`, `.claude/rules/expo-ui.md` "RN 화면"). 반응형/시스템 글꼴/키보드/로고 규칙: `docs/architecture/responsive-ui.md`, `.claude/rules/responsive-ui.md`. 로그인 화면과 mock 시나리오: `docs/architecture/login-ui.md`. 폼/오류 표시/토스트: `docs/architecture/feedback-ux.md`, `.claude/rules/feedback-ux.md`
 - 하단 탭: 홈(네이티브) · 거래 · 정산 · 전체메뉴. 거래·정산·전체메뉴는 탭마다 WebView 하나(`shared/ui/web-screen`, `features/web-tabs`, 브리지 계약 v1). 상세: `docs/architecture/webview.md`. 이전 대상 앱 분석: `docs/migration/mms-mobile.md`
 - 별칭 `@/*` → `./src/*`, `@/assets/*` → `./assets/*`
-- `ios/`, `android/`는 CNG로 생성됨. 직접 만들거나 수정하지 않는다. `app.json`과 config plugin으로 설정한다.
+- `ios/`, `android/`는 CNG로 생성됨. 직접 만들거나 수정하지 않는다. `app.config.ts`과 config plugin으로 설정한다.
 - **개발은 로컬 prebuild 기준**: `npx expo prebuild` → `npx expo run:ios` / `run:android`. EAS development build는 쓰지 않는다. `ios/`, `android/`는 gitignore 대상이며 생성물이다.
 - (배경) SDK 58용 스토어 Expo Go는 2026-10 현재 출시 전(체인지로그: "within a few weeks")이고, 출시 후에도 SDK 58만 지원하며 운영 앱 개발 환경으로 권장되지 않는다.
 - 홈/탭 구성: `docs/architecture/home-menu.md`. 전체메뉴는 웹이 그린다(네이티브 `features/menu`는 홈이 쓰는 카탈로그·임시 화면만).

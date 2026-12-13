@@ -27,7 +27,7 @@
 - 로그인 로고·문구(`BrandHero`)는 한 컬럼에서 폼 스크롤 **안** 첫 요소다(2026-11 변경, 두 칸에서는 왼쪽 칸). 큰 글꼴에서도 숨기지 않고 폼과 함께 스크롤된다. 로고는 장식이라 고정 크기, 문구는 시스템 글꼴을 따라 줄바꿈. 기본 글꼴에서는 이전(스크롤 밖 고정)과 위치·높이가 같아 스크롤이 생기지 않는다(iPhone SE·접힌/펼친 Duo·Pixel 8·Fold 실측). 숨기는 경우는 기본 글꼴의 `isShort`(높이 < 520: 가로 폰, 분할 화면)뿐이다. 손쉬운 사용 글꼴(`isLargeText`)에서는 낮은 창이어도 보인다. 키보드가 떠도 빼지 않는다: 포커스 중 같은 네이티브 트리에서 앞 형제를 빼면 Android(Gboard)에서 입력란 포커스가 풀려 키보드가 바로 닫혔다.
 - 로그인 화면에는 앱 버전 줄이 없다(2026-11 삭제). 버전은 설정 화면에서 본다.
 - 높이를 `height`로 고정하지 않는다. 폼은 `ScrollView`(네이티브) 안에 있어 어떤 높이에서도 도달 가능하다.
-- `app.json`의 `orientation`을 `default`로 풀었다 (세로 고정이면 가로/펼침 레이아웃을 쓸 수 없다). SDK 58 changelog: iOS 27 SDK로 빌드하면 앱이 리사이즈 가능해지고 `ScreenOrientation.lockAsync`가 무효일 수 있다 → **어떤 크기에서도 깨지지 않아야 한다**.
+- `app.config.ts`의 `orientation`을 `default`로 풀었다 (세로 고정이면 가로/펼침 레이아웃을 쓸 수 없다). SDK 58 changelog: iOS 27 SDK로 빌드하면 앱이 리사이즈 가능해지고 `ScreenOrientation.lockAsync`가 무효일 수 있다 → **어떤 크기에서도 깨지지 않아야 한다**.
 - 힌지: SDK 58의 `expo-hinge`는 각도와 상태(closed/partiallyOpen/fullyOpen)만 주고 접는 선 영역은 주지 않으며, 문서가 "Use hinge state for interactions and effects, not for layout"라고 적는다(2026-12-06 확인). 도입하지 않았다(반쯤 접힘 처리는 `docs/pending-decisions.md` T3 보류). 컨트롤을 힌지 위에 걸치지 않게 하는 처리(Android 접이식 posture)는 **미구현/미확인**.
 
 ### 1-2. 로그인·인증·차단 화면 두 칸 (2026-12-01 사용자 결정)
@@ -43,7 +43,7 @@
 
 ### 1-1. 대시보드 칸 수 (2026-11-30 조사·결정, 2026-12-03 갱신)
 
-**2026-12-06 2차 갱신(사용자 결정)**: 대시보드도 높이 < 520(`isShort`)이면 1칸(`formPanes`와 같은 규칙). 근거: Android 창 크기 클래스 가이드와 Jetcaster(`calculateScaffoldDirective`)는 창 높이가 compact면 한 칸으로 줄인다. 앱이 회전을 허용해(`app.json` orientation `default`) 휴대폰 가로(높이 약 390)가 2칸이었다. 펼친 Fold(616)·Duo(669)는 2칸 그대로.
+**2026-12-06 2차 갱신(사용자 결정)**: 대시보드도 높이 < 520(`isShort`)이면 1칸(`formPanes`와 같은 규칙). 근거: Android 창 크기 클래스 가이드와 Jetcaster(`calculateScaffoldDirective`)는 창 높이가 compact면 한 칸으로 줄인다. 앱이 회전을 허용해(`app.config.ts` orientation `default`) 휴대폰 가로(높이 약 390)가 2칸이었다. 펼친 Fold(616)·Duo(669)는 2칸 그대로.
 
 **2026-12-06 갱신(사용자 결정)**: 칸 수는 창 폭만 본다(넓은 창 ≥ 600이면 2칸, 글꼴 배율 무관). 이전의 "큰 글꼴(배율 ≥ 1.6)이면 1칸"을 없앴다: Android 창 크기 클래스 문서는 레이아웃을 창 크기로만 정하고, 큰 글꼴에서 줄이 바뀌는 것은 괜찮다(사용자). 로그인·차단 두 칸(`formPanes`)도 같고, 높이 < 520이면 1칸은 유지(Android 문서도 낮은 높이에서 두 칸이 실용적이지 않다고 본다). 홈 카드의 글은 `numberOfLines`·고정 폭이 없어 줄바꿈된다.
 
@@ -118,6 +118,8 @@
 미확인: iOS 접근성 최대 크기(accessibility5)와 Android 200%에서 실제 줄바꿈/스크롤 동작.
 
 ### 2-1. Android: 글꼴 크기 변경은 OS 기본 동작 (2026-12-02 갱신)
+
+**2026-12-13 재확인(사용자):** 글꼴 크기를 바꾸면 Android가 Activity를 다시 만들고 앱이 처음 화면부터 다시 그려지는 것을 받아들인다. `configChanges` 플러그인·코드를 추가하지 않는다. 개발 빌드에서는 이때 `Your app mounted a second time while the first instance was still handling deep links…` 경고가 뜬다(expo-router 58.1.0).
 
 **현재(2026-12-02 사용자 결정):** 글꼴 크기·굵은 텍스트 변경은 두 플랫폼 모두 OS 기본 동작으로 둔다. `plugins/withAndroidConfigChanges.js`(`fontScale|fontWeightAdjustment` 추가)를 삭제했다. Android는 글꼴을 바꾸면 토스처럼 MainActivity가 재생성된다: 같은 JS 런타임에 루트가 다시 마운트되어 탭이 홈으로 돌아가고 WebView 탭은 다시 로드된다. 토큰은 JS 런타임 메모리에 있어 로그인은 유지된다. 개발 빌드에서는 아래 "configured linking in multiple places" 경고가 다시 뜰 수 있다(개발 전용 검사). 이를 맞추는 계산·패치는 하지 않는다. 남은 `configChanges`: 템플릿 기본 `keyboard|keyboardHidden`(하드웨어 키보드 연결), `orientation|screenSize|smallestScreenSize|screenLayout`(회전·창 크기·폴더블 접기/펼치기, RN이 창 크기로 다시 그림), `uiMode`(다크 모드, `Appearance`), `assetsPaths`(템플릿 기본, 런타임 리소스 경로 변경), `expo-localization` 플러그인의 `locale|layoutDirection`(앱별 언어 변경). 아래는 2026-11-29 기록(이전 결정)이다.
 

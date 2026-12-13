@@ -19,6 +19,8 @@ paths:
 - 세션 상태는 `features/auth`의 `useSession()`(zustand, 메모리 전용). 토큰은 저장하지 않는다 (`.claude/rules/auth-jwt.md`).
 - 보호할 화면은 `(tabs)` 같은 그룹 단위로 `Stack.Protected guard={isSignedIn}` 안에 선언한다. 비로그인 화면(`sign-in`)은 `guard={!isSignedIn}` (`isSignedIn` = `userType !== null`).
 - 로그인 완료는 `completeSignIn(userType)`, 로그아웃은 `signOutLocally()`만 쓴다.
+- 루트 스택 anchor는 `sign-in`(`src/app/_layout.tsx` `unstable_settings`): 로그아웃 상태로 시작할 때 막힌 `(tabs)` 대신 갈 화면이다. 없으면 Expo Router가 파일 순서상 첫 화면(`verify` 시트)을 스택 첫 화면(카드)으로 띄웠다. anchor는 콜드 스타트·딥링크에만 쓰인다.
+- 인증번호 로그인이 끝날 때 뜨던 개발 경고 `Route "verify" uses presentation "formSheet" but is the first screen in its native stack…`(가드가 바뀐 한 렌더 동안 포커스된 `verify`만 남던 expo-router 58.0.34 동작, 그대로 두기로 결정)는 expo-router 58.1.0에서 더 나오지 않는다(2026-12-13 Duo 확인). 다시 나오면 같은 원인이며 LogBox 필터로 숨기지 않는다.
 
 ## 딥링크 (외부 링크)
 
