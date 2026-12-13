@@ -12,6 +12,7 @@ export { useSessionEndedRedirect } from './login/hooks/use-session-ended-redirec
 export { useCapabilities, type Capabilities } from './session/model/capabilities';
 export { ensureFreshInstallHandled } from './session/model/fresh-install';
 export { handleAppForeground } from './session/model/app-foreground';
+export { prepareDeviceIntegrity } from './session/model/device-integrity';
 export { requireBiometric, type BiometricGateResult } from './biometric/model/biometric-gate';
 export { default as BiometricOfferScreen } from './biometric/screens/biometric-offer-screen';
 export { useBiometricOfferLauncher } from './biometric/hooks/use-biometric-offer-launcher';
