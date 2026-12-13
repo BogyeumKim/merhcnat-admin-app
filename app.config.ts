@@ -3,7 +3,7 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 /**
  * Sentry 네이티브 초기화(앱 시작 직후·JS 로드 전 크래시 수집, 2026-12-13 사용자 승인).
  * DSN은 저장소에 두지 않는다: prebuild 환경에 `EXPO_PUBLIC_SENTRY_DSN`이 있을 때만(prebuild는 `.env.production*`을 읽지 않으므로 출시용은
- * 셸·EAS 환경 변수로 넘김, `docs/architecture/api-conventions.md` §9) 플러그인이 `sentry.options.json`(git 제외)을 만들고 `useNativeInit`으로
+ * 로컬 `npm run prebuild:release`·EAS 환경 변수로 넘김, `docs/architecture/api-conventions.md` §9) 플러그인이 `sentry.options.json`(git 제외)을 만들고 `useNativeInit`으로
  * AppDelegate·MainApplication에 시작 코드를 넣는다. DSN이 없으면(개발) 네이티브 초기화도 파일도 없고, 남은 파일은 지운다.
  * 값은 JS `initSentry()`(`shared/observability/sentry.ts`)와 같게 둔다: JS가 시작되면 SDK가 JS 옵션을 이 값 위에 합쳐 다시 초기화한다.
  */
