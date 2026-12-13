@@ -2,7 +2,7 @@ import { Column, Row } from '@expo/ui';
 
 import { useTranslation } from '@/shared/i18n';
 import { closeSheet } from '@/shared/lib/open-sheet';
-import { spacing, useNativeColors } from '@/shared/theme';
+import { useNativeColors } from '@/shared/theme';
 import { FILL_ROW } from '@/shared/ui/fill-row';
 import { IconButton } from '@/shared/ui/icon-button';
 import { icons } from '@/shared/ui/icons';
@@ -22,13 +22,14 @@ export default function SignUpInfoScreen() {
 
   return (
     <SheetFormScreen grabber footer={<SupportContactButtons header />}>
+      {/* 제목 줄에만 X를 둔다: 본문은 시트 폭을 다 쓴다(X 옆에 두면 큰 글꼴에서 본문이 반 폭으로 좁아졌다). */}
       <Row alignment="start" style={{ width: '100%' }}>
-        <Column spacing={spacing.xs} modifiers={FILL_ROW}>
+        <Column modifiers={FILL_ROW}>
           <NativeText variant="title">{t('auth.signUpInfo.title')}</NativeText>
-          <NativeText>{t('auth.signUpInfo.body')}</NativeText>
         </Column>
         <IconButton icon={icons.close} size={TOP_BAR_GLYPH} weight="medium" color={colors.text} testID="sign-up-close" label={t('auth.verify.close')} onPress={closeSheet} />
       </Row>
+      <NativeText>{t('auth.signUpInfo.body')}</NativeText>
     </SheetFormScreen>
   );
 }
