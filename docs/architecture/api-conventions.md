@@ -111,3 +111,15 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
 - **Android:** 생성된 `android/`에서 `usesCleartextTraffic="true"`는 `src/debug`·`src/debugOptimized` 매니페스트에만 있고 `main`에는 없다(targetSdk 28+ 기본값 false). 별도 설정 불필요.
 - **확인:** 릴리스 빌드 후 `plutil -p <App>.app/Info.plist | grep -A3 NSAppTransportSecurity`에 `NSAllowsLocalNetworking`이 없어야 한다. Debug 빌드에는 있어야 한다(Metro 연결).
 - **인증서 피닝(권고, 미구현):** 서버 도메인·인증서 교체 주기가 정해지면 공개키(SPKI) 피닝을 검토한다. iOS는 Info.plist `NSPinnedDomains`(config plugin으로 추가, iOS 14+), Android는 Network Security Config `<pin-set>`(+ `expiration`)으로 네이티브 계층에서 걸 수 있어 JS 라이브러리가 필요 없다. 교체 대비 백업 키를 최소 1개 함께 넣고, 핀 불일치 시 앱이 영구히 막히지 않도록 만료일·강제 업데이트(`UPDATE_REQUIRED`) 경로를 먼저 준비한다.
+
+## 9. 오류 보고: Sentry (2026-12-13)
+
+구현: `shared/observability/sentry.ts`(초기화·API 실패 보고), `shared/observability/sentry-policy.ts`(분류·정리, `npm run check:sentry`), 호출은 `shared/api/client.ts` `send()` 한 곳, 루트 `src/app/_layout.tsx`(`initSentry()` + `Sentry.wrap`, 라우트 `ErrorBoundary`가 잡은 렌더 오류는 `captureException`).
+
+- **켜는 조건:** `EXPO_PUBLIC_SENTRY_DSN`(`env.ts`, 선택)이 있을 때만 `Sentry.init`. 없으면 아무것도 보내지 않는다. DSN을 코드에 쓰지 않는다.
+- **이벤트:** 앱 크래시·잡히지 않은 JS 예외(SDK 기본), HTTP 5xx(503 `MAINTENANCE` 제외, problem+json이 아닌 5xx 포함), `INVALID_RESPONSE`(200 본문이 DTO 스키마와 다름 = 계약 위반). `sampleRate: 1.0`, 같은 오류 반복은 기본 `dedupeIntegration`이 거른다.
+- **breadcrumb만:** 그 밖의 모든 API 실패(모든 4xx, 모르는 코드, 프록시·WAF HTML 4xx, `MAINTENANCE`, `TIMEOUT`, `NETWORK_ERROR`). 데이터는 `method`, 쿼리 없는 `path`, `status`, `code`, `server_trace_id`뿐. 서버 `detail`·`data`는 보내지 않는다.
+- **서버 추적 연결:** 응답 헤더 `X-Request-Id` = OpenTelemetry traceId(소문자 hex 32자, `/^[0-9a-f]{32}$/`만 수락, 서버 반영 전에는 없을 수 있음). breadcrumb `data.server_trace_id`와 이벤트 태그 `server_trace_id`로 싣는다. 앱은 서버로 추적 헤더(`sentry-trace`·`baggage`·`traceparent`)를 보내지 않는다(`tracePropagationTargets: []`, 성능 추적 꺼짐).
+- **보내지 않는 것:** `sendDefaultPii: false`, 사용자(`user`, 로그인 아이디 포함), 요청·응답 헤더(`Authorization` 포함)·본문·쿠키·쿼리 문자열, 토큰·비밀번호·인증번호·`deviceSecret`·`deviceId`·설치 식별자처럼 보이는 키, JWT 모양 문자열. 세션 리플레이·스크린샷·뷰 계층·성능 추적·세션 추적(설치 식별자 포함) 끔. console breadcrumb 끔.
+- **한계:** 정리(`beforeSend`/`beforeBreadcrumb`)는 JS 이벤트에만 걸린다. 네이티브 크래시는 네이티브 SDK가 보내며 `sendDefaultPii: false`만 적용된다.
+- **대기 중(사용자 제공):** DSN(`EXPO_PUBLIC_SENTRY_DSN`, 빌드 환경 변수), Sentry 조직·프로젝트(`app.json` `@sentry/react-native/expo` 플러그인의 `organization`/`project` 또는 `SENTRY_ORG`/`SENTRY_PROJECT`), 소스맵 업로드용 `SENTRY_AUTH_TOKEN`(빌드 환경 변수, 커밋 금지). 받기 전까지 플러그인 `disableAutoUpload: true`로 빌드 중 업로드를 건너뛴다. 받은 뒤 이 값을 지운다.

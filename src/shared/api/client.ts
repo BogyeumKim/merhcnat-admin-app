@@ -4,8 +4,10 @@ import { z } from 'zod';
 import { APP_PLATFORM, type AppPlatform } from '@/shared/config/app-platform';
 import { env } from '@/shared/config/env';
 import { getCurrentLanguage } from '@/shared/i18n';
+import { reportApiFailure } from '@/shared/observability/sentry';
+import { toServerTraceId } from '@/shared/observability/sentry-policy';
 
-import { ApiError, toErrorCode } from './errors';
+import { ApiError, isApiError, toErrorCode } from './errors';
 import { markSessionActivity } from './session-activity';
 import { getAccessToken, getSessionGeneration, notifyUnauthorized, setAccessToken } from './session-token';
 
@@ -92,6 +94,8 @@ type Sent = {
   generation: number;
   /** 본문 읽기에도 같은 타임아웃이 걸린다: 헤더 뒤 본문이 멈추면 `TIMEOUT`으로 보고한다. */
   timeout: AbortSignal;
+  /** 성공 응답 본문이 계약과 다를 때(`INVALID_RESPONSE`) 오류 보고에 같은 요청 정보를 쓴다. */
+  report: (error: ApiError) => ApiError;
 };
 
 /** JSON 본문을 읽는다. 파싱 실패는 `null`(호출자가 `INVALID_RESPONSE`로 처리), 타임아웃으로 끊긴 본문은 `TIMEOUT`. */
@@ -122,6 +126,18 @@ async function send(path: string, options: RequestOptions): Promise<Sent> {
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
 
+  // 오류 보고: 쿼리 없는 경로와, 서버가 준 형식 맞는 `X-Request-Id`(서버 traceId)만 싣는다. 실패는 모두 breadcrumb, 이벤트 여부는 정책이 정한다.
+  const report = (error: ApiError, response?: Response): ApiError => {
+    reportApiFailure({
+      method: options.method ?? 'GET',
+      path: path.split('?')[0],
+      status: error.status,
+      code: error.code,
+      serverTraceId: toServerTraceId(response?.headers.get('X-Request-Id') ?? null),
+    });
+    return error;
+  };
+
   let response: Response;
   try {
     response = await fetch(`${env.apiBaseUrl}${path}`, {
@@ -131,14 +147,17 @@ async function send(path: string, options: RequestOptions): Promise<Sent> {
       signal,
     });
   } catch (error) {
-    throw toTransportError(error, timeout, options.signal);
+    const transportError = toTransportError(error, timeout, options.signal);
+    // 호출자가 취소한 요청은 실패가 아니다.
+    if (isApiError(transportError)) report(transportError);
+    throw transportError;
   }
 
   // 요청이 진행 중인 동안 세션이 끝났을 수 있다: 그 응답이 새 상태를 건드려서는 안 된다.
   const sameSession = generation === getSessionGeneration();
 
   if (!response.ok) {
-    const error = toApiError(response, await readJson(response, timeout));
+    const error = report(toApiError(response, await readJson(response, timeout)), response);
     // 401(SESSION_REPLACED, SESSION_EXPIRED, UNAUTHORIZED)만 세션을 끝낸다. 403 FORBIDDEN, 503 SESSION_STORE_UNAVAILABLE은 토큰을 유지한다.
     if (response.status === 401 && token && sameSession && options.endSessionOnUnauthorized !== false) {
       notifyUnauthorized(error.code);
@@ -147,14 +166,14 @@ async function send(path: string, options: RequestOptions): Promise<Sent> {
   }
   // 토큰을 실은 성공 응답은 서버가 세션 유휴 시간을 늘렸다는 뜻이다.
   if (token && sameSession) markSessionActivity();
-  return { response, generation, timeout };
+  return { response, generation, timeout, report: (error) => report(error, response) };
 }
 
 /** 성공 본문을 읽어 `schema`로 검증한다. 성공은 200만 쓰므로 다른 2xx나 스키마와 맞지 않는 본문은 `INVALID_RESPONSE`다. */
-async function receiveJson<T>({ response, timeout }: Sent, schema: z.ZodType<T>): Promise<T> {
-  if (response.status !== 200) throw new ApiError({ status: response.status, code: 'INVALID_RESPONSE' });
+async function receiveJson<T>({ response, timeout, report }: Sent, schema: z.ZodType<T>): Promise<T> {
+  if (response.status !== 200) throw report(new ApiError({ status: response.status, code: 'INVALID_RESPONSE' }));
   const parsed = schema.safeParse(await readJson(response, timeout));
-  if (!parsed.success) throw new ApiError({ status: response.status, code: 'INVALID_RESPONSE' });
+  if (!parsed.success) throw report(new ApiError({ status: response.status, code: 'INVALID_RESPONSE' }));
   return parsed.data;
 }
 

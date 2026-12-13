@@ -23,6 +23,8 @@ const schema = z.object({
   devIdleSeconds: z.number().int().positive().optional(),
   /** 필수 업데이트 화면용 App Store id(숫자). 앱 등록 전에는 없다. Android는 application id에서 스토어 링크를 만든다. */
   iosAppStoreId: z.string().regex(/^\d+$/).optional(),
+  /** Sentry DSN(공개 값, 비밀 아님). 없으면 오류 보고를 켜지 않는다(`shared/observability/sentry.ts`). */
+  sentryDsn: z.url().optional(),
 });
 
 /**
@@ -38,6 +40,7 @@ const parsed = schema.parse({
   forceInsecureDevice: __DEV__ && process.env.EXPO_PUBLIC_FORCE_INSECURE === '1',
   devIdleSeconds: __DEV__ && process.env.EXPO_PUBLIC_DEV_IDLE_SECONDS ? Number(process.env.EXPO_PUBLIC_DEV_IDLE_SECONDS) : undefined,
   iosAppStoreId: process.env.EXPO_PUBLIC_IOS_APP_STORE_ID || undefined,
+  sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN || undefined,
 });
 
 /**

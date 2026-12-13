@@ -92,6 +92,13 @@
         {
           "faceIDPermission": false
         }
+      ],
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "disableAutoUpload": true
+        }
       ]
     ],
     "experiments": {

@@ -7,6 +7,7 @@
     "@expo/ui": "~58.1.0",
     "@hookform/resolvers": "^5",
     "@sbaiahmed1/react-native-biometrics": "^0.17.1",
+    "@sentry/react-native": "~8.28.1",
     "@tanstack/react-query": "^5.104.5",
     "compare-versions": "^6.1.1",
     "expo": "~58.1.1",
@@ -68,7 +69,8 @@
     "check:bridge": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-bridge.mjs",
     "check:versions": "node --test scripts/check-versions.mjs",
     "check:inputs": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-inputs.mjs",
-    "check:layout": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-layout.mjs"
+    "check:layout": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-layout.mjs",
+    "check:sentry": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-sentry.mjs"
   },
   "private": true
 }
