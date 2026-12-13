@@ -48,6 +48,7 @@ export const ko: typeof en = {
   },
   errors: {
     screenTitle: '문제가 발생했어요',
+    supportCode: '오류 코드 {{code}}',
     UNKNOWN: '일시적인 문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
     INVALID_CREDENTIALS: '아이디 또는 비밀번호가 맞지 않아요.',
     UNSUPPORTED_LOGIN_TYPE: '이 계정 유형은 앱에서 로그인할 수 없어요.',

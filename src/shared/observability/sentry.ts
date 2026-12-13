@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import type { ErrorCode } from '@/shared/api/errors';
 import { env } from '@/shared/config/env';
 
-import { isSentryEvent, scrubBreadcrumb, scrubEvent } from './sentry-policy';
+import { isSentryEvent, scrubBreadcrumb, scrubEvent, supportCodeOf } from './sentry-policy';
 
 /** 화면 이동 성능(화면 표시 시간 포함)을 잰다. 경로 파라미터는 `sendDefaultPii: false`라 SDK가 붙이지 않는다. */
 const navigationIntegration = Sentry.reactNavigationIntegration({ enableTimeToInitialDisplay: true });
@@ -45,6 +45,22 @@ export function useSentryNavigation(): void {
   useEffect(() => {
     navigationIntegration.registerNavigationContainer(ref);
   }, [ref]);
+}
+
+/** 이미 보고한 렌더 오류 → 오류 코드. 같은 오류를 다시 그려도(StrictMode 이중 렌더, 리렌더) 한 번만 보낸다. */
+const reportedRenderErrors = new WeakMap<Error, string | undefined>();
+
+/**
+ * 경계가 잡은 렌더 오류를 한 번만 보고하고 문의용 오류 코드(이벤트 ID 앞 8글자, 태그 `support_code`)를 돌려준다.
+ * 오류 객체마다 결과가 고정이라 렌더 중에 불러도 된다(effect + setState로 한 번 더 그리지 않는다).
+ * 보내지 않는 빌드(DSN 없음)는 Sentry에 없는 ID라 코드를 보이지 않도록 `undefined`.
+ */
+export function reportRenderError(error: Error): string | undefined {
+  if (!reportedRenderErrors.has(error)) {
+    const eventId = Sentry.captureException(error);
+    reportedRenderErrors.set(error, Sentry.getClient()?.getOptions().enabled ? supportCodeOf(eventId) : undefined);
+  }
+  return reportedRenderErrors.get(error);
 }
 
 /** 로그인 사용자: 서버가 준 무작위 `analyticsId`(UUID)만 쓴다(`scrubEvent`가 다른 값은 버림). 없으면(이전 서버) 비운다. */

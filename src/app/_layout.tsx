@@ -4,7 +4,6 @@ import * as Sentry from '@sentry/react-native';
 import { NavigationBar } from 'expo-navigation-bar';
 import type { ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
 import { LogBox } from 'react-native';
 
 import { RootNavigator } from '@/core/navigation/root-stack';
@@ -13,7 +12,7 @@ import { AppProviders } from '@/core/providers/app-providers';
 import { checkDeviceSecurity } from '@/features/app-status';
 import { ensureFreshInstallHandled } from '@/features/auth';
 import { initAnalytics, useScreenTracking } from '@/shared/observability/analytics';
-import { initSentry, useSentryNavigation } from '@/shared/observability/sentry';
+import { initSentry, reportRenderError, useSentryNavigation } from '@/shared/observability/sentry';
 import { ErrorScreen } from '@/shared/ui/error-screen';
 
 /** 오류·성능 보고를 가장 먼저 켠다(DSN이 없으면 꺼진 채 초기화만 한다). 정책: `shared/observability/sentry.ts`. */
@@ -47,11 +46,8 @@ LogBox.ignoreLogs([
 
 /** 어떤 라우트든 렌더링 중 던져진 오류를 받는 최후의 화면 (Expo Router가 레이아웃을 이 화면으로 감싼다). */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
-  // 경계가 잡은 렌더 오류는 전역 핸들러로 가지 않으므로 직접 보고한다(DSN 없으면 아무것도 하지 않음).
-  useEffect(() => {
-    Sentry.captureException(error);
-  }, [error]);
-  return <ErrorScreen onRetry={retry} />;
+  // 경계가 잡은 렌더 오류는 전역 핸들러로 가지 않으므로 직접 보고한다(DSN 없으면 보내지 않고 오류 코드도 없음).
+  return <ErrorScreen onRetry={retry} supportCode={reportRenderError(error)} />;
 }
 
 /** 라우트 파일은 얇게: 스택·가드·시트 옵션은 `core/navigation/root-stack`, provider는 `core/providers/app-providers`. */

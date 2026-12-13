@@ -43,12 +43,15 @@ const userOf = (user: Event['user']): Event['user'] =>
 
 /**
  * JS 오류·성능 이벤트(네이티브 breadcrumb·컨텍스트 병합 뒤)를 보내기 직전에 정리한다. `request`는 쿼리 없는 URL과 메서드만 남긴다.
- * `user`는 UUID `id` 하나만 남긴다(ip·geo·이메일·이름 등은 버림).
+ * `user`는 UUID `id` 하나만 남긴다(ip·geo·이메일·이름 등은 버림). 문의 코드 태그 `support_code`는 이벤트 ID 앞 8글자(오류 화면에 보이는 값).
  */
 export function scrubEvent<T extends Event>(event: T): T {
   const scrubbed = scrubValue(event) as T;
   scrubbed.request = event.request && { url: event.request.url?.replace(URL_QUERY, '$1'), method: event.request.method };
   scrubbed.user = userOf(event.user);
+  if (event.event_id) scrubbed.tags = { ...scrubbed.tags, support_code: supportCodeOf(event.event_id) };
   return scrubbed;
 }
 
+/** 사용자가 문의할 때 불러 줄 오류 코드: Sentry 이벤트 ID 앞 8글자(Sentry에서 `support_code` 태그로 찾는다). */
+export const supportCodeOf = (eventId: string): string => eventId.slice(0, 8);

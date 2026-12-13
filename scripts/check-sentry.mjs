@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import './test-setup.mjs';
 
-const { isSentryEvent, scrubBreadcrumb, scrubEvent, toServerTraceId } = await import('../src/shared/observability/sentry-policy.ts');
+const { isSentryEvent, scrubBreadcrumb, scrubEvent, supportCodeOf, toServerTraceId } = await import('../src/shared/observability/sentry-policy.ts');
 
 test('X-Request-Id는 소문자 hex 32자만 받는다', () => {
   const valid = '0af7651916cd43dd8448eb211c80319c';
@@ -79,4 +79,11 @@ test('사용자는 UUID id 하나만 남긴다', () => {
     assert.equal(scrubEvent({ user: { id: bad } }).user, undefined, String(bad));
   }
   assert.equal(scrubEvent({ user: { ip_address: '{{auto}}' } }).user, undefined);
+});
+
+test('문의 코드: 이벤트 ID 앞 8글자를 support_code 태그로 단다', () => {
+  const event_id = '0af7651916cd43dd8448eb211c80319c';
+  assert.equal(supportCodeOf(event_id), '0af76519');
+  assert.deepEqual(scrubEvent({ event_id, tags: { api_code: 'UNKNOWN' } }).tags, { api_code: 'UNKNOWN', support_code: '0af76519' });
+  assert.equal(scrubEvent({}).tags, undefined);
 });

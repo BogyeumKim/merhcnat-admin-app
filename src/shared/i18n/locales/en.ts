@@ -45,6 +45,7 @@ export const en = {
   },
   errors: {
     screenTitle: 'Something went wrong',
+    supportCode: 'Error code {{code}}',
     UNKNOWN: 'Something went wrong for a moment. Please try again shortly.',
     INVALID_CREDENTIALS: 'The ID or password does not match.',
     UNSUPPORTED_LOGIN_TYPE: 'This account type cannot sign in to the app.',
