@@ -99,6 +99,11 @@ export const en = {
     hidePassword: 'Hide password',
     signIn: 'Sign in',
     loginHelp: "Can't sign in?",
+    signUp: 'I want to sign up',
+    signUpInfo: {
+      title: 'Signing up',
+      body: "You can't sign up on your own. The app is for merchants and agencies under contract with Korpay. For details, contact us on KakaoTalk or by phone.",
+    },
     help: {
       title: "Can't sign in?",
       subtitle: 'Tap the one that fits.',

@@ -102,6 +102,11 @@ export const ko: typeof en = {
     hidePassword: '비밀번호 숨기기',
     signIn: '로그인',
     loginHelp: '로그인이 안 되나요?',
+    signUp: '회원가입을 하고 싶어요',
+    signUpInfo: {
+      title: '회원가입 안내',
+      body: '개인 회원가입은 할 수 없어요. Korpay와 계약한 가맹점·대리점만 앱을 쓸 수 있어요. 자세한 내용은 카카오톡이나 전화로 문의해 주세요.',
+    },
     help: {
       title: '로그인이 안 되나요?',
       subtitle: '해당하는 상황을 눌러 주세요',
