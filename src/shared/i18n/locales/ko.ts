@@ -58,6 +58,7 @@ export const ko: typeof en = {
     MAINTENANCE: '서비스 점검 중이에요.',
     UPDATE_REQUIRED: '새 버전으로 업데이트해야 이용할 수 있어요.',
     DEVICE_INSECURE: '보안 위험이 있는 기기에서는 이용할 수 없어요.',
+    DEVICE_ATTESTATION_REQUIRED: '기기를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.',
     OTP_INVALID: '인증번호가 올바르지 않아요.',
     OTP_EXPIRED: '입력 시간 3분이 지났어요. 인증번호를 다시 받아 주세요.',
     CURRENT_PASSWORD_INVALID: '현재 비밀번호가 맞지 않아요.',

@@ -23,6 +23,11 @@ const schema = z.object({
   devIdleSeconds: z.number().int().positive().optional(),
   /** 필수 업데이트 화면용 App Store id(숫자). 앱 등록 전에는 없다. Android는 application id에서 스토어 링크를 만든다. */
   iosAppStoreId: z.string().regex(/^\d+$/).optional(),
+  /**
+   * Android Play Integrity classic request의 Google Cloud 프로젝트 번호(숫자, 비밀 아님). Google Play로만 배포하면 Play Console 연결로
+   * 충분해 없어도 되고, Play 밖 배포(사이드로드 테스트 빌드 등)에서는 필요하다(`features/auth/session/model/device-integrity.ts`).
+   */
+  playCloudProjectNumber: z.string().regex(/^\d+$/).optional(),
   /** Sentry DSN(공개 값, 비밀 아님). 없으면 오류 보고를 켜지 않는다(`shared/observability/sentry.ts`). */
   sentryDsn: z.url().optional(),
 });
@@ -40,6 +45,7 @@ const parsed = schema.parse({
   forceInsecureDevice: __DEV__ && process.env.EXPO_PUBLIC_FORCE_INSECURE === '1',
   devIdleSeconds: __DEV__ && process.env.EXPO_PUBLIC_DEV_IDLE_SECONDS ? Number(process.env.EXPO_PUBLIC_DEV_IDLE_SECONDS) : undefined,
   iosAppStoreId: process.env.EXPO_PUBLIC_IOS_APP_STORE_ID || undefined,
+  playCloudProjectNumber: process.env.EXPO_PUBLIC_PLAY_CLOUD_PROJECT_NUMBER || undefined,
   sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN || undefined,
 });
 

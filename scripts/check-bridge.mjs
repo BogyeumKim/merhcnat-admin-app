@@ -204,7 +204,17 @@ const LINKS = {
   'korpaymerchantadmin://expo-development-client/?url=korpaymerchantadmin%3A%2F%2Fverify': null,
   'korpaymerchantadmin://settings?__expo_url=korpaymerchantadmin%3A%2F%2Fverify': null,
 };
-test('redirectSystemPath: 링크 표', () => {
-  for (const [link, expected] of Object.entries(LINKS)) assert.equal(redirectSystemPath({ path: link, initial: false }), expected, JSON.stringify(link));
-  assert.equal(redirectSystemPath({ path: 'korpaymerchantadmin://verify', initial: true }), '/');
+test('redirectSystemPath: 링크 표(로그인 후)', () => {
+  for (const [link, expected] of Object.entries(LINKS)) {
+    assert.equal(redirectSystemPath({ path: link, initial: false, signedIn: true }), expected, JSON.stringify(link));
+  }
+  assert.equal(redirectSystemPath({ path: 'korpaymerchantadmin://verify', initial: true, signedIn: true }), '/');
+});
+
+// 로그인 전 링크는 이동하지 않는다: 가드 화면 push가 로그인 화면으로 바뀌어 차단 화면 위에 올라왔다(보안 점검 L1).
+test('redirectSystemPath: 로그인 전에는 허용 목록 링크도 이동하지 않음', () => {
+  for (const link of Object.keys(LINKS)) {
+    assert.equal(redirectSystemPath({ path: link, initial: false, signedIn: false }), null, JSON.stringify(link));
+    assert.equal(redirectSystemPath({ path: link, initial: true, signedIn: false }), '/', JSON.stringify(link));
+  }
 });

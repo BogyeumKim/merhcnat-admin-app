@@ -24,6 +24,7 @@ const presentation: Record<ErrorCode, ErrorPresentation> = {
   MAINTENANCE: 'maintenance',
   UPDATE_REQUIRED: 'update',
   DEVICE_INSECURE: 'insecure',
+  DEVICE_ATTESTATION_REQUIRED: 'toast', // 로그인이 키를 다시 증명해 한 번 재시도한다(`use-login`). 그래도 오면 일반 오류
   OTP_INVALID: 'inline',
   OTP_EXPIRED: 'inline',
   OTP_RESEND_TOO_SOON: 'inline', // 이전 서버 전용: 현재 서버는 같은 수단 재발송 대기가 없어 보내지 않는다

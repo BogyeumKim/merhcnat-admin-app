@@ -55,6 +55,7 @@ export const en = {
     MAINTENANCE: 'The service is under maintenance.',
     UPDATE_REQUIRED: 'Update to the new version to keep using the app.',
     DEVICE_INSECURE: 'The app cannot be used on a device with a security risk.',
+    DEVICE_ATTESTATION_REQUIRED: 'We couldn’t verify this device. Please try again in a moment.',
     OTP_INVALID: 'The code is incorrect.',
     OTP_EXPIRED: 'The 3 minutes are over. Request a new code.',
     CURRENT_PASSWORD_INVALID: "The current password doesn't match.",

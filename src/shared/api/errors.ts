@@ -14,6 +14,8 @@ const ERROR_CODES = [
   'UPDATE_REQUIRED',
   /** 서버가 이 기기를 거부함(루팅, 탈옥 또는 변조): 이 기기에서는 앱을 쓸 수 없다. */
   'DEVICE_INSECURE',
+  /** iOS: 로그인 `device.integrity.keyId`를 서버가 모름(400). 앱이 키를 다시 증명하고 새 nonce로 로그인을 한 번 다시 시도한다. */
+  'DEVICE_ATTESTATION_REQUIRED',
   'OTP_INVALID',
   'OTP_EXPIRED',
   /** 이전 서버 호환용: 현재 서버는 같은 수단 재발송 대기를 없애 더는 보내지 않는다(받으면 인라인 안내). */
