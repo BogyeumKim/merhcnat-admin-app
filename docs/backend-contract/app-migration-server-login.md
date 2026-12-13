@@ -171,9 +171,10 @@ envelope가 없는 응답(프록시·CDN·WAF HTML 등)은 503만 `MAINTENANCE`�
 - `DEVICE_INSECURE`는 기존 경로 그대로: `presentationOf` → `insecure` → `routeBlockingError`가 메모리 표시 값(`holdBlockingPayload`, 데이터 없음)을 채우고 `/insecure-device`를 띄운다. `useErrorPresenter`가 차단 오류로 처리해 `onInline`을 부르지 않으므로 비밀번호 칸을 지우지 않고 비밀번호 실패로 세지 않는다.
 - token·nonce는 로그에 남기지 않는다.
 
-**2단계 (서버 main 90c024a, 앱 구현 2026-12-13)**
+**2단계 (서버 main f6d5b7b, 앱 구현 2026-12-13)**
 - nonce: 위와 같다(기기에 묶인 1회용, 300초).
-- Android(로그인마다): nonce → Play Integrity **classic** `requestIntegrityToken`의 `nonce`에 그대로 → `device.integrity = { token, nonce }`(keyId 없음).
+- Android 준비(앱 시작 때 한 번): `prepareIntegrityTokenProviderAsync(cloudProjectNumber)`. 프로젝트 번호(`EXPO_PUBLIC_PLAY_CLOUD_PROJECT_NUMBER`)가 없으면 Android는 아무것도 보내지 않는다.
+- Android(로그인마다): nonce → `requestHash` = base64url(SHA-256(nonce UTF-8 바이트)), 패딩 없이 정확히 43자(예: nonce `abc` → `ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0`) → Play Integrity **standard** `requestIntegrityCheckAsync(requestHash)` → `device.integrity = { token, nonce: 원래 nonce }`(keyId 없음).
 - iOS 키 등록(키마다 한 번): `generateKey()` → keyId, nonce → `attestKey(keyId, clientDataHash = SHA-256(nonce UTF-8))` → `POST /api/auth/integrity/attest { deviceId, keyId, nonce, attestation(base64, base64url도 허용, ≤16384) }` → 200 `{ attested: true|false }`(`false` = 서버 꺼짐·설정 없음·AUDIT 실패, 로그인은 평소대로). ENFORCE에서 실패는 400 `DEVICE_INSECURE`.
 - iOS 로그인(매번): 새 nonce → `generateAssertion(keyId, SHA-256(nonce UTF-8))` → `device.integrity = { token: base64(assertion), nonce, keyId }`.
 - 400 `DEVICE_ATTESTATION_REQUIRED`(모르는 keyId) → 키를 다시 증명하고 새 nonce로 로그인 한 번 재시도. 503 `INTEGRITY_CHECK_UNAVAILABLE`(Google 장애 + 서버 BLOCK 설정) → 일반 서버 오류 UI. 400 `DEVICE_INSECURE` → 보안 위험 기기 화면.
