@@ -22,7 +22,7 @@ export async function keyIdOf(publicKeySpki: string): Promise<string> {
 
 /**
  * 생체 로그인 키의 앱 쪽 인터페이스. 앱의 다른 코드는 `biometricKey`만 쓴다(백엔드를 바꾸면 이 파일만 고친다).
- * 백엔드: `@sbaiahmed1/react-native-biometrics` 0.17.1(2026-12-02 사용자 결정, 직접 만든 모듈은 `parked/biometric-key-native` 브랜치).
+ * 백엔드: `@sbaiahmed1/react-native-biometrics` 1.0.0(채택 시 0.17.1, 2026-12-02 사용자 결정, 직접 만든 모듈은 `parked/biometric-key-native` 브랜치).
  *
  * 키 보안 속성(라이브러리 0.17.1 소스로 확인):
  * - EC P-256(`ec256`), 서명 SHA256withECDSA(DER). iOS `ecdsaSignatureMessageX962SHA256`.
