@@ -1,6 +1,7 @@
 import { setAccessToken } from '@/shared/api/session-token';
 
 import type { BiometricApi } from './biometric-api';
+import { completeLogin } from '../../session/api/login-completion';
 import { UserType } from '../../session/model/user-type';
 import type { BiometricChallenge } from '../../shared/model/schemas';
 import { keyIdOf } from '../model/biometric-key';
@@ -16,6 +17,9 @@ export const isMockBiometricEnrolled = () => enrolledKeyId !== null;
 
 /** 서버가 로그인 응답에 싣는 키 ID 앞 8글자(등록 안 됐으면 없음). */
 export const mockBiometricKeyIdPrefix = () => enrolledKeyId?.slice(0, 8);
+
+/** 서버가 2단계(인증번호·생체) 통과마다 새로 주는 기기 비밀키의 대역. 명백한 더미 값이다. */
+export const mockDeviceSecret = () => `mock-device-secret-${Date.now()}`;
 
 const wait = () => new Promise<void>((resolve) => setTimeout(resolve, 450));
 
@@ -46,11 +50,18 @@ export const mockBiometricApi: BiometricApi = {
   async verify({ signal }) {
     await wait();
     if (signal?.aborted) throw new Error('Aborted');
-    setAccessToken('mock-access-token');
-    return {
-      status: 'AUTHENTICATED',
-      userType: UserType.Mid,
-      biometric: { eligible: true, enrolled: true, keyId: mockBiometricKeyIdPrefix() },
-    };
+    // 실제 응답과 같은 경로(`completeLogin`)로 토큰을 적용하고 회전된 기기 비밀키를 저장한다.
+    return completeLogin(
+      {
+        step: 'SUCCESS',
+        userType: UserType.Mid,
+        accessToken: 'mock-access-token',
+        loginType: 1,
+        biometricEnrolled: true,
+        biometricKeyId: mockBiometricKeyIdPrefix(),
+        deviceSecret: mockDeviceSecret(),
+      },
+      setAccessToken,
+    );
   },
 };
