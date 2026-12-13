@@ -116,7 +116,7 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
 
 구현: `shared/observability/sentry.ts`(초기화·API 실패 보고), `shared/observability/sentry-policy.ts`(분류·정리, `npm run check:sentry`), 호출은 `shared/api/client.ts` `send()` 한 곳, 루트 `src/app/_layout.tsx`(`initSentry()` + `Sentry.wrap`, 라우트 `ErrorBoundary`가 잡은 렌더 오류는 `captureException`).
 
-- **켜는 조건:** `Sentry.init`은 항상 부르고 `enabled`는 `EXPO_PUBLIC_SENTRY_DSN`(`env.ts`, 선택)이 있을 때만 참(없으면 아무것도 보내지 않는다, `Sentry.wrap` 경고 방지). DSN은 `.env.local`(git 제외)이나 빌드 환경 변수에 두고 코드에 쓰지 않는다. 프로젝트: Sentry 조직 `korpay-za` / 프로젝트 `merchant-app`(2026-12-13 새로 만듦).
+- **켜는 조건:** `Sentry.init`은 항상 부르고 `enabled`는 `EXPO_PUBLIC_SENTRY_DSN`(`env.ts`, 선택)이 있을 때만 참(없으면 아무것도 보내지 않는다, `Sentry.wrap` 경고 방지). DSN은 `.env.production.local`(git 제외, 출시용 빌드만 읽음)이나 빌드 환경 변수에 두고 코드에 쓰지 않는다. 개발 빌드는 DSN이 없어 보내지 않는다(개발 오류가 운영 이슈·알림에 섞이지 않게). 프로젝트: Sentry 조직 `korpay-za` / 프로젝트 `merchant-app`(2026-12-13 새로 만듦).
 - **성능 측정(2026-12-13 사용자 승인):** `tracesSampleRate` 운영 0.1·개발 1.0. 앱 시작·화면 이동(`reactNavigationIntegration` + 화면 표시 시간, 경로 파라미터는 `sendDefaultPii: false`라 안 붙음)·화면 끊김·API 시간. 성능 이벤트도 `beforeSendTransaction`에서 같은 정리를 거친다. 프로파일링·세션 리플레이·로그 수집은 끈다.
 - **이벤트:** 앱 크래시·잡히지 않은 JS 예외(SDK 기본), HTTP 5xx(503 `MAINTENANCE` 제외, problem+json이 아닌 5xx 포함), `INVALID_RESPONSE`(200 본문이 DTO 스키마와 다름 = 계약 위반). `sampleRate: 1.0`, 같은 오류 반복은 기본 `dedupeIntegration`이 거른다.
 - **breadcrumb만:** 그 밖의 모든 API 실패(모든 4xx, 모르는 코드, 프록시·WAF HTML 4xx, `MAINTENANCE`, `TIMEOUT`, `NETWORK_ERROR`). 데이터는 `method`, 쿼리 없는 `path`, `status`, `code`, `server_trace_id`뿐. 서버 `detail`·`data`는 보내지 않는다.
