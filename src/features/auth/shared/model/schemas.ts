@@ -53,6 +53,12 @@ export const biometricChallengeSchema = z.looseObject({
   keyId: keyIdPrefixSchema,
 });
 
+/**
+ * 서버가 사용자마다 한 번 만든 무작위 UUID(v4, 계정·아이디와 무관). Analytics 사용자 ID로만 쓴다.
+ * 토큰을 주는 응답에만 오고, 이전 서버는 보내지 않는다: 없거나 형식이 틀리면 버리고 로그인은 그대로 진행한다.
+ */
+const analyticsIdSchema = z.uuid().optional().catch(undefined);
+
 /** 로그인 완료: 액세스 토큰이 메모리에 있고 계정 유형을 알고 있다. */
 export const authenticatedSchema = z.object({
   status: z.literal('AUTHENTICATED'),
@@ -65,6 +71,8 @@ export const authenticatedSchema = z.object({
    */
   /** `keyId`: 서버에 등록된 키 ID 앞 8글자(`biometricKeyId`). 없으면 비교하지 않는다. */
   biometric: z.object({ eligible: z.boolean(), enrolled: z.boolean(), keyId: z.string().optional() }),
+  /** 서버 `analyticsId`(Analytics 사용자 ID). */
+  analyticsId: z.string().optional(),
 });
 
 /** 서버 `loginType`: 1 = 메시지 코드(카카오·문자·이메일 OTP, 생체 로그인 대상), 0 = TOTP(매 로그인 코드, 생체 제외). */
@@ -123,6 +131,7 @@ export const serverLoginSuccessSchema = z.looseObject({
   biometricEnrolled: z.boolean().optional(),
   /** 서버에 등록된 키 ID 앞 8글자(인증번호·생체·임시비밀번호 세 경로 공통, 키가 없으면 생략). 로그인 뒤 로컬 키와 비교한다. */
   biometricKeyId: keyIdPrefixSchema,
+  analyticsId: analyticsIdSchema,
 });
 
 /** `MFA_REQUIRED` = 비밀번호는 통과했으나 코드가 아직 필요하다. 로그인이 아니며 토큰이 없다. */
@@ -182,7 +191,7 @@ export const stepUpVerifiedSchema = z.looseObject({
 });
 
 /** `POST /api/users/me/password`의 200 본문: 세션을 교체한 새 토큰. */
-export const serverPasswordChangedSchema = z.looseObject({ accessToken: issuedAccessTokenSchema });
+export const serverPasswordChangedSchema = z.looseObject({ accessToken: issuedAccessTokenSchema, analyticsId: analyticsIdSchema });
 
 /** `POST /api/auth/otp/send`(와 step-up 발송 `POST /api/users/me/step-up/otp/send`)의 200 본문. 서버가 마스킹한 수신처가 앱이 보는 유일한 값이다(`maskedPhone`은 이전 이름). */
 export const serverSendCodeSchema = z.looseObject({

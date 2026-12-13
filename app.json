@@ -24,7 +24,8 @@
           "activator"
         ]
       },
-      "bundleIdentifier": "com.anonymous.korpay-merchant-admin"
+      "bundleIdentifier": "com.anonymous.korpay-merchant-admin",
+      "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
       "adaptiveIcon": {
@@ -34,7 +35,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.korpaymerchantadmin"
+      "package": "com.anonymous.korpaymerchantadmin",
+      "googleServicesFile": "./google-services.json"
     },
     "plugins": [
       "expo-router",
@@ -98,6 +100,23 @@
         {
           "url": "https://sentry.io/",
           "disableAutoUpload": true
+        }
+      ],
+      "@react-native-firebase/app",
+      [
+        "@react-native-firebase/analytics",
+        {
+          "ios": {
+            "withoutAdIdSupport": true
+          }
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "dynamic"
+          }
         }
       ]
     ],

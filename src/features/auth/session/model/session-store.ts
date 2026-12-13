@@ -7,6 +7,7 @@ import { resetSessionActivity } from '@/shared/api/session-activity';
 import { getAccessToken, setAccessToken, setUnauthorizedHandler } from '@/shared/api/session-token';
 import { env } from '@/shared/config/env';
 import { dismissKeyboard } from '@/shared/lib/focused-field';
+import { clearAnalyticsUser, identifyAnalyticsUser, logLoginEvent, type LoginMethod } from '@/shared/observability/analytics';
 
 
 import { authFlowActions } from './auth-flow-store';
@@ -90,18 +91,20 @@ export function assertTokenIssued() {
   if (getAccessToken() === null) throw new ApiError({ status: 200, code: 'INVALID_RESPONSE' });
 }
 
-type SignInResult = Pick<Authenticated, 'userType' | 'userId' | 'biometric'>;
+type SignInResult = Pick<Authenticated, 'userType' | 'userId' | 'biometric' | 'analyticsId'>;
 
 /**
  * 인증이 완전히 성공했을 때 한 번 호출된다(토큰은 이미 메모리에 있음). 아이디는 서버가 준 값을 우선하고,
  * 없으면 사용자가 입력한 값(`enteredUserId`)을 쓴다.
  */
-export function completeSignIn(result: SignInResult, enteredUserId: string | null = null) {
+export function completeSignIn(result: SignInResult, method: LoginMethod, enteredUserId: string | null = null) {
   authFlowActions().clear();
   // 유휴 판단(`app-foreground.ts`)의 기준점: 로그인 요청이 서버 세션을 막 시작했다.
   resetSessionActivity();
   const userId = result.userId ?? enteredUserId;
   useSessionStore.getState().actions.signIn(result.userType, userId);
+  identifyAnalyticsUser(result.analyticsId);
+  logLoginEvent(method);
   // 생체 로그인 후속 작업(계정별 로컬 키 정리, 등록 제안, 재등록 대기면 재등록 안내 시트). 토큰이 메모리에 있어야 한다.
   startBiometricFollowUp(result.biometric, userId);
 }
@@ -114,6 +117,7 @@ export function completeSignIn(result: SignInResult, enteredUserId: string | nul
 export function signOutLocally(reason: SessionEndReason | null = null) {
   void dismissKeyboard();
   setAccessToken(null);
+  clearAnalyticsUser();
   authFlowActions().clear();
   clearTempPasswordToken();
   clearStepUpFlow();

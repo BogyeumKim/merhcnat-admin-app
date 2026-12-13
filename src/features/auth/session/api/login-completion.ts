@@ -24,6 +24,7 @@ export async function completeLogin(data: ServerLoginSuccess, adoptIssuedToken: 
       enrolled: data.biometricEnrolled ?? false,
       keyId: data.biometricKeyId,
     },
+    analyticsId: data.analyticsId,
   };
 }
 
