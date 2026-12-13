@@ -168,6 +168,8 @@ export function MethodChoice({ methods, recentMethod, sendingMethod, errorMessag
                 if (!sending) onChoose(option.method);
               }}
               label={a11yLabel}
+              // 스피너는 그림이라 읽히지 않는다: 발송 중인 카드는 값으로 "보내고 있어요"를 알린다.
+              value={spinning ? t('auth.verify.sending') : undefined}
               style={{
                 width: '100%',
                 padding: CARD_RING,

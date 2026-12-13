@@ -4,7 +4,7 @@ import { Stack } from 'expo-router/stack';
 
 import { useIsSignedIn, useSessionEndedRedirect } from '@/features/auth';
 import { useTranslation } from '@/shared/i18n';
-import { SHEET_CORNER_RADIUS, useNativeColors, useWindowLayout } from '@/shared/theme';
+import { SHEET_CORNER_RADIUS, SHEET_DETENTS, useNativeColors, useWindowLayout } from '@/shared/theme';
 
 import { tabLabelKey } from './app-tabs';
 import { useTrackCurrentPath } from './current-path';
@@ -42,11 +42,11 @@ function sheetOptions(
  * 최대 높이(`fullDetent`)도 창 맨 위까지 올라가지 않는다: iOS 넓은 창은 1보다 작은 비율, 그 외 1(`useWindowLayout().fullSheetDetent`).
  */
 const verifySheetOptions = (background: string, full: boolean, fullDetent: number, floating: boolean) =>
-  sheetOptions(background, full ? [fullDetent] : process.env.EXPO_OS === 'android' ? [0.72] : [0.7, 1], floating);
+  sheetOptions(background, full ? [fullDetent] : SHEET_DETENTS.verify, floating);
 
-/** "로그인이 안 되나요?": 답변이 길어 최대 높이로 띄우는 같은 모양의 시트(iOS 휴대폰 세로는 0.92). */
+/** "로그인이 안 되나요?": 답변이 길어 최대 높이로 띄우는 같은 모양의 시트(값은 `SHEET_DETENTS.help`). */
 const helpSheetOptions = (background: string, full: boolean, fullDetent: number, floating: boolean) =>
-  sheetOptions(background, full ? [fullDetent] : process.env.EXPO_OS === 'android' ? [1] : [0.92], floating);
+  sheetOptions(background, full ? [fullDetent] : SHEET_DETENTS.help, floating);
 
 /** 로그인 공지·생체 인증 등록 제안: 탭 화면 위에 내용 높이만큼만 뜨는 바텀 시트 (iOS/Android 모두 부분 높이). */
 const noticeSheetOptions = (background: string, floating: boolean) => sheetOptions(background, 'fitToContents', floating);

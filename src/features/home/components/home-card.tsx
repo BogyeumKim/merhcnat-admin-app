@@ -49,7 +49,7 @@ export function HomeCard({ shape = 'section', gap = spacing.sm, testID, style, c
 /** 카드 제목(굵은 17, 위아래 12 = 목록 행과 같은 높이). */
 export function CardTitle({ title }: { title: string }) {
   return (
-    <AppText variant="headline" style={{ paddingVertical: ROW_PADDING }}>
+    <AppText variant="headline" accessibilityRole="header" style={{ paddingVertical: ROW_PADDING }}>
       {title}
     </AppText>
   );

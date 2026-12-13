@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useNavigation } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
 
 import type { ApiError, ErrorCode } from '@/shared/api/errors';
 import { useValidationMessage } from '@/shared/forms/validation';
@@ -43,6 +44,9 @@ type ServerFieldError = { field: 'currentPassword' | 'newPassword'; code: ErrorC
 
 /** 제목·본문 문구: 임시비밀번호, 90일 만료(둘 다 로그인 전 `PASSWORD_CHANGE_REQUIRED`, 서버 `reason`), 설정에서 스스로 변경. */
 export type PasswordChangeCopy = 'temporary' | 'expired' | 'voluntary';
+
+/** 서버가 준 위반 규칙 이름 목록. 모양이 다르면 빈 목록. */
+const VIOLATIONS = z.array(z.string()).catch([]);
 
 /**
  * 비밀번호 변경 화면의 동작(`temporary`는 로그인 전 임시·만료 비밀번호 변경이라 건너뛰기 없음, `voluntary`는 설정에서 스스로 변경): 실시간 규칙 힌트, "두 번 동일" 검사, 한 번에 하나만 제출, 그리고 서버 실패가
@@ -120,8 +124,7 @@ export function usePasswordChange(variant: PasswordChangeVariant) {
         return;
       }
       if (code === 'PASSWORD_POLICY_VIOLATION') {
-        const list = extras.violations;
-        setViolations(Array.isArray(list) ? list.filter((item): item is string => typeof item === 'string') : []);
+        setViolations(VIOLATIONS.parse(extras.violations));
       } else if (code === 'PASSWORD_REUSED') {
         setReused(true);
       }

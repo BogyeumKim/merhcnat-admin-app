@@ -8,7 +8,7 @@ import { useRunOnce } from '@/shared/lib/use-run-once';
 import { showErrorToast, showSuccessToast } from '@/shared/ui/toast';
 import { useAnnounce } from '@/shared/ui/use-announce';
 
-import { RESENT_TOAST_ID, toSentCode, type SentCode } from '../../login/hooks/use-verify-flow';
+import { RESENT_TOAST_ID, STEP_SETTLE_MS, toSentCode, type SentCode } from '../../login/hooks/use-verify-flow';
 import { useCodeSheetDetents } from '../../shared/hooks/use-code-sheet-detents';
 import type { ChallengeMethod, ChallengeOption } from '../../shared/model/schemas';
 import { startStepUpFlow } from '../model/step-up-store';
@@ -124,10 +124,13 @@ export function useStepUpFlow({ methods, onVerified, onCancel, ownsSheetDetents 
     },
     verify,
     clearError,
-    backToMethod: () => {
-      setSent(null);
-      clearError();
-    },
+    // 같은 자리의 수단 카드가 두 번째 탭을 받아 코드를 보내지 않게 잠깐 잠근다(로그인 흐름과 같음).
+    backToMethod: () =>
+      runOnce((done) => {
+        setSent(null);
+        clearError();
+        setTimeout(done, STEP_SETTLE_MS);
+      }),
     cancel: onCancel,
   };
 }

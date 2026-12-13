@@ -1,4 +1,5 @@
 import { env } from '@/shared/config/env';
+import { withTimeout } from '@/shared/lib/with-timeout';
 
 import { requestIntegrityNonce } from '../api/integrity-api';
 
@@ -56,15 +57,13 @@ export async function collectDeviceIntegrity(deviceId: string): Promise<DeviceIn
   // 개발 mock(`EXPO_PUBLIC_API_MOCK=1`)에는 nonce를 줄 서버가 없다.
   if (!integrityProvider || (__DEV__ && env.apiMock)) return undefined;
 
+  // 시간이 지나면(또는 끝나면) 진행 중인 nonce 요청을 끊는다.
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), BUDGET_MS);
-  const timedOut = new Promise<undefined>((resolve) => controller.signal.addEventListener('abort', () => resolve(undefined)));
   try {
-    return await Promise.race([attest(integrityProvider, deviceId, controller.signal), timedOut]);
+    return await withTimeout(attest(integrityProvider, deviceId, controller.signal), BUDGET_MS);
   } catch {
     return undefined;
   } finally {
-    clearTimeout(timer);
     controller.abort();
   }
 }

@@ -78,7 +78,7 @@ export default function SettingsScreen() {
 function Section({ title, footnote, children }: PropsWithChildren<{ title: string; footnote?: string }>) {
   return (
     <Column spacing={spacing.sm} style={{ width: '100%' }}>
-      <NativeText variant="label" tone="secondary">
+      <NativeText variant="label" tone="secondary" accessibilityRole="header">
         {title}
       </NativeText>
       {children}
