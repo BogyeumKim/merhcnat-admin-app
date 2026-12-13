@@ -22,10 +22,3 @@ export async function openSheet(href: Href) {
     opening = false;
   }
 }
-
-/** 시트 머리의 X 닫기: 아래로 끄는 것과 같이 시트만 닫는다(연타는 앱 전체 이동 잠금이 막는다). */
-export function closeSheet() {
-  navigateOnce(() => {
-    if (router.canGoBack()) router.back();
-  });
-}

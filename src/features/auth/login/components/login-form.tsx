@@ -1,14 +1,11 @@
-import { Column } from '@expo/ui';
+import { Row, Spacer } from '@expo/ui';
 import { Controller } from 'react-hook-form';
 
 import { useValidationMessage } from '@/shared/forms/validation';
 import { useTranslation } from '@/shared/i18n';
 import { openSheet } from '@/shared/lib/open-sheet';
-import { spacing } from '@/shared/theme';
 import { BrandedFormScreen } from '@/shared/ui/branded-form-screen';
 import { ClearButton } from '@/shared/ui/clear-button';
-import { FILL_ROW } from '@/shared/ui/fill-row';
-import { FitRow } from '@/shared/ui/fit-row';
 import { FormAlert } from '@/shared/ui/form-alert';
 import { LabeledField } from '@/shared/ui/labeled-field';
 import { LinkText } from '@/shared/ui/link-text';
@@ -139,17 +136,12 @@ export function LoginForm({ pending, formError, passwordResetKey, onSubmit, onEd
           </>
         )}
       />
-      {/* 회원가입 안내(왼쪽) + 로그인 도움말(오른쪽 끝). 한 줄에 들어가지 않으면(큰 글꼴, 긴 언어) `FitRow`가 위아래로 쌓는다. */}
-      <FitRow spacing={spacing.sm} stackedSpacing={0}>
-        <Column modifiers={FILL_ROW}>
-          <LinkText testID="sign-up-info" onPress={() => void openSheet('/sign-up-info')}>
-            {t('auth.signUp')}
-          </LinkText>
-        </Column>
+      <Row alignment="center" style={{ width: '100%' }}>
+        <Spacer flexible />
         <LinkText testID="login-help" onPress={() => void openSheet('/login-help')}>
           {t('auth.loginHelp')}
         </LinkText>
-      </FitRow>
+      </Row>
     </BrandedFormScreen>
   );
 }

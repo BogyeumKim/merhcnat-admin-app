@@ -1,7 +1,7 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { closeSheet } from '@/shared/lib/open-sheet';
+import { navigateOnce } from '@/shared/lib/navigation-lock';
 import { useWindowLayout } from '@/shared/theme';
 
 export const HELP_ITEMS = ['id', 'pw', 'lock', 'phone', 'otp'] as const;
@@ -33,6 +33,9 @@ export function useLoginHelp() {
   return {
     open,
     toggle: (id: HelpItemId) => setOpen((current) => (current === id ? null : id)),
-    close: closeSheet,
+    close: () =>
+      navigateOnce(() => {
+        if (router.canGoBack()) router.back();
+      }),
   };
 }

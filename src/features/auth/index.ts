@@ -1,7 +1,6 @@
 export { default as SignInScreen } from './login/screens/sign-in-screen';
 export { default as VerifyScreen } from './login/screens/verify-screen';
 export { default as LoginHelpScreen } from './login/screens/login-help-screen';
-export { default as SignUpInfoScreen } from './login/screens/sign-up-info-screen';
 export { default as AccountSuspendedScreen } from './account/screens/account-suspended-screen';
 export { default as TempPasswordScreen } from './password/screens/temp-password-screen';
 export { default as SettingsPasswordScreen } from './password/screens/settings-password-screen';

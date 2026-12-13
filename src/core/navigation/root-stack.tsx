@@ -44,7 +44,7 @@ function sheetOptions(
 const verifySheetOptions = (background: string, full: boolean, fullDetent: number, floating: boolean) =>
   sheetOptions(background, full ? [fullDetent] : SHEET_DETENTS.verify, floating);
 
-/** "로그인이 안 되나요?"·회원가입 안내: 최대 높이로 띄우는 같은 모양의 시트(값은 `SHEET_DETENTS.help`). */
+/** "로그인이 안 되나요?": 답변이 길어 최대 높이로 띄우는 같은 모양의 시트(값은 `SHEET_DETENTS.help`). */
 const helpSheetOptions = (background: string, full: boolean, fullDetent: number, floating: boolean) =>
   sheetOptions(background, full ? [fullDetent] : SHEET_DETENTS.help, floating);
 
@@ -125,8 +125,6 @@ export function RootNavigator() {
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="verify" options={verifySheetOptions(sheet, prefersFullSheet, fullSheetDetent, floatingSheet)} />
         <Stack.Screen name="login-help" options={helpSheetOptions(sheet, prefersFullSheet, fullSheetDetent, floatingSheet)} />
-        {/* "회원가입을 하고 싶어요": 도움말 시트와 같은 모양·높이. */}
-        <Stack.Screen name="sign-up-info" options={helpSheetOptions(sheet, prefersFullSheet, fullSheetDetent, floatingSheet)} />
         <Stack.Screen name="temp-password" options={NO_GESTURE} />
       </Stack.Protected>
       <Stack.Screen name="maintenance" options={BLOCKING_SCREEN} />

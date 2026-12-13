@@ -8,7 +8,6 @@
 | --- | --- | --- |
 | `/sign-in` | 로그인 폼 | `features/auth/login/screens/sign-in-screen.tsx`, `login/components/login-form.tsx` |
 | `/verify` | 2단계 인증(form sheet, 아래로 끌어 닫기 + 그래버): 기기 안내 → 인증 수단 선택 → 코드 입력 | `features/auth/login/screens/verify-screen.tsx`, `login/components/device-notice.tsx`, `shared/components/{method-choice,code-entry,resend-button}.tsx` |
-| `/sign-up-info` | 회원가입 안내(form sheet, 도움말 시트와 같은 모양·높이, 그래버 + X): 개인 가입 불가, 계약한 가맹점·대리점만 사용, 하단 `SupportContactButtons header`. 로그인 화면의 "회원가입을 하고 싶어요" 링크("로그인이 안 되나요?" 왼쪽, 한 줄에 안 들어가면 `FitRow`가 쌓음)로 연다. 딥링크 허용 목록에 넣지 않는다 | `features/auth/login/screens/sign-up-info-screen.tsx` |
 | `/maintenance` | 점검 안내(modal, 디자인 1-10): 제목·설명은 i18n, 카드에는 시작·종료 예정 시각(`startedAt`/`endsAt`를 앱 언어로 포맷, 없으면 행 숨김)만. 남은 시간·영향 범위·서버 문구는 표시하지 않음. [로그인 화면으로](iOS·Android 공통, 기본 채움 버튼)는 기기 시각과 무관하게 항상 로그인으로(교체 또는 로그인까지 닫기, 뒤로가기 아님). 점검이 계속되면 다음 요청이 503 `MAINTENANCE`로 다시 이 화면을 띄움 | `features/app-status/` |
 | (오류) | 렌더 오류 폴백 | `app/_layout.tsx`의 `ErrorBoundary`(스택은 `core/navigation/root-stack.tsx`) → `shared/ui/error-screen.tsx` |
 
