@@ -71,6 +71,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/android-icon-monochrome.png'
     },
     predictiveBackGestureEnabled: false,
+    // 앱 데이터(SecureStore 기기 ID, SQLite)를 adb/클라우드 백업으로 빼내거나 다른 기기에 복원하지 않는다(보안 점검 L4).
+    allowBackup: false,
+    // 라이브러리 매니페스트가 넣는 권한 중 쓰지 않는 것: 다른 앱 위 그리기(RN 개발 오버레이), 외부 저장소(Glide·expo-file-system의
+    // 로컬 파일 읽기, 앱은 번들·원격 이미지만 쓴다). 병합 매니페스트에 `tools:node="remove"`로 들어간다.
+    blockedPermissions: [
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE'
+    ],
     package: 'com.korpay.mms',
     googleServicesFile: './google-services.json',
     versionCode: 42
