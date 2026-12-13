@@ -6,7 +6,7 @@ import { NativeHost } from '@/shared/ui/native-host';
 import { NativeText } from '@/shared/ui/native-text';
 
 import { NoticeImage } from './notice-image';
-import { hasText, imageHeightOf } from '../model/notice-layout';
+import { hasText, imageHeightOf, TEXT_ONLY_TOP } from '../model/notice-layout';
 import type { NoticePopup } from '../model/schemas';
 
 /**
@@ -44,12 +44,14 @@ export function NoticePage({
         )
       ) : null}
       {hasText(notice) || !image ? (
-        <NativeHost fill>
-          <NativeFormScroll bottomInset={0}>
-            <NativeText variant="title">{notice.title}</NativeText>
-            <NativeText>{notice.body}</NativeText>
-          </NativeFormScroll>
-        </NativeHost>
+        <View style={{ flex: 1, paddingTop: image ? 0 : TEXT_ONLY_TOP }}>
+          <NativeHost fill>
+            <NativeFormScroll bottomInset={0}>
+              <NativeText variant="title">{notice.title}</NativeText>
+              <NativeText>{notice.body}</NativeText>
+            </NativeFormScroll>
+          </NativeHost>
+        </View>
       ) : null}
     </View>
   );
