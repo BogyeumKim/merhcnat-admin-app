@@ -129,6 +129,11 @@ export const en = {
           body: 'If you cannot use the authenticator app (for example a new phone), support can help you register OTP again.',
           prepare: 'Have ready: ID · business number',
         },
+        signUp: {
+          title: 'I want to sign up',
+          body: "You can't sign up on your own. Only merchants and branches under contract with Korpay can use the app, and your account manager gives you an ID once the contract is signed. For questions about contracts or accounts, contact us on KakaoTalk or by phone below.",
+          prepare: 'Have ready: business number',
+        },
       },
     },
     method: {
