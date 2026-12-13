@@ -1,13 +1,13 @@
 # 사용자가 정할 것 (대기 목록)
 
 사용자 결정이 필요한 항목을 둔다. 2026-11-29 사용자 지시: **디자인 관련** 결정은 조사 후 세션이 정하고 도메인 관련만 묻는다. 디자인이 아닌 기능·보안·구조 결정은 계속 사용자에게 묻는다. 보안을 최우선으로 한다. 결정되면 `docs/decisions.md`에 행을 추가하고 아래 "결정됨"으로 옮긴다.
-최종 갱신: 2026-12-10
+최종 갱신: 2026-12-13
 
 ## 사용자 확인이 필요한 것 (도메인)
 
 | # | 항목 | 배경 | 관련 |
 |---|---|---|---|
-| 3 | 기기 무결성 2단계 자격 증명 | Android Play Integrity: Google Cloud 프로젝트 번호. iOS App Attest: Apple 개발자 계정 App Attest capability·entitlement. | `docs/architecture/device-binding.md` |
+| 3 | 기기 무결성 2단계 자격 증명 | 앱 Android Play Integrity는 구현됨(2026-12-13), 값이 없어 꺼져 있다. **필요한 것**: (1) Google Cloud 프로젝트 번호(Play Console > 앱 무결성에서 Play Integrity API 연결·사용 설정, 서버 복호화용 서비스 계정은 같은 프로젝트) → `EXPO_PUBLIC_PLAY_CLOUD_PROJECT_NUMBER`. (2) iOS: Apple Developer App ID에 App Attest capability, entitlement `appattest-environment`, 서버 검증용 Team ID(앱 provider는 서버 iOS 계약 대기). (3) 서버 ENFORCE에서 `integrity` 생략(Play 미설치 기기·구버전 앱·준비 시간 초과)을 막을지. | `docs/architecture/device-binding.md` |
 | 4 | 잠금 DoS 대응 정책 | 아이디만 알면 틀린 비밀번호 5회로 남의 계정을 잠글 수 있다. 자동 해제 시간 등 정책(서버 세션이 확인 요청). | 서버 |
 | 5 | 정산 탭 조회 범위 | 3·4·5·9 계정이 정산을 어디까지 볼 수 있는지. | 정산 탭 |
 | 6 | 운영 웹 서빙 방식 | Spring Boot 직접 서빙(같은 출처) vs 별도 주소 + CORS. 회사 인프라 결정. | 웹, 서버 |

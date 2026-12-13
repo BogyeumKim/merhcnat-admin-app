@@ -171,8 +171,8 @@ envelope가 없는 응답(프록시·CDN·WAF HTML 등)은 503만 `MAINTENANCE`�
 - `DEVICE_INSECURE`는 기존 경로 그대로: `presentationOf` → `insecure` → `routeBlockingError`가 메모리 표시 값(`holdBlockingPayload`, 데이터 없음)을 채우고 `/insecure-device`를 띄운다. `useErrorPresenter`가 차단 오류로 처리해 `onInline`을 부르지 않으므로 비밀번호 칸을 지우지 않고 비밀번호 실패로 세지 않는다.
 - token·nonce는 로그에 남기지 않는다.
 
-**2단계 (아직 아님)**
-- Android: Play Integrity **standard request**, nonce를 `requestHash`로 사용. Google Cloud **프로젝트 번호**가 필요하다(Play Console에서 앱과 연결).
+**2단계**
+- Android(앱 구현됨 2026-12-13, 프로젝트 번호 설정 전까지 꺼짐): Play Integrity **standard request**, nonce를 `requestHash`로 사용(`@expo/app-integrity`). `token`은 Play Integrity 토큰 원문. Google Cloud **프로젝트 번호**가 필요하다(Play Console에서 앱과 연결, 앱 `EXPO_PUBLIC_PLAY_CLOUD_PROJECT_NUMBER`). 서버는 `decodeIntegrityToken`으로 복호화해 `requestDetails.requestHash == nonce`, 패키지명 `com.korpay.mms`, `appRecognitionVerdict`, `deviceRecognitionVerdict`를 확인한다.
 - iOS: App Attest. 키 등록용 `POST /api/auth/integrity/attest`(서버 신규) 후 로그인에는 `keyId` + assertion을 `token`으로 보낸다. Apple Developer에서 **App Attest capability**와 entitlement(`com.apple.developer.devicecheck.appattest-environment`, config plugin으로 설정)가 필요하다.
 - 에뮬레이터·시뮬레이터는 실패하거나 지원되지 않는다: 개발 서버는 AUDIT로 유지한다.
 

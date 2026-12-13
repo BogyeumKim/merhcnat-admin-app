@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo/app-integrity": "^58.0.2",
     "@expo/material-symbols": "^0.1.1",
     "@expo/ui": "~58.1.2",
     "@hookform/resolvers": "^7.0.15",
@@ -75,7 +76,8 @@
     "check:inputs": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-inputs.mjs",
     "check:layout": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-layout.mjs",
     "check:sentry": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-sentry.mjs",
-    "check:analytics": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-analytics.mjs"
+    "check:analytics": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-analytics.mjs",
+    "check:integrity": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-integrity.mjs"
   },
   "private": true,
   "expo": {
