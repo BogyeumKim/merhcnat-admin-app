@@ -2,7 +2,7 @@
 paths:
   - "src/**/*.ts"
   - "src/**/*.tsx"
-  - "app.json"
+  - "app.config.ts"
 ---
 
 # 저장소 / 환경변수 규칙

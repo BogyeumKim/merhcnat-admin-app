@@ -100,7 +100,7 @@ envelope가 없는 응답(프록시·CDN·WAF HTML 등)은 503만 `MAINTENANCE`�
 
 ## 미구현 / 결정 필요
 
-- **푸시 토큰 발급 조건.** `getExpoPushTokenAsync`에는 EAS `projectId`(`eas init`으로 `app.json`의 `extra.eas.projectId`), Android는 Firebase(`google-services.json`), iOS는 Apple 푸시 자격 증명(유료 개발자 계정)이 필요하다. 지금은 없어서 **허용 시 임시 랜덤 토큰을 보낸다**(`device-push.ts`의 `placeholderPushToken`, 실제 발급이 가능해지면 제거) (`expo-notifications`는 네이티브 모듈이라 prebuild + 재빌드 후부터 동작한다).
+- **푸시 토큰 발급 조건.** `getExpoPushTokenAsync`에는 EAS `projectId`(`eas init`으로 `app.config.ts`의 `extra.eas.projectId`), Android는 Firebase(`google-services.json`), iOS는 Apple 푸시 자격 증명(유료 개발자 계정)이 필요하다. 지금은 없어서 **허용 시 임시 랜덤 토큰을 보낸다**(`device-push.ts`의 `placeholderPushToken`, 실제 발급이 가능해지면 제거) (`expo-notifications`는 네이티브 모듈이라 prebuild + 재빌드 후부터 동작한다).
 - `loginType 0`의 TOTP 등록 API는 서버에 아직 없다 (`TOTP_NOT_ENROLLED` 안내만 한다).
 
 ## 환경

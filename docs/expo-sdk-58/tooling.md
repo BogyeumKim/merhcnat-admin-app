@@ -35,4 +35,4 @@ Simulator.app 대체. Expo CLI가 자동 감지. 브라우저 대시보드는 `n
 - `expo-device-hub`: **devDependency로 설치함**(Xcode 27.1). DevTools 플러그인이라 네이티브 재빌드 불필요. `npx expo start` 배너 링크 또는 `npx expo-device-hub`로 브라우저에서 시뮬레이터 스트림/조작. iPhone Duo 캡처·접기/펼치기는 포함된 `serve-sim`으로 한다(`.claude/rules/adaptive-layout.md`).
 - 로컬 v58 문서 사본: `~/.expo/agent-cli/docs/versions/v58.0.0` (저장소 밖).
 - 미도입: Noxcturnal(Reanimated/Worklets 사용으로 효과 제한), expo-observe, expo-hinge, PostHog.
-- prebuild 전 `app.json`에 `ios.bundleIdentifier`, `android.package` 지정 필요 (현재 미설정).
+- prebuild 전 `app.config.ts`에 `ios.bundleIdentifier`, `android.package` 지정 필요 (현재 미설정).

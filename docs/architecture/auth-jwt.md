@@ -22,7 +22,7 @@
 - 범위: **현재 로그인 세션 동안 한 번.** 성공한 세션 세대(`getSessionGeneration()`)를 메모리에만 기억하고, 같은 세션의 다음 호출은 프롬프트 없이 `verified`. `signOutLocally()`(사용자 로그아웃·401·차단·유휴 만료 모두 이 경로)가 `resetBiometricGate()`로 지우고, 앱 종료는 메모리 소멸로 초기화된다. 디스크에 저장하지 않는다. 프롬프트가 떠 있는 동안 세션이 끝나면 그 결과는 `cancelled`로 버린다. 동시에 여러 번 불러도 프롬프트는 하나(진행 중 promise 공유).
 - 수단: `disableDeviceFallback: false` — 생체가 없거나 등록되지 않았으면 기기 암호(PIN·패턴·암호)로 확인한다(iOS `LAPolicy.deviceOwnerAuthentication`, Android `BIOMETRIC_WEAK | DEVICE_CREDENTIAL`). 기기 잠금이 전혀 없으면 `unavailable`(iOS `passcode_not_set`, Android `not_enrolled`).
 - Android `biometricsSecurityLevel: 'weak'`: 키(CryptoObject)를 풀지 않는 화면 확인이라 Class 2(잠금 화면 해제 수준)로 충분하고, `'strong'` + 기기 암호 조합은 androidx.biometric이 API 28·29에서 지원하지 않아 프롬프트 생성이 실패한다(minSdk 24). 키를 생체에 묶는 기능이 생기면 별도 흐름으로 Class 3를 쓴다.
-- 문구: 프롬프트 `auth.biometric.prompt`, 취소 `common.cancel`(ko/en). iOS Face ID 권한 문구(`app.json` `faceIDPermission`)는 "민감한 정보를 보이거나 숨기기 전 본인 확인" 용도이며 바꾸면 네이티브 재빌드(prebuild)가 필요하다.
+- 문구: 프롬프트 `auth.biometric.prompt`, 취소 `common.cancel`(ko/en). iOS Face ID 권한 문구(`app.config.ts` `faceIDPermission`)는 "민감한 정보를 보이거나 숨기기 전 본인 확인" 용도이며 바꾸면 네이티브 재빌드(prebuild)가 필요하다.
 - 이 게이트는 클라이언트 UX 보호다. 서버 데이터 접근 권한은 여전히 토큰으로 서버가 판단한다.
 
 ### 보안 모델 (2026-12-02 보안 검토)
