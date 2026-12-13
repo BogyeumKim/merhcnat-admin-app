@@ -119,6 +119,8 @@
 
 ### 2-1. Android: 글꼴 크기 변경은 OS 기본 동작 (2026-12-02 갱신)
 
+**2026-12-13 재확인(사용자):** 글꼴 크기를 바꾸면 Android가 Activity를 다시 만들고 앱이 처음 화면부터 다시 그려지는 것을 받아들인다. `configChanges` 플러그인·코드를 추가하지 않는다. 개발 빌드에서는 이때 `Your app mounted a second time while the first instance was still handling deep links…` 경고가 뜬다(expo-router 58.1.0).
+
 **현재(2026-12-02 사용자 결정):** 글꼴 크기·굵은 텍스트 변경은 두 플랫폼 모두 OS 기본 동작으로 둔다. `plugins/withAndroidConfigChanges.js`(`fontScale|fontWeightAdjustment` 추가)를 삭제했다. Android는 글꼴을 바꾸면 토스처럼 MainActivity가 재생성된다: 같은 JS 런타임에 루트가 다시 마운트되어 탭이 홈으로 돌아가고 WebView 탭은 다시 로드된다. 토큰은 JS 런타임 메모리에 있어 로그인은 유지된다. 개발 빌드에서는 아래 "configured linking in multiple places" 경고가 다시 뜰 수 있다(개발 전용 검사). 이를 맞추는 계산·패치는 하지 않는다. 남은 `configChanges`: 템플릿 기본 `keyboard|keyboardHidden`(하드웨어 키보드 연결), `orientation|screenSize|smallestScreenSize|screenLayout`(회전·창 크기·폴더블 접기/펼치기, RN이 창 크기로 다시 그림), `uiMode`(다크 모드, `Appearance`), `assetsPaths`(템플릿 기본, 런타임 리소스 경로 변경), `expo-localization` 플러그인의 `locale|layoutDirection`(앱별 언어 변경). 아래는 2026-11-29 기록(이전 결정)이다.
 
 
