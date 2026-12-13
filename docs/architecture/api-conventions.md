@@ -116,13 +116,14 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
 
 구현: `shared/observability/sentry.ts`(초기화·API 실패 보고), `shared/observability/sentry-policy.ts`(분류·정리, `npm run check:sentry`), 호출은 `shared/api/client.ts` `send()` 한 곳, 루트 `src/app/_layout.tsx`(`initSentry()` + `Sentry.wrap`, 라우트 `ErrorBoundary`가 잡은 렌더 오류는 `captureException`).
 
-- **켜는 조건:** `EXPO_PUBLIC_SENTRY_DSN`(`env.ts`, 선택)이 있을 때만 `Sentry.init`. 없으면 아무것도 보내지 않는다. DSN을 코드에 쓰지 않는다.
+- **켜는 조건:** `Sentry.init`은 항상 부르고 `enabled`는 `EXPO_PUBLIC_SENTRY_DSN`(`env.ts`, 선택)이 있을 때만 참(없으면 아무것도 보내지 않는다, `Sentry.wrap` 경고 방지). DSN은 `.env.local`(git 제외)이나 빌드 환경 변수에 두고 코드에 쓰지 않는다. 프로젝트: Sentry 조직 `korpay-za` / 프로젝트 `merchant-app`(2026-12-13 새로 만듦).
+- **성능 측정(2026-12-13 사용자 승인):** `tracesSampleRate` 운영 0.1·개발 1.0. 앱 시작·화면 이동(`reactNavigationIntegration` + 화면 표시 시간, 경로 파라미터는 `sendDefaultPii: false`라 안 붙음)·화면 끊김·API 시간. 성능 이벤트도 `beforeSendTransaction`에서 같은 정리를 거친다. 프로파일링·세션 리플레이·로그 수집은 끈다.
 - **이벤트:** 앱 크래시·잡히지 않은 JS 예외(SDK 기본), HTTP 5xx(503 `MAINTENANCE` 제외, problem+json이 아닌 5xx 포함), `INVALID_RESPONSE`(200 본문이 DTO 스키마와 다름 = 계약 위반). `sampleRate: 1.0`, 같은 오류 반복은 기본 `dedupeIntegration`이 거른다.
 - **breadcrumb만:** 그 밖의 모든 API 실패(모든 4xx, 모르는 코드, 프록시·WAF HTML 4xx, `MAINTENANCE`, `TIMEOUT`, `NETWORK_ERROR`). 데이터는 `method`, 쿼리 없는 `path`, `status`, `code`, `server_trace_id`뿐. 서버 `detail`·`data`는 보내지 않는다.
-- **서버 추적 연결:** 응답 헤더 `X-Request-Id` = OpenTelemetry traceId(소문자 hex 32자, `/^[0-9a-f]{32}$/`만 수락, 서버 반영 전에는 없을 수 있음). breadcrumb `data.server_trace_id`와 이벤트 태그 `server_trace_id`로 싣는다. 앱은 서버로 추적 헤더(`sentry-trace`·`baggage`·`traceparent`)를 보내지 않는다(`tracePropagationTargets: []`, 성능 추적 꺼짐).
-- **보내지 않는 것:** `sendDefaultPii: false`, 사용자(`user`, 로그인 아이디 포함), 요청·응답 헤더(`Authorization` 포함)·본문·쿠키·쿼리 문자열, 토큰·비밀번호·인증번호·`deviceSecret`·`deviceId`·설치 식별자처럼 보이는 키, JWT 모양 문자열. 세션 리플레이·스크린샷·뷰 계층·성능 추적·세션 추적(설치 식별자 포함) 끔. console breadcrumb 끔.
+- **서버 추적 연결:** 응답 헤더 `X-Request-Id` = OpenTelemetry traceId(소문자 hex 32자, `/^[0-9a-f]{32}$/`만 수락, 서버 반영 전에는 없을 수 있음). breadcrumb `data.server_trace_id`와 이벤트 태그 `server_trace_id`로 싣는다. 앱은 서버로 추적 헤더(`sentry-trace`·`baggage`·`traceparent`)를 보내지 않는다(`tracePropagationTargets: []`, 성능 측정을 켜도 헤더는 보내지 않는다).
+- **보내지 않는 것:** `sendDefaultPii: false`, 사용자(`user`, 로그인 아이디 포함), 요청·응답 헤더(`Authorization` 포함)·본문·쿠키·쿼리 문자열, 토큰·비밀번호·인증번호·`deviceSecret`·`deviceId`·설치 식별자처럼 보이는 키, JWT 모양 문자열. 세션 리플레이·스크린샷·뷰 계층·프로파일링·세션 추적(설치 식별자 포함) 끔. console breadcrumb 끔.
 - **한계:** 정리(`beforeSend`/`beforeBreadcrumb`)는 JS 이벤트에만 걸린다. 네이티브 크래시는 네이티브 SDK가 보내며 `sendDefaultPii: false`만 적용된다.
-- **대기 중(사용자 제공):** DSN(`EXPO_PUBLIC_SENTRY_DSN`, 빌드 환경 변수), Sentry 조직·프로젝트(`app.json` `@sentry/react-native/expo` 플러그인의 `organization`/`project` 또는 `SENTRY_ORG`/`SENTRY_PROJECT`), 소스맵 업로드용 `SENTRY_AUTH_TOKEN`(빌드 환경 변수, 커밋 금지). 받기 전까지 플러그인 `disableAutoUpload: true`로 빌드 중 업로드를 건너뛴다. 받은 뒤 이 값을 지운다.
+- **대기 중:** 소스맵 업로드용 `SENTRY_AUTH_TOKEN`(빌드 환경 변수, 커밋 금지). 받기 전까지 플러그인 `disableAutoUpload: true`로 빌드 중 업로드를 건너뛴다. 받은 뒤 이 값을 지운다.
 
 ## 10. 사용 분석: Firebase Analytics (2026-12-13)
 

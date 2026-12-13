@@ -1,4 +1,4 @@
-import type { Breadcrumb, ErrorEvent } from '@sentry/react-native';
+import type { Breadcrumb, Event } from '@sentry/react-native';
 
 import type { ErrorCode } from '@/shared/api/errors';
 
@@ -35,9 +35,9 @@ function scrubValue(value: unknown): unknown {
 
 export const scrubBreadcrumb = (breadcrumb: Breadcrumb): Breadcrumb => scrubValue(breadcrumb) as Breadcrumb;
 
-/** JS 이벤트(네이티브 breadcrumb·컨텍스트 병합 뒤)를 보내기 직전에 정리한다. `request`는 쿼리 없는 URL과 메서드만 남긴다. */
-export function scrubEvent(event: ErrorEvent): ErrorEvent {
-  const scrubbed = scrubValue(event) as ErrorEvent;
+/** JS 오류·성능 이벤트(네이티브 breadcrumb·컨텍스트 병합 뒤)를 보내기 직전에 정리한다. `request`는 쿼리 없는 URL과 메서드만 남긴다. */
+export function scrubEvent<T extends Event>(event: T): T {
+  const scrubbed = scrubValue(event) as T;
   scrubbed.request = event.request && { url: event.request.url?.replace(URL_QUERY, '$1'), method: event.request.method };
   return scrubbed;
 }

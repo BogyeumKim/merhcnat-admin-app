@@ -1,33 +1,50 @@
 import * as Sentry from '@sentry/react-native';
+import { useNavigationContainerRef } from 'expo-router';
+import { useEffect } from 'react';
 
 import type { ErrorCode } from '@/shared/api/errors';
 import { env } from '@/shared/config/env';
 
 import { isSentryEvent, scrubBreadcrumb, scrubEvent } from './sentry-policy';
 
+/** 화면 이동 성능(화면 표시 시간 포함)을 잰다. 경로 파라미터는 `sendDefaultPii: false`라 SDK가 붙이지 않는다. */
+const navigationIntegration = Sentry.reactNavigationIntegration({ enableTimeToInitialDisplay: true });
+
 /**
- * 오류·크래시 보고만 켠다(개인정보는 앱 밖으로 보내지 않는다). DSN이 없으면 초기화하지 않는다(개발·DSN 발급 전).
- * 성능 추적·세션 리플레이·스크린샷·뷰 계층·세션 추적은 끈다. `tracePropagationTargets: []`라 우리 서버로 추적 헤더를 보내지 않는다.
+ * 오류·크래시와 성능(앱 시작·화면 이동·화면 끊김·API 시간)을 보고한다. 개인정보는 앱 밖으로 보내지 않는다.
+ * DSN이 없으면(개발·DSN 발급 전) `enabled: false`로 초기화만 한다: `Sentry.wrap`이 init 전에 불리면 경고가 난다.
+ * 성능 표본은 운영 10%, 개발 100%. 프로파일링·세션 리플레이·스크린샷·뷰 계층·세션 추적은 끈다.
+ * `tracePropagationTargets: []`라 우리 서버로 추적 헤더를 보내지 않는다(서버 연결은 응답 `X-Request-Id`로 한다).
  * 같은 오류 반복은 기본 `dedupeIntegration`이 거른다(`integrations` 배열은 기본 목록에 합쳐질 뿐 대체하지 않는다).
  */
 export function initSentry(): void {
-  if (!env.sentryDsn) return;
   Sentry.init({
     dsn: env.sentryDsn,
+    enabled: Boolean(env.sentryDsn),
+    environment: __DEV__ ? 'development' : 'production',
     sampleRate: 1.0,
+    tracesSampleRate: __DEV__ ? 1.0 : 0.1,
     sendDefaultPii: false,
     tracePropagationTargets: [],
-    enableAutoPerformanceTracing: false,
     attachScreenshot: false,
     attachViewHierarchy: false,
     replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 0,
     // 세션(릴리스 상태)은 기기 설치 식별자를 함께 보내므로 끈다.
     enableAutoSessionTracking: false,
-    integrations: [Sentry.breadcrumbsIntegration({ console: false })],
+    integrations: [Sentry.breadcrumbsIntegration({ console: false }), navigationIntegration],
     beforeBreadcrumb: scrubBreadcrumb,
     beforeSend: scrubEvent,
+    beforeSendTransaction: scrubEvent,
   });
+}
+
+/** 루트 레이아웃에서 한 번: expo-router 내비게이션 컨테이너를 화면 이동 성능 측정에 연결한다. */
+export function useSentryNavigation(): void {
+  const ref = useNavigationContainerRef();
+  useEffect(() => {
+    navigationIntegration.registerNavigationContainer(ref);
+  }, [ref]);
 }
 
 type ApiFailure = {

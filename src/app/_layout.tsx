@@ -13,10 +13,10 @@ import { AppProviders } from '@/core/providers/app-providers';
 import { checkDeviceSecurity } from '@/features/app-status';
 import { ensureFreshInstallHandled } from '@/features/auth';
 import { initAnalytics, useScreenTracking } from '@/shared/observability/analytics';
-import { initSentry } from '@/shared/observability/sentry';
+import { initSentry, useSentryNavigation } from '@/shared/observability/sentry';
 import { ErrorScreen } from '@/shared/ui/error-screen';
 
-/** 오류 보고를 가장 먼저 켠다(DSN이 없으면 아무것도 하지 않는다). 정책: `shared/observability/sentry.ts`. */
+/** 오류·성능 보고를 가장 먼저 켠다(DSN이 없으면 꺼진 채 초기화만 한다). 정책: `shared/observability/sentry.ts`. */
 initSentry();
 
 /** 사용 분석(Firebase Analytics): 릴리스 빌드만 수집한다. 정책: `shared/observability/analytics.ts`. */
@@ -54,6 +54,7 @@ function RootLayout() {
   // hydrate할 것은 없고(세션은 메모리, i18n은 동기 초기화) 기기 보안 검사만 기다린 뒤 스플래시를 내린다.
   useStartupGate();
   useScreenTracking();
+  useSentryNavigation();
 
   return (
     <AppProviders>

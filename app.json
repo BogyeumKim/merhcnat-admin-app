@@ -101,6 +101,8 @@
         "@sentry/react-native/expo",
         {
           "url": "https://sentry.io/",
+          "organization": "korpay-za",
+          "project": "merchant-app",
           "disableAutoUpload": true
         }
       ],
