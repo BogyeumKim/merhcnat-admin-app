@@ -70,3 +70,13 @@ test('breadcrumb에서 쿼리·헤더·본문을 지우고 API 요약은 남긴�
   const apiCrumb = { category: 'api', data: { method: 'GET', path: '/api/home/summary', status: 500, code: 'UNKNOWN', server_trace_id: '0af7651916cd43dd8448eb211c80319c' } };
   assert.deepEqual(scrubBreadcrumb(apiCrumb), apiCrumb);
 });
+
+test('사용자는 UUID id 하나만 남긴다', () => {
+  const id = '3f2b8c1e-9a4d-4e7b-8c2a-1d5e6f7a8b9c';
+  const event = scrubEvent({ user: { id, ip_address: '192.0.2.1', email: 'dummy@example.test', username: 'merchant-0001', geo: { city: 'X' } } });
+  assert.deepEqual(event.user, { id });
+  for (const bad of ['merchant-0001', '', `${id}0`, 12345]) {
+    assert.equal(scrubEvent({ user: { id: bad } }).user, undefined, String(bad));
+  }
+  assert.equal(scrubEvent({ user: { ip_address: '{{auto}}' } }).user, undefined);
+});

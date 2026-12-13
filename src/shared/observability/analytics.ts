@@ -9,6 +9,7 @@ import { useSegments } from 'expo-router';
 import { useEffect } from 'react';
 
 import { toScreenName } from './screen-name';
+import { setSentryUser } from './sentry';
 
 /**
  * Firebase Analytics 래퍼(모듈 API). 수집은 `firebase.json`에서 기본 꺼짐이고 릴리스 빌드만 켠다(개발 빌드 데이터가 섞이지 않게).
@@ -29,11 +30,14 @@ export function logLoginEvent(method: LoginMethod): void {
 /** 서버가 준 사용자별 무작위 `analyticsId`(UUID)만 사용자 ID로 쓴다. 로그인 아이디는 넘기지 않는다. 없으면(이전 서버) 설정하지 않는다. */
 export function identifyAnalyticsUser(analyticsId: string | undefined): void {
   if (analyticsId) void setUserId(getAnalytics(), analyticsId);
+  // Sentry도 같은 값만 사용자 ID로 쓴다(오류를 Analytics 사용자와 잇는다).
+  setSentryUser(analyticsId);
 }
 
 /** 로그아웃·세션 종료. */
 export function clearAnalyticsUser(): void {
   void setUserId(getAnalytics(), null);
+  setSentryUser(undefined);
 }
 
 /** 화면 조회는 여기 한 곳에서만 보낸다(자동 화면 보고는 `firebase.json`에서 끔). WebView 탭은 그 탭 화면 하나로 센다. */

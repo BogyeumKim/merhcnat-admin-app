@@ -35,9 +35,20 @@ function scrubValue(value: unknown): unknown {
 
 export const scrubBreadcrumb = (breadcrumb: Breadcrumb): Breadcrumb => scrubValue(breadcrumb) as Breadcrumb;
 
-/** JS 오류·성능 이벤트(네이티브 breadcrumb·컨텍스트 병합 뒤)를 보내기 직전에 정리한다. `request`는 쿼리 없는 URL과 메서드만 남긴다. */
+/** 서버가 준 사용자별 무작위 `analyticsId`(UUID)만 사용자 ID로 보낸다. 다른 형식(로그인 아이디 등)은 버린다. */
+const ANALYTICS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const userOf = (user: Event['user']): Event['user'] =>
+  typeof user?.id === 'string' && ANALYTICS_ID.test(user.id) ? { id: user.id } : undefined;
+
+/**
+ * JS 오류·성능 이벤트(네이티브 breadcrumb·컨텍스트 병합 뒤)를 보내기 직전에 정리한다. `request`는 쿼리 없는 URL과 메서드만 남긴다.
+ * `user`는 UUID `id` 하나만 남긴다(ip·geo·이메일·이름 등은 버림).
+ */
 export function scrubEvent<T extends Event>(event: T): T {
   const scrubbed = scrubValue(event) as T;
   scrubbed.request = event.request && { url: event.request.url?.replace(URL_QUERY, '$1'), method: event.request.method };
+  scrubbed.user = userOf(event.user);
   return scrubbed;
 }
+

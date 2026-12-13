@@ -47,6 +47,11 @@ export function useSentryNavigation(): void {
   }, [ref]);
 }
 
+/** 로그인 사용자: 서버가 준 무작위 `analyticsId`(UUID)만 쓴다(`scrubEvent`가 다른 값은 버림). 없으면(이전 서버) 비운다. */
+export function setSentryUser(analyticsId: string | undefined): void {
+  Sentry.setUser(analyticsId ? { id: analyticsId } : null);
+}
+
 type ApiFailure = {
   method: string;
   /** 쿼리를 뗀 경로. */
