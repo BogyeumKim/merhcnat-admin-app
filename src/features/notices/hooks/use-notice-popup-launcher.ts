@@ -1,7 +1,7 @@
 import { router, usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
-import { getAccountKey, useBiometricFollowUpPending } from '@/features/auth';
+import { getAccountKey, useAccountKeyPending, useBiometricFollowUpPending } from '@/features/auth';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
 import { openSheet } from '@/shared/lib/open-sheet';
 
@@ -29,6 +29,8 @@ export function useNoticePopupLauncher(): void {
   const { data } = usePopupNoticesData();
   // 로그인 직후 생체 인증 등록 제안·재등록 프롬프트가 먼저다: 시트·프롬프트가 겹치지 않게 끝날 때까지 기다린다.
   const biometricPending = useBiometricFollowUpPending();
+  // 계정 구분값(아이디 해시)이 정해지기 전에 읽으면 이미 확인한 필수 공지를 다시 띄운다.
+  const accountKeyPending = useAccountKeyPending();
   const pathname = usePathname();
   const path = useRef(pathname);
 
@@ -39,7 +41,7 @@ export function useNoticePopupLauncher(): void {
   }, [pathname]);
 
   useEffect(() => {
-    if (!data || biometricPending) return;
+    if (!data || biometricPending || accountKeyPending) return;
     const hasRequired = requiredNoticesOf(data, getAcknowledgedIds(getAccountKey())).length > 0;
     const hasSheet = sheetNoticesOf(data, getHiddenTodayIds()).length > 0;
     let step: Step = hasRequired ? 'required' : hasSheet ? 'sheet' : 'done';
@@ -65,5 +67,5 @@ export function useNoticePopupLauncher(): void {
       clearInterval(timer);
     }, RETRY_MS);
     return () => clearInterval(timer);
-  }, [data, biometricPending]);
+  }, [data, biometricPending, accountKeyPending]);
 }
