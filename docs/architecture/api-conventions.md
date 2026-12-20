@@ -75,7 +75,7 @@
 | `MAINTENANCE` | 503 | 전체/타입별 점검 | 점검 화면(기간 표시) |
 | `OTP_INVALID` / `OTP_EXPIRED` | 400 | 인증 코드 오류/만료 | 재입력/재전송 |
 | `OTP_LOCKED` / `TOO_MANY_REQUESTS` | 429 | 시도/요청 과다 | 잠금 안내(`Retry-After`) |
-| `TOKEN_EXPIRED` | 401 | 토큰 만료 | 로그아웃 + 로그인 화면 |
+| `TOKEN_EXPIRED` | 401 | 토큰 절대 수명(12시간) 만료(서명·aud·typ는 유효, `exp`만 지남). 그 외 무효 토큰은 `UNAUTHORIZED`(앱은 `SESSION_EXPIRED`로 취급) | 로그아웃 + 로그인 화면 12시간 안내(`maxLifetime`) |
 
 ## 7. `fetch`로 헤더 부착과 응답 헤더 토큰 저장이 되나
 

@@ -305,6 +305,7 @@ export const ko: typeof en = {
   sessionExpired: {
     title: '보안을 위해\n로그아웃했어요',
     body: '{{minutes}}분 동안 사용하지 않아 자동으로 로그아웃됐어요.',
+    maxLifetimeBody: '로그인한 지 {{hours}}시간이 지나 자동으로 로그아웃됐어요.',
     replacedTitle: '다른 기기에서\n로그인했어요',
     replacedBody: '같은 아이디로 다른 곳에서 로그인해 이 기기에서는 로그아웃됐어요. 직접 로그인한 게 아니라면 다시 로그인한 뒤 비밀번호를 바꿔 주세요.',
     action: '다시 로그인하기',
