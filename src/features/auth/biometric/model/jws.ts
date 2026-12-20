@@ -3,6 +3,7 @@
  * 서명 자체는 하드웨어 키가 한다(`biometric-key.ts`): 여기서는 서명할 입력을 만들고 DER 서명을 JWS 형식으로 바꾼다.
  * 값(서명·claims)은 로그로 남기지 않는다.
  */
+import { p256 } from '@noble/curves/nist.js';
 
 /**
  * 서버가 서명을 요청할 때 보내는 `aud`(받는 API)·`azp`(이 앱) 기대값(서버 main 78128e4). 다른 값이면 서명하지 않는다:
@@ -40,46 +41,12 @@ export function jwsSigningInput(header: Record<string, unknown>, claims: Record<
   return `${base64UrlEncode(utf8(JSON.stringify(header)))}.${base64UrlEncode(utf8(JSON.stringify(claims)))}`;
 }
 
-/** DER 길이 필드를 읽는다(짧은 형식과 1바이트 긴 형식만: P-256 서명은 최대 72바이트). */
-function readLength(der: Uint8Array, offset: number): { length: number; next: number } {
-  const first = der[offset];
-  if (first === undefined) throw new Error('Invalid DER signature');
-  if (first < 0x80) return { length: first, next: offset + 1 };
-  const second = der[offset + 1];
-  if (first !== 0x81 || second === undefined) throw new Error('Invalid DER signature');
-  return { length: second, next: offset + 2 };
-}
-
-/** DER INTEGER 하나를 읽어 부호용 앞 0을 떼고 `size` 바이트로 왼쪽을 0으로 채운다. */
-function readInteger(der: Uint8Array, offset: number, size: number): { value: Uint8Array; next: number } {
-  if (der[offset] !== 0x02) throw new Error('Invalid DER signature');
-  const { length, next } = readLength(der, offset + 1);
-  let start = next;
-  const end = next + length;
-  if (end > der.length) throw new Error('Invalid DER signature');
-  while (start < end - 1 && der[start] === 0) start += 1;
-  const digits = der.subarray(start, end);
-  if (digits.length > size) throw new Error('Invalid DER signature');
-  const value = new Uint8Array(size);
-  value.set(digits, size - digits.length);
-  return { value, next: end };
-}
-
 /**
  * ECDSA 서명 DER(`SEQUENCE { INTEGER r, INTEGER s }`, iOS `ecdsaSignatureMessageX962SHA256`·Android `SHA256withECDSA` 출력)
- * → JWS ES256 서명(r ‖ s, 각 32바이트 big-endian, RFC 7518 §3.4).
+ * → JWS ES256 서명(r ‖ s, 각 32바이트 big-endian, RFC 7518 §3.4). DER 해석은 감사받은 `@noble/curves`에 맡긴다.
  */
-export function derToJoseSignature(der: Uint8Array, size = 32): Uint8Array {
-  if (der[0] !== 0x30) throw new Error('Invalid DER signature');
-  const { length, next } = readLength(der, 1);
-  if (next + length !== der.length) throw new Error('Invalid DER signature');
-  const r = readInteger(der, next, size);
-  const s = readInteger(der, r.next, size);
-  if (s.next !== der.length) throw new Error('Invalid DER signature');
-  const raw = new Uint8Array(size * 2);
-  raw.set(r.value, 0);
-  raw.set(s.value, size);
-  return raw;
+export function derToJoseSignature(der: Uint8Array): Uint8Array {
+  return p256.Signature.fromBytes(der, 'der').toBytes('compact');
 }
 
 /** 서명 입력 + DER 서명(base64) → JWS compact 문자열. */
