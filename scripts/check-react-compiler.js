@@ -5,6 +5,7 @@
  * which includes the caching of inline `style` objects. Run: `npm run check:compiler`.
  * `npx expo lint`(eslint-plugin-react-hooks 7) does not replace this: its preset leaves the compiler's `todo`/`invariant`
  * bail-outs off (e.g. `try` without `catch` in a component compiles to nothing and lint stays silent).
+ * 공식 `react-compiler-healthcheck`(1.0.0)로 바꾸지 않는다: `try`(catch 없음) 같은 `todo` bail-out을 세지도 보고하지도 않는다(2026-12-20 확인).
  * Frozen screen backups (`legacy-YYYYMMDD/`) are skipped, like the `ignores` in eslint.config.js.
  * Dependencies (devDependencies): @babel/core, @babel/preset-typescript, @babel/plugin-syntax-jsx, babel-plugin-react-compiler.
  */
