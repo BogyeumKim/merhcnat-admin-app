@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type Ref } from 'react';
 import { notifyFieldBlurred } from '@/shared/lib/focused-field';
 import { radius, spacing, useNativeColors } from '@/shared/theme';
 
+import { AutofillHighlightOff } from './autofill-highlight-off';
 import type { NativeFieldProps } from './native-field.types';
 
 type NativeFieldBaseProps = NativeFieldProps & {
@@ -81,32 +82,35 @@ export function NativeFieldBase({
         paddingLeft: spacing.md,
         paddingRight: spacing.xs,
       }}>
-      <TextInput
-        placeholderTextColor={colors.secondaryText}
-        cursorColor={colors.action}
-        selectionColor={colors.action}
-        textStyle={{ color: colors.text, ...textStyle }}
-        style={style}
-        modifiers={inputModifiers}
-        ref={(instance) => {
-          inputRef.current = instance;
-          assignRef(ref, instance);
-        }}
-        onFocus={() => {
-          setFocused(true);
-          onFocus?.();
-        }}
-        onBlur={() => {
-          // Android Compose 입력창은 첫 composition에서 포커스 없이 blur를 보낸다: 그대로 넘기면 react-hook-form
-          // `onTouched`가 마운트 직후 모든 필드를 검증해 빈 폼에 오류가 뜬다. 실제로 포커스됐던 필드의 blur만 전달한다.
-          if (!focused) return;
-          // 시트 열기 전 블러 대기(`blurFocusedField`)를 끝낸다.
-          notifyFieldBlurred();
-          setFocused(false);
-          onBlur?.();
-        }}
-        {...props}
-      />
+      {/* 자동 완성으로 채운 칸에 Android 기본 노란 배경을 칠하지 않는다(모든 입력란). */}
+      <AutofillHighlightOff>
+        <TextInput
+          placeholderTextColor={colors.secondaryText}
+          cursorColor={colors.action}
+          selectionColor={colors.action}
+          textStyle={{ color: colors.text, ...textStyle }}
+          style={style}
+          modifiers={inputModifiers}
+          ref={(instance) => {
+            inputRef.current = instance;
+            assignRef(ref, instance);
+          }}
+          onFocus={() => {
+            setFocused(true);
+            onFocus?.();
+          }}
+          onBlur={() => {
+            // Android Compose 입력창은 첫 composition에서 포커스 없이 blur를 보낸다: 그대로 넘기면 react-hook-form
+            // `onTouched`가 마운트 직후 모든 필드를 검증해 빈 폼에 오류가 뜬다. 실제로 포커스됐던 필드의 blur만 전달한다.
+            if (!focused) return;
+            // 시트 열기 전 블러 대기(`blurFocusedField`)를 끝낸다.
+            notifyFieldBlurred();
+            setFocused(false);
+            onBlur?.();
+          }}
+          {...props}
+        />
+      </AutofillHighlightOff>
       {trailing}
     </Row>
   );
