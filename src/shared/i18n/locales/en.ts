@@ -302,6 +302,7 @@ export const en = {
   sessionExpired: {
     title: 'You were signed\nout for safety',
     body: 'You were signed out automatically after {{minutes}} minutes of inactivity.',
+    maxLifetimeBody: 'You were signed out automatically {{hours}} hours after signing in.',
     replacedTitle: 'Signed in on\nanother device',
     replacedBody: 'This ID signed in somewhere else, so you were signed out here. If that was not you, change your password after signing in.',
     action: 'Sign in again',

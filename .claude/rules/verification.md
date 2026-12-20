@@ -3,7 +3,7 @@
 작업 완료를 선언하기 전에:
 
 1. `npx tsc --noEmit`
-2. `npx expo lint`, `npm run check:compiler`(React Compiler bail-out: lint 프리셋이 켜지 않는 `todo`류까지 잡는다), `npm test`(Jest, `jest-expo` 프리셋. 검사는 루트 `__tests__/<영역>.test.ts`: `dates`(홈 날짜 경계), `bridge`(브리지 `nav.openTab`, 웹 출처·외부 링크 공격 입력 표), `jws`(생체 로그인 JWS), `versions`(필수 업데이트 버전 비교), `inputs`(인증번호 입력 정리), `layout`(화면 셸 좌우 패딩 `sidePadding`), `sentry`(Sentry 서버 traceId 형식·이벤트 분류·전송 전 정리), `analytics`(화면 이름 도출·`analyticsId` 검증·계정 구분값 해시 대기/늦은 결과 폐기), `integrity`(Play Integrity `requestHash` 테스트 벡터·준비 캐시·제공자 만료 재준비, iOS App Attest 키 등록·저장·재등록), `device-security`(USB 디버깅 차단: 릴리스만·함수 없음/오류 허용)). 릴리스 동작(`__DEV__ = false`)과 더미 환경 변수는 `jest.setup.ts`, 네이티브 모듈 가짜는 `jest.mock`. 상세 `docs/architecture/storage-env-testing.md`
+2. `npx expo lint`, `npm run check:compiler`(React Compiler bail-out: lint 프리셋이 켜지 않는 `todo`류까지 잡는다), `npm test`(Jest, `jest-expo` 프리셋. 검사는 루트 `__tests__/<영역>.test.ts`: `dates`(홈 날짜 경계), `bridge`(브리지 `nav.openTab`, 웹 출처·외부 링크 공격 입력 표), `jws`(생체 로그인 JWS), `versions`(필수 업데이트 버전 비교), `inputs`(인증번호 입력 정리), `layout`(화면 셸 좌우 패딩 `sidePadding`), `sentry`(Sentry 서버 traceId 형식·이벤트 분류·전송 전 정리), `analytics`(화면 이름 도출·`analyticsId` 검증·계정 구분값 해시 대기/늦은 결과 폐기), `session-end`(401 코드 → 로그아웃 안내 이유), `integrity`(Play Integrity `requestHash` 테스트 벡터·준비 캐시·제공자 만료 재준비, iOS App Attest 키 등록·저장·재등록), `device-security`(USB 디버깅 차단: 릴리스만·함수 없음/오류 허용)). 릴리스 동작(`__DEV__ = false`)과 더미 환경 변수는 `jest.setup.ts`, 네이티브 모듈 가짜는 `jest.mock`. 상세 `docs/architecture/storage-env-testing.md`
 3. 의존성을 건드렸다면 `npx expo-doctor`
 4. UI 변경은 가능하면 실제로 실행해 확인한다 (`npx expo start`, 로컬 prebuild 빌드(`expo run:ios` / `run:android`)를 시뮬레이터나 기기에서). 확인하지 못했으면 확인하지 못했다고 보고한다.
 

@@ -66,7 +66,8 @@ otp/verify ───────────────────────
 | 400 `TOTP_NOT_ENROLLED` | 인라인 "관리자에게 문의" |
 | 400 `OTP_CHANNEL_INVALID` (이전 서버의 429 `OTP_RESEND_TOO_SOON`도 받으면 인라인, 현재 서버는 보내지 않음) | 인라인 |
 | 400 `OTP_SEND_LIMIT_EXCEEDED` (챌린지당 5회 초과, `data` 없음) | 토스트 + 인증 시트 닫기 (`CHALLENGE_EXPIRED`와 같음: 처음부터 로그인) |
-| 401 `UNAUTHORIZED` | 세션 만료(`TOKEN_EXPIRED`)로 취급 |
+| 401 `UNAUTHORIZED` | 일반 세션 만료(`SESSION_EXPIRED`)로 취급 |
+| 401 `TOKEN_EXPIRED` | 절대 수명(12시간) 만료 안내 (아래 "단일 세션") |
 | 400 `BAD_REQUEST`, 500 `INTERNAL_ERROR`, 모르는 `code` | `UNKNOWN`(토스트) |
 
 ## HTTP status 체계 (2026-11-22 서버 확정)
@@ -75,7 +76,7 @@ otp/verify ───────────────────────
 | --- | --- | --- |
 | 200 | (envelope 없음) 로그인 단계 API는 본문 `step`: `SUCCESS`, `MFA_REQUIRED`, `PASSWORD_CHANGE_REQUIRED` | 성공. `step`으로 다음 단계를 고른다(2026-11-23 `code`에서 변경) |
 | 400 | 입력·업무 오류 전부: `BAD_REQUEST`, `OTP_CHANNEL_INVALID`, `CURRENT_PASSWORD_INVALID`, `PASSWORD_POLICY_VIOLATION`, `PUSH_TOKEN_INVALID`, `DEVICE_REQUIRED`/`DEVICE_INVALID`, `ACCOUNT_LOCKED`, `ACCOUNT_SUSPENDED`, `UNSUPPORTED_LOGIN_TYPE`, `LOGIN_NOT_ALLOWED`, `DEVICE_NOT_VERIFIED`, `DEVICE_NOT_FOUND`, `OTP_SEND_LIMIT_EXCEEDED`, `TOTP_NOT_ENROLLED`, `PASSWORD_REUSED` | 이전 423/403/429/409/404에서 400으로 옮겨진 코드는 `code`·`message`·`data`가 그대로다 |
-| 401 | `UNAUTHORIZED`, `SESSION_EXPIRED`, `SESSION_REPLACED`, `INVALID_CREDENTIALS`, `CHALLENGE_EXPIRED`, `OTP_INVALID`, `OTP_EXPIRED` | 토큰을 실은 요청의 401만 로그아웃 |
+| 401 | `UNAUTHORIZED`, `TOKEN_EXPIRED`, `SESSION_EXPIRED`, `SESSION_REPLACED`, `INVALID_CREDENTIALS`, `CHALLENGE_EXPIRED`, `OTP_INVALID`, `OTP_EXPIRED` | 토큰을 실은 요청의 401만 로그아웃 |
 | 403 | `UPDATE_REQUIRED`(이전 426), `FORBIDDEN` | **항상 `code`로 구분**: `UPDATE_REQUIRED`만 필수 업데이트 화면, `FORBIDDEN`(로그인했지만 권한 없음, 앞으로의 홈 API)은 일반 오류(`toast` 종류)이며 로그아웃하지 않는다. 토큰 없음·만료·무효는 계속 401 |
 | 503 | `MAINTENANCE`, `SESSION_STORE_UNAVAILABLE` | `code`로 구분 |
 | 500 | `INTERNAL_ERROR` | `UNKNOWN` |
@@ -130,7 +131,8 @@ envelope가 없는 응답(프록시·CDN·WAF HTML 등)은 503만 `MAINTENANCE`�
 | --- | --- | --- |
 | 401 `SESSION_REPLACED` | 다른 로그인(다른 기기 또는 새 로그인)이 이 토큰을 무효화 | 토큰 폐기, 쿼리 캐시 삭제, 로그인 화면에서 "다른 기기에서 로그인했어요" 안내 (`sessionEnded = 'replaced'`) |
 | 401 `SESSION_EXPIRED` | 15분 동안 API 호출 없음, 또는 세션 삭제 | 같은 정리 후 유휴 만료 안내 (`'expired'`, `SESSION_IDLE_MINUTES = 15`) |
-| 401 `UNAUTHORIZED` | 토큰 없음/유효하지 않음(앱 코드 `TOKEN_EXPIRED`로 매핑) | `'expired'`와 같은 안내 |
+| 401 `TOKEN_EXPIRED` | 서명·aud·typ는 유효하고 `exp`(절대 수명 12시간)만 지남 (2026-12-20) | 같은 정리 후 "로그인한 지 12시간이 지나 자동으로 로그아웃됐어요" 안내 (`'maxLifetime'`, `SESSION_MAX_HOURS = 12`) |
+| 401 `UNAUTHORIZED` | 토큰 없음/그 외 유효하지 않음(앱 코드 `SESSION_EXPIRED`로 매핑) | `'expired'`와 같은 안내 |
 | 503 `SESSION_STORE_UNAVAILABLE` | 서버 세션 저장소 장애 | **로그아웃하지 않는다.** 토큰 유지, 쿼리는 5xx 규칙으로 재시도, 최종 실패 시 토스트("잠시 후 다시 시도해 주세요", 전역 `QueryCache.onError`), mutation은 `presentationOf` = `toast`. envelope가 있으므로 점검(`MAINTENANCE`)으로 처리하지 않는다(envelope 없는 503만 점검) |
 
 - 401 판단은 `shared/api/client.ts`가 토큰을 실은 같은 세션 요청에만 하며, 응답 `code`를 `notifyUnauthorized(code)`로 넘겨 `session-store`가 이유를 고른다.

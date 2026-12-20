@@ -44,7 +44,7 @@
 
 ## 개발용 mock 시나리오 (`auth-api.mock.ts`, 더미 값만)
 
-아이디를 입력한다. 비밀번호는 `wrong` 외에는 아무거나. 자세한 시나리오(`1234`, `merchant`, `kakao`, `changed`, `totp`, `totpnew`, `nocontact`, `lockotp`, `suspended`, `temp`, `expired`, `update`, `insecure`, `idle`, `offline`, `locked`, `blocked`, `notallowed`, `maint`)는 `auth-api.mock.ts` 맨 위 주석. 코드 `000000` = 성공, `999999` = 만료, 그 외 = 오류(화면에 횟수 표시 없음, 5회 오류면 `ACCOUNT_LOCKED`: 인증 시트가 닫히고 로그인 화면 위에 잠김 안내, 이후 그 아이디의 로그인·발송·검증 모두 잠김, JS를 다시 불러오면 풀림). `offline`은 네트워크 오류 토스트 확인용. 설정 > 비밀번호 변경(mock, `password-api.ts`)은 **현재 비밀번호** 입력값으로 고른다: `wrong` 4회까지 `CURRENT_PASSWORD_INVALID`·5번째 `ACCOUNT_LOCKED`, `locked`·`suspended`·`notallowed`는 즉시 해당 코드(셋 다 로그아웃 후 로그인 쪽 안내), 새 비밀번호가 현재와 같으면 `PASSWORD_REUSED`.
+아이디를 입력한다. 비밀번호는 `wrong` 외에는 아무거나. 자세한 시나리오(`1234`, `merchant`, `kakao`, `changed`, `totp`, `totpnew`, `nocontact`, `lockotp`, `suspended`, `temp`, `expired`, `update`, `insecure`, `idle`, `lifetime`, `offline`, `locked`, `blocked`, `notallowed`, `maint`)는 `auth-api.mock.ts` 맨 위 주석. 코드 `000000` = 성공, `999999` = 만료, 그 외 = 오류(화면에 횟수 표시 없음, 5회 오류면 `ACCOUNT_LOCKED`: 인증 시트가 닫히고 로그인 화면 위에 잠김 안내, 이후 그 아이디의 로그인·발송·검증 모두 잠김, JS를 다시 불러오면 풀림). `offline`은 네트워크 오류 토스트 확인용. 설정 > 비밀번호 변경(mock, `password-api.ts`)은 **현재 비밀번호** 입력값으로 고른다: `wrong` 4회까지 `CURRENT_PASSWORD_INVALID`·5번째 `ACCOUNT_LOCKED`, `locked`·`suspended`·`notallowed`는 즉시 해당 코드(셋 다 로그아웃 후 로그인 쪽 안내), 새 비밀번호가 현재와 같으면 `PASSWORD_REUSED`.
 mock은 릴리스 번들에서 제거된다 (`__DEV__` 안 `require`; 릴리스 번들에서 `mock-access-token` 문자열 0건으로 확인).
 
 ## 서버 연동

@@ -13,19 +13,13 @@ import { clearAnalyticsUser, identifyAnalyticsUser, logLoginEvent, type LoginMet
 import { clearAccountKey, setAccountKey } from './account-key';
 import { authFlowActions } from './auth-flow-store';
 import { mockDevScenarioOf } from './dev-scenario';
+import { sessionEndReasonOf, type SessionEndReason } from './session-end-reason';
 import type { UserType } from './user-type';
 import { resetBiometricFollowUp, startBiometricFollowUp } from '../../biometric/model/biometric-follow-up';
 import { resetBiometricGate } from '../../biometric/model/biometric-gate';
 import { clearTempPasswordToken } from '../../password/model/temp-password-vault';
 import type { Authenticated } from '../../shared/model/schemas';
 import { clearStepUpFlow } from '../../step-up/model/step-up-store';
-
-/**
- * 세션이 끝난 이유(로그인 화면 안내 문구를 고른다). `replaced`: 다른 로그인이 이 세션을 대체(`SESSION_REPLACED`),
- * `expired`: 유휴 만료·세션 삭제·유효하지 않은 토큰, `notAllowed`: 로그인 중 요청이 400 `LOGIN_NOT_ALLOWED`(계정 상태가 사용 중이 아님)를 받아
- * 앱이 로그아웃함(지금은 설정 > 비밀번호 변경뿐, `use-change-password`).
- */
-export type SessionEndReason = 'replaced' | 'expired' | 'notAllowed';
 
 type State = {
   userType: UserType | null;
@@ -132,8 +126,7 @@ export function signOutLocally(reason: SessionEndReason | null = null) {
 
 /** 서버가 세션을 끝냄: 로컬에서 로그아웃하고 이유를 기억해 안내가 설명할 수 있게 한다. */
 function endSessionFromServer(code: ErrorCode) {
-  // `UNAUTHORIZED`(→ `TOKEN_EXPIRED`), `SESSION_EXPIRED`, 알 수 없는 401은 모두 일반 만료 안내로 보여준다.
-  signOutLocally(code === 'SESSION_REPLACED' ? 'replaced' : 'expired');
+  signOutLocally(sessionEndReasonOf(code));
 }
 
 // 토큰을 실은 요청에 401이 오면 세션이 끝난다.

@@ -33,6 +33,7 @@ import { maskUserId } from '../model/mask-user-id';
  *   temp       -> 200 PASSWORD_CHANGE_REQUIRED(임시비밀번호, 바로)   tempotp -> 코드 통과 후 임시비밀번호 변경
  *   expired    -> 200 PASSWORD_CHANGE_REQUIRED(reason PASSWORD_EXPIRED, 90일 만료 문구)
  *   update     -> 403 UPDATE_REQUIRED     insecure -> 400 DEVICE_INSECURE     idle -> 로그인 후 6초 뒤 401
+ *   lifetime   -> 로그인 후 6초 뒤 401 TOKEN_EXPIRED(절대 수명 12시간 만료 안내)
  *   blocked    -> 400 UNSUPPORTED_LOGIN_TYPE      maint -> 503 MAINTENANCE(기간 포함)
  *   notallowed -> 400 LOGIN_NOT_ALLOWED(비밀번호는 맞지만 계정 상태가 사용 중이 아님)
  *   offline    -> 연결 실패(NETWORK_ERROR): 로그인 화면의 오류 토스트(`error:NETWORK_ERROR`) 확인용
@@ -137,13 +138,14 @@ export const mockAuthApi: AuthApi = {
         throw new ApiError({ status: 403, code: 'UPDATE_REQUIRED', extras: { minAppVersion: '1.1.0' } });
       case 'insecure':
         throw new ApiError({ status: 400, code: 'DEVICE_INSECURE' });
-      case 'idle': {
-        // 로그인 후 몇 초 뒤 서버가 세션을 끊어(유휴 타임아웃) 로그아웃 안내를 확인할 수 있게 한다.
+      case 'idle':
+      case 'lifetime': {
+        // 로그인 후 몇 초 뒤 서버가 세션을 끊어(유휴 타임아웃 또는 절대 수명) 로그아웃 안내를 확인할 수 있게 한다.
         // 그사이 로그아웃했으면(세션 세대가 바뀜) 다음 세션을 끊지 않는다: 실제 401도 요청 시점의 세대가 같을 때만 처리된다.
         const result = await loginSuccess(UserType.Mid);
         const generation = getSessionGeneration();
         setTimeout(() => {
-          if (getSessionGeneration() === generation) notifyUnauthorized('SESSION_EXPIRED');
+          if (getSessionGeneration() === generation) notifyUnauthorized(id === 'idle' ? 'SESSION_EXPIRED' : 'TOKEN_EXPIRED');
         }, 6000);
         return result;
       }

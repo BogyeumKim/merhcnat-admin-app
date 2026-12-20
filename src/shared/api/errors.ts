@@ -55,6 +55,7 @@ const ERROR_CODES = [
   'PASSWORD_POLICY_VIOLATION',
   'PASSWORD_REUSED',
   'TOO_MANY_REQUESTS',
+  /** 서명·aud·typ는 맞고 `exp`(절대 수명 12시간)만 지난 토큰(401). 유휴 만료와 다른 안내를 보인다. */
   'TOKEN_EXPIRED',
   /** 같은 계정의 다른 로그인(다른 기기 또는 새 로그인)이 이 토큰을 무효화함(401). 로그아웃하고 이유를 안내한다. */
   'SESSION_REPLACED',
@@ -73,9 +74,9 @@ export type ErrorCode = (typeof ERROR_CODES)[number];
 
 const isErrorCode = (value: unknown): value is ErrorCode => ERROR_CODES.some((code) => code === value);
 
-/** 우리 코드 중 하나와 의미가 같은 서버 코드(유효한 토큰 없는 401은 만료된 세션). */
+/** 우리 코드 중 하나와 의미가 같은 서버 코드(유효하지 않은 토큰 401은 일반 세션 만료로 다룬다. `TOKEN_EXPIRED`는 서버가 직접 보낼 때만). */
 const SERVER_CODE_ALIASES: Record<string, ErrorCode> = {
-  UNAUTHORIZED: 'TOKEN_EXPIRED',
+  UNAUTHORIZED: 'SESSION_EXPIRED',
   BAD_REQUEST: 'UNKNOWN',
   INTERNAL_ERROR: 'UNKNOWN',
 };
