@@ -33,6 +33,7 @@
 | T8 | 알림 발송 시 사라진 푸시 주소 정리(서버, 2026-12-20 사용자 지시) | 실제 알림 발송을 만들 때 함께 넣는다. Expo Push 영수증(약 15분 뒤 조회)이나 APNs/FCM 응답이 `DeviceNotRegistered`(APNs 410 Unregistered, FCM UNREGISTERED)면 그 기기의 푸시 토큰을 DB에서 지우고 그 주소로 다시 보내지 않는다(Firebase·Apple·Expo 권장). 앱 변경 없음: 다음 로그인·포그라운드 복귀 동기화가 새 토큰을 다시 등록한다. 서버 세션 TODO에도 등록. | 서버 발송 모듈, `docs/architecture/device-binding.md` |
 | T9 | 앱 안 개인정보처리방침 링크 + 스토어 개인정보 신고(2026-12-20 사용자 지시) | 출시 필수: Apple 5.1.1(i)은 앱 안 링크를 요구하고 개인정보보호법 §30은 공개를 요구한다. 방침 URL이 정해지면 설정(또는 웹 전체메뉴)에 링크를 둔다. iOS 개인정보 매니페스트(`app.config.ts` `ios.privacyManifests`)에 수집 항목(Sentry 진단·성능, Firebase 분석, 기기 ID, 푸시 토큰, 분석 사용자 ID)을 넣고 App Store 개인정보 라벨·Play 데이터 보안 양식을 같은 내용으로 채운다. | `src/features/settings`, `app.config.ts`, 스토어 콘솔 |
 | T10 | EAS Update(앱을 스토어 없이 JS 수정 배포) 도입(2026-12-20 사용자 결정: 쓴다) | 새 앱으로 출시하므로 처음부터 넣는다. `expo-updates` + `runtimeVersion` 정책(appVersion 등) + 업데이트 서명(code signing) + 채널(production/preview). 네이티브 변경은 계속 스토어 빌드로 배포한다. EAS 프로젝트 연결이 필요하다. | `app.config.ts`, 배포 문서 |
+| T11 | 푸시 탭 → 알림함 항목 경로 허용(웹 알림함 실연결 뒤) | 경로 이름은 웹과 합의함: `/menu/notifications/<id>`(id `[A-Za-z0-9_-]{1,64}`, 쿼리 없음, 웹이 단건 조회·읽음 처리 뒤 notice는 `/menu/notices/<id>`, 거래·정산은 `nav.openTab`으로 이동, 화면 없음). 서버 `GET /api/notifications/{id}`·항목 `target {type,id}`가 생기고 웹 화면이 만들어지면 `pushPathOf`(`features/web-tabs/model/web-paths.ts`) 허용 목록과 `__tests__/bridge.test.ts` 표에 추가한다. 그 전까지 거래·정산 푸시는 알림함 목록(`/menu/notifications`)으로 보낸다. | 앱 `web-paths.ts`, 웹 알림함, 서버 알림 API |
 
 ## 서버 계약 후보 (2026-12-06 서버 초안, 도메인 답변 대기)
 
