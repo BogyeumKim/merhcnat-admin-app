@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import type { ErrorCode } from '@/shared/api/errors';
 import { useTranslation } from '@/shared/i18n';
+import { commitAutofill } from '@/shared/lib/autofill';
 import { openSheet } from '@/shared/lib/open-sheet';
 import { useRunOnce } from '@/shared/lib/use-run-once';
 import { showInfoToast } from '@/shared/ui/toast';
@@ -64,11 +65,13 @@ export function useSignIn() {
   };
 
   /**
-   * 로그인 결과에 따른 이동. 비밀번호는 일부러 입력란에 남긴다: 로그인 성공 후 이 화면을 떠날 때 OS 비밀번호 관리자(Google / Samsung Pass / iCloud Keychain)가
+   * 로그인 결과에 따른 이동. 비밀번호는 일부러 입력란에 남긴다: OS 비밀번호 관리자(Google / Samsung Pass / iCloud Keychain)가
    * 이를 읽어 저장을 제안한다. 먼저 지우면 저장할 내용이 없어진다. 인증이 성공 없이 끝나 돌아와도 값은 유지한다.
+   * Android는 이동 전에 자동 완성 세션을 commit한다(`commitAutofill`): 인증번호 칸이 같은 세션에 요청을 보내면 저장이 건너뛰어진다.
    * `openSheet`가 띄우기 전에 입력란을 블러하므로 시트가 닫혀도 비밀번호 칸에 포커스·키보드가 돌아오지 않는다.
    */
   const routeAfterLogin = async (result: LoginResult) => {
+    commitAutofill();
     if (result.status === 'CHALLENGE_REQUIRED') {
       if (result.biometric) await verifyBiometricOrCode(result.biometric);
       else await openSheet('/verify');
