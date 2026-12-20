@@ -296,6 +296,12 @@ export const ko: typeof en = {
     title: '보안 위험이 있는 기기예요',
     body: '루팅·탈옥된 기기에서는 결제 정보를 보호하기 위해 앱을 쓸 수 없어요. 해당하지 않는데 이 화면이 보이면 고객센터로 알려 주세요.',
   },
+  usbDebugging: {
+    title: 'USB 디버깅이\n켜져 있어요',
+    body: '안전을 위해 USB 디버깅을 끈 뒤 다시 실행해 주세요. 설정 > 개발자 옵션 > USB 디버깅에서 끌 수 있어요. 무선 디버깅도 꺼 주세요.',
+    action: '개발자 옵션 열기',
+    settingsUnavailable: '설정을 열지 못했어요. 설정 앱에서 개발자 옵션을 찾아 주세요.',
+  },
   sessionExpired: {
     title: '보안을 위해\n로그아웃했어요',
     body: '{{minutes}}분 동안 사용하지 않아 자동으로 로그아웃됐어요.',

@@ -293,6 +293,12 @@ export const en = {
     title: 'This device has a security risk',
     body: 'To protect payment information, the app cannot run on rooted or jailbroken devices. If this does not apply to you, tell support.',
   },
+  usbDebugging: {
+    title: 'USB debugging\nis on',
+    body: 'For your safety, turn off USB debugging and open the app again. Go to Settings > Developer options > USB debugging. Turn off wireless debugging too.',
+    action: 'Open developer options',
+    settingsUnavailable: 'Could not open settings. Find Developer options in the Settings app.',
+  },
   sessionExpired: {
     title: 'You were signed\nout for safety',
     body: 'You were signed out automatically after {{minutes}} minutes of inactivity.',

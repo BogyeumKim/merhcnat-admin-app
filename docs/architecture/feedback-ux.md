@@ -57,7 +57,7 @@
 
 ### 차단 화면과 딥링크 (2026-11-29)
 
-- 차단 화면(`maintenance`, `update-required`, `insecure-device`, `account-locked`, `account-suspended`)은 인증 가드 밖이라 URL로 열 수 있다. 그래서 두 겹으로 막는다.
+- 차단 화면(`maintenance`, `update-required`, `insecure-device`, `usb-debugging`, `account-locked`, `account-suspended`)은 인증 가드 밖이라 URL로 열 수 있다. 그래서 두 겹으로 막는다.
 - **외부 링크 허용 목록**(`src/app/+native-intent.ts` → `core/navigation/native-intent.ts` `redirectSystemPath`): 앱 실행 URL과 실행 중 들어온 링크를 모두 거른다. 허용 목록에 있으면 다시 만든 경로(쿼리 제거)로, 없으면 실행 URL은 `/`, 실행 중이면 이동하지 않는다(`null`). 로그인 전에는 허용 목록 링크도 막는다(실행 URL은 `/`, 실행 중이면 `null`): 가드 화면으로 push하면 가드가 로그인 화면으로 바꿔, 보안 위험 기기 같은 차단 화면 위에 쓸 수 있는 로그인 화면이 올라왔다(2026-12-13 보안 점검 L1, `__tests__/bridge.test.ts`).
   - 운영: `/`, `/menu`, `/stores`, `/transactions`, `/settings`(모두 로그인 가드 안, URL 값을 화면에 쓰지 않음). 앱이 공식 지원하는 딥링크는 아직 없다(이전 앱도 없음).
   - 개발(`__DEV__`)만 추가: `/settings-password`, `/feature/<id>`(쿼리 유지). 기기에서 화면을 바로 열어 보는 용도이며 운영 번들에서는 막힌다. `/login-help`는 2026-11-29 제외: 콜드 스타트로 열면 시트가 스택의 첫 화면이 되어 X·스와이프로 닫히지 않았다. form sheet 라우트는 개발 경로에도 넣지 않는다.
