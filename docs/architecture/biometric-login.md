@@ -134,8 +134,8 @@
 
 ## 대상과 전제
 
-- **대상:** 로그인 유형이 문자·카카오톡·이메일 OTP(`login_type = 1`)이고, 그 인증을 한 번 이상 통과해 서버에 **등록 기기**(`user_info.device_id` + `device_secret_hash`)로 등록된 기기.
-- **제외:** TOTP(`login_type = 0`). TOTP는 매 로그인 코드 검증이 정책이라 생체로 대체하지 않는다.
+- **대상:** 로그인 유형이 문자·카카오톡·이메일 OTP(로그인 유형 = OTP)이고, 그 인증을 한 번 이상 통과해 서버에 **등록 기기**(`user_info.device_id` + `device_secret_hash`)로 등록된 기기.
+- **제외:** TOTP(로그인 유형 = TOTP). TOTP는 매 로그인 코드 검증이 정책이라 생체로 대체하지 않는다.
 - 서버에 별도 `device` 테이블은 없다. 기기는 `user_info` 컬럼으로 사용자와 1:1이다.
 - 토큰 정책은 그대로다: 생체 로그인도 **매번 서버가 새 토큰을 발급**하고 토큰은 메모리에만 둔다. 저장된 토큰을 생체로 꺼내는 자동 로그인이 아니다.
 - 2026-12-02 "생체 인증은 로그인에 쓰지 않는다" 결정은 이 설계로 대체됐다(`docs/decisions.md`).
@@ -180,7 +180,7 @@
 ### 흐름
 
 ```
-[로그인 완료: 메모리 accessToken, login_type=1, 등록 기기(deviceSecret 보유)]
+[로그인 완료: 메모리 accessToken, 로그인 유형 OTP, 등록 기기(deviceSecret 보유)]
 앱 ─POST /api/users/me/biometric/challenge {purpose: ENROLL}─────────────▶ 서버
      Redis auth:bio:chal:{challengeId} = {purpose, userId, sessionJti, deviceIdHash, challenge, issuedAt}  TTL 120초
 앱 ◀─{challengeId, payload, expiresIn}─
@@ -201,7 +201,7 @@
 ```sql
 UPDATE user_info SET bio_key_id = ?, bio_public_key = ?, bio_attestation = ?, bio_registered_at = NOW()
  WHERE user_id = ? AND device_id = ? AND device_secret_hash = ?
-   AND EXISTS (SELECT 1 FROM user WHERE user_id = ? AND login_type = 1)
+   AND <계정의 로그인 유형이 OTP>
 -- 0행 → 400 (기기가 바뀌었거나, 등록 중 deviceSecret이 재발급됐거나, TOTP)
 ```
 
@@ -229,7 +229,7 @@ UPDATE user_info SET bio_key_id = ?, bio_public_key = ?, bio_attestation = ?, bi
      2) 챌린지 GETDEL, purpose=LOGIN, deviceIdHash 일치
      3) device_id로 사용자 조회
      4) isTrustedDevice(deviceId, deviceSecret)                        ← 2~4 실패: 401 BIOMETRIC_INVALID, 카운터 없음
-     5) checkUsable, login_type=1
+     5) checkUsable, 로그인 유형 OTP
      6) 계정 카운터 예약(reserve), 이미 잠김이면 400 ACCOUNT_LOCKED
      6-1) 서명 검증(공개키 없음도 실패) → 실패: 401 BIOMETRIC_INVALID, 횟수 유지(5회째 잠금) / 성공: 환불
      7) passwordChangePolicy → PASSWORD_CHANGE_REQUIRED 가능
@@ -281,7 +281,7 @@ korpay-bio-v1|<앱 식별자(번들 ID/패키지명)>|<purpose: LOGIN|ENROLL|STE
 - 근거:
   - NIST SP 800-63B-4 §3.2.2: 검증자는 가입자 계정의 인증 실패 시도를 제한해야 한다(SHALL rate-limit).
   - FIDO/WebAuthn 서버 관행: assertion 실패를 로그인 잠금 횟수에 넣고 성공하면 초기화한다.
-- **deviceId + deviceSecret이 등록 기기와 맞은 뒤의 서명 실패**만 같은 계정 카운터(`password_fail_count`)에 더한다. 구현은 `AccountLockService.verifySecret`(예약 → 비교 → 성공 시 환불)이라 동시 요청도 한도를 넘지 못한다. 5회면 비밀번호 오류와 같이 계정이 잠긴다(400 `ACCOUNT_LOCKED`, 기존 세션 종료, 관리자 해제).
+- **deviceId + deviceSecret이 등록 기기와 맞은 뒤의 서명 실패**만 같은 계정 카운터(비밀번호 실패 횟수)에 더한다. 구현은 `AccountLockService.verifySecret`(예약 → 비교 → 성공 시 환불)이라 동시 요청도 한도를 넘지 못한다. 5회면 비밀번호 오류와 같이 계정이 잠긴다(400 `ACCOUNT_LOCKED`, 기존 세션 종료, 관리자 해제).
 - 그 전 단계의 실패(모르는 기기, deviceSecret 불일치, 만료·사용된 챌린지)는 카운터 없이 일괄 401이다. deviceId만 아는 사람이 남의 계정을 잠글 수 없다(DoS 방지).
 - 응답은 어느 경우든 일괄 401 `BIOMETRIC_INVALID`. 앱은 로컬 키를 지우고 비밀번호 로그인으로 보낸다(정상 사용자가 반복해 스스로 잠그는 일 방지).
 - 생체 로그인이 성공하면 `LoginCompletion`의 `recordLogin`이 실패 횟수를 0으로 초기화한다(서버 세션 경유 사용자 결정).

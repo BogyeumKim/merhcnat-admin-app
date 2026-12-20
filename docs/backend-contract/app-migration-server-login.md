@@ -47,7 +47,7 @@ otp/verify ───────────────────────
 
 ## 잠금 정책
 
-비밀번호 오류와 OTP 오류를 합쳐 `password_fail_count`를 올리고, **5가 되는 요청부터 400 `ACCOUNT_LOCKED`(영구, 관리자 해제)**. 잠기는 순간인 5번째 오류 요청도 400 `ACCOUNT_LOCKED`이고(이전 401 `INVALID_CREDENTIALS`), 잠긴 계정은 비밀번호가 맞든 틀리든 항상 400 `ACCOUNT_LOCKED`다(2026-11-29). 1~4번째 오류는 401 `INVALID_CREDENTIALS`. 설정 > 비밀번호 변경(`POST /api/users/me/password`)의 `CURRENT_PASSWORD_INVALID`도 같은 카운트라 5번째에 400 `ACCOUNT_LOCKED`가 된다(아래 "단일 세션"). OTP 단계에 들어가도 카운트는 초기화되지 않고 **최종 로그인 성공에서만 0**. `remainingAttempts = 5 - 현재 카운트`. (`ACCOUNT_LOCKED_TEMP`, `OTP_ATTEMPTS_EXCEEDED`는 없어졌다.)
+비밀번호 오류와 OTP 오류를 합쳐 비밀번호 실패 횟수를 올리고, **5가 되는 요청부터 400 `ACCOUNT_LOCKED`(영구, 관리자 해제)**. 잠기는 순간인 5번째 오류 요청도 400 `ACCOUNT_LOCKED`이고(이전 401 `INVALID_CREDENTIALS`), 잠긴 계정은 비밀번호가 맞든 틀리든 항상 400 `ACCOUNT_LOCKED`다(2026-11-29). 1~4번째 오류는 401 `INVALID_CREDENTIALS`. 설정 > 비밀번호 변경(`POST /api/users/me/password`)의 `CURRENT_PASSWORD_INVALID`도 같은 카운트라 5번째에 400 `ACCOUNT_LOCKED`가 된다(아래 "단일 세션"). OTP 단계에 들어가도 카운트는 초기화되지 않고 **최종 로그인 성공에서만 0**. `remainingAttempts = 5 - 현재 카운트`. (`ACCOUNT_LOCKED_TEMP`, `OTP_ATTEMPTS_EXCEEDED`는 없어졌다.)
 
 ## 오류 (앱은 `errors.<code>`로 번역한다)
 
