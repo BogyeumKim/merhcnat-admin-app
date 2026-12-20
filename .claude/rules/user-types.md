@@ -8,7 +8,7 @@ paths:
 
 근거와 조사: `docs/architecture/user-types.md`
 
-사용자 타입(서버 로그인 응답 `userType`, 레거시 `USR_TYPE`): 서버 권한 범위 표가 기준이다(2026-11-29 확정). `0` `CoNo`(사업자번호 묶음) · `1` `Mid`(가맹점) · `2` `Gid`(가맹점 그룹) · `3` `L3Vid`(딜러) · `4` `L2Vid`(대리점) · `5` `L1Vid`(총판) · `9` `Vgrp`(VID 그룹). `10`·그 밖·`null`은 서버가 로그인에서 400 `LOGIN_NOT_ALLOWED`로 막는다. 레거시 앱의 필터 설정(`USR_TYPE_CONFIG`)은 "어느 레벨부터 좁히는가"이지 타입 정의가 아니다. 상수 이름은 서버 역할 이름 기준이고 한글 역할명은 주석에만 쓴다 — 상세 `docs/architecture/user-types.md`.
+사용자 타입(서버 로그인 응답 `userType`): 서버 권한 범위 표가 기준이다(2026-11-29 확정). `0` `CoNo`(사업자번호 묶음) · `1` `Mid`(가맹점) · `2` `Gid`(가맹점 그룹) · `3` `L3Vid`(딜러) · `4` `L2Vid`(대리점) · `5` `L1Vid`(총판) · `9` `Vgrp`(VID 그룹). `10`·그 밖·`null`은 서버가 로그인에서 400 `LOGIN_NOT_ALLOWED`로 막는다. 레거시 앱의 유형별 필터 설정은 "어느 레벨부터 좁히는가"이지 타입 정의가 아니다. 상수 이름은 서버 역할 이름 기준이고 한글 역할명은 주석에만 쓴다 — 상세 `docs/architecture/user-types.md`.
 
 - **컴포넌트에서 `userType === 1` 같은 비교를 쓰지 않는다.** 타입은 로그인 직후 **한 번만** 파싱(`string | number` → 유니온)하고, 화면은 capability(`canManualPay`, `showHierarchyFilter` …)만 읽는다.
 - 타입별 차이는 `features/auth/session/model/`의 `타입 → capability` 맵 한 곳에서 정의한다. 서버가 내려주는 가맹점별 플래그(수기결제/SMS/선결제 등)는 같은 capability에 합친다.
