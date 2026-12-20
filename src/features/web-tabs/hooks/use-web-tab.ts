@@ -12,6 +12,7 @@ import { getCurrentLanguage, useCurrentLanguage, type Language } from '@/shared/
 import { navigateToBlockingScreen } from '@/shared/lib/blocking-navigation';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
 import { useAmountsHidden } from '@/shared/model/hide-amounts-store';
+import { reportWebError } from '@/shared/observability/sentry';
 import { useNativeColors, useWindowLayout } from '@/shared/theme';
 import type { AppMessage, NativeScreen, WebMessage, WebScreenController } from '@/shared/ui/web-screen';
 
@@ -250,8 +251,9 @@ export function useWebTab(tab: WebTab) {
         break;
       }
       case 'error.report':
-        // 웹 오류는 코드만 온다(메시지·스택·URL 없음). 운영 오류 리포팅 도구가 생기면 여기서 보낸다.
+        // 웹 오류는 코드만 온다(메시지·스택·URL 없음). DSN 없는 빌드(개발)는 Sentry가 보내지 않는다.
         if (__DEV__) console.info('[web-tab] web error', message.payload.code);
+        reportWebError({ tab, ...message.payload });
         break;
     }
   }

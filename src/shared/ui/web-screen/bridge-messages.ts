@@ -18,6 +18,9 @@ export type NativeScreen = (typeof NATIVE_SCREENS)[number];
 export const BRIDGE_WEB_TABS = ['transactions', 'settlement', 'menu'] as const;
 export type BridgeWebTab = (typeof BRIDGE_WEB_TABS)[number];
 
+/** 웹 오류 보고(`error.report`) 코드. 모르는 코드는 메시지째 버린다. */
+const WEB_ERROR_CODES = ['RENDER_ERROR', 'UNHANDLED_ERROR', 'UNHANDLED_REJECTION', 'CHUNK_LOAD_ERROR', 'API_ERROR'] as const;
+
 /** 가맹점 범위 값의 최대 길이(웹과 같은 한도). */
 export const SCOPE_PATH_MAX_LENGTH = 128;
 
@@ -63,7 +66,18 @@ const webMessageSchema = z.discriminatedUnion('type', [
         .optional(),
     }),
   ),
-  envelope('error.report', z.object({ code: z.string().max(64) })),
+  // 경로·메시지·스택·쿼리는 계약에 없다. `apiStatus`·`apiCode`는 `API_ERROR`에서만.
+  envelope(
+    'error.report',
+    z
+      .object({
+        code: z.enum(WEB_ERROR_CODES),
+        webVersion: z.string().regex(/^[A-Za-z0-9._+-]{1,64}$/),
+        apiStatus: z.number().int().min(100).max(599).optional(),
+        apiCode: z.string().regex(/^[A-Z_]{1,64}$/).optional(),
+      })
+      .refine((p) => p.code === 'API_ERROR' || (p.apiStatus === undefined && p.apiCode === undefined)),
+  ),
   envelope('nav.openNative', z.object({ screen: z.enum(NATIVE_SCREENS) })),
   envelope('scope.select', z.object({ path: scopePathSchema })),
   // 경로 형식·탭 소속은 앱의 `nav.open` 경로 검사(`tabPathOf` → `webTabOf`)가 본다. 여기서는 길이만 막는다.

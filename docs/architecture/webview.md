@@ -74,7 +74,7 @@
 | `nav.openNative` | `{ screen: 'settings' }` | 허용 목록(`NATIVE_SCREENS`)의 네이티브 화면을 연다(`navigateOnce(router.push('/settings'))`). 모르는 값은 스키마가 버린다 (2026-11-29 추가, 하위 호환. 2026-12-03에 잠깐 넣었던 `biometric`은 같은 날 철회: 생체 인증 진입점은 네이티브 설정 > 보안 하나) |
 | `scope.select` | `{ path }` | 가맹점 범위를 골랐다. `path`는 `"all"` 또는 `"<단계>:<불투명 ID>"`, 영문·숫자·`_`·`-`·`:`만, 128자 이하(`scopePathSchema`, 아니면 버림). 앱은 뜻을 해석하지 않고 메모리에 두고 열린 모든 탭(보낸 탭 포함)에 `scope`로 보낸다. 로그아웃 상태면 무시 (2026-11-29 추가) |
 | `nav.openTab` | `{ tab: 'transactions' \| 'settlement' \| 'menu', path }` | 다른 웹 탭의 화면을 연다. `tab`은 허용 목록(`BRIDGE_WEB_TABS`), `path`는 512자 이하 문자열(스키마) + 앱의 `nav.open` 경로 검사(`tabPathOf` → `webTabOf`: 같은 출처 상대 경로, 스킴·`//`·`\`·`#`·점 세그먼트 없음, 그 탭 아래)를 통과해야 한다. 앱은 그 탭으로 바꾸고 그 탭 WebView에 `nav.open { path }`를 보낸다(홈 카드와 같은 `openWebTab`: WebView가 없으면 첫 주소, 준비 전이면 `bridge.ready` 뒤, 준비됐으면 바로). 모르는 탭·잘못된 경로는 조용히 버리고 답하지 않는다. 경로는 로그에 남기지 않는다 (2026-12-06 사용자 승인 추가, 하위 호환. 검사 `__tests__/bridge.test.ts`) |
-| `error.report` | `{ code }` | 개발 빌드 로그만(메시지·스택·URL 없음). 운영 오류 리포팅 도구가 생기면 여기서 보낸다 |
+| `error.report` | `{ code, webVersion, apiStatus?, apiCode? }` | 앱 Sentry로 보낸다(`reportWebError`, 개발 빌드는 콘솔 로그도). `code`는 `RENDER_ERROR` \| `UNHANDLED_ERROR` \| `UNHANDLED_REJECTION` \| `CHUNK_LOAD_ERROR` \| `API_ERROR`(모르는 코드는 메시지째 버림), `webVersion`은 `/^[A-Za-z0-9._+-]{1,64}$/`, `apiStatus`(정수 100–599)·`apiCode`(`/^[A-Z_]{1,64}$/`)는 `API_ERROR`에서만(다른 코드에 붙으면 버림). 경로·메시지·스택·쿼리는 보내지 않는다. 같은 오류는 웹이 10초에 한 번으로 거르므로 앱은 거르지 않는다 (2026-12-20 변경, 웹 12a7cdb. 검사 `__tests__/bridge.test.ts`) |
 
 ### 보내기 (앱 → 웹)
 
@@ -143,4 +143,3 @@
 
 - 운영 웹 도메인과 서빙 방식(같은 출처 vs 별도 주소 + CORS).
 - 포그라운드 복귀 시 마지막 활동 기준 유휴 로그아웃(`auth-jwt.md` "포그라운드 복귀"): 앱·웹 API 성공 시각으로 판단한다(2026-11-29 구현).
-- 운영 오류 리포팅 도구(지금은 `error.report`를 개발 로그로만).

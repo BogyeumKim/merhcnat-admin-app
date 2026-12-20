@@ -208,3 +208,29 @@ test('redirectSystemPath: 로그인 전에는 허용 목록 링크도 이동하�
   expect(links.filter((link) => redirectSystemPath({ path: link, initial: false, signedIn: false }) !== null)).toEqual([]);
   expect(links.filter((link) => redirectSystemPath({ path: link, initial: true, signedIn: false }) !== '/')).toEqual([]);
 });
+
+// 웹 오류 보고: 코드 허용 목록, 웹 버전 형식, API 상태·코드는 `API_ERROR`에서만. 모르는 키는 버린다.
+test('error.report 스키마', () => {
+  const report = (payload: unknown) => parseWebMessage(JSON.stringify({ type: 'error.report', version: 1, payload }));
+  for (const code of ['RENDER_ERROR', 'UNHANDLED_ERROR', 'UNHANDLED_REJECTION', 'CHUNK_LOAD_ERROR']) {
+    expect(report({ code, webVersion: '1.2.0+abc' })?.payload).toEqual({ code, webVersion: '1.2.0+abc' });
+  }
+  const api = { code: 'API_ERROR', webVersion: '12a7cdb', apiStatus: 503, apiCode: 'INTERNAL_ERROR' };
+  expect(report(api)?.payload).toEqual(api);
+  expect(report({ code: 'API_ERROR', webVersion: '12a7cdb' })?.payload).toEqual({ code: 'API_ERROR', webVersion: '12a7cdb' });
+
+  expect(report({ code: 'SOMETHING_NEW', webVersion: '1' })).toBeNull();
+  expect(report({ code: 'RENDER_ERROR', webVersion: 'v 1' })).toBeNull();
+  expect(report({ code: 'RENDER_ERROR', webVersion: 'a'.repeat(65) })).toBeNull();
+  expect(report({ code: 'RENDER_ERROR' })).toBeNull();
+  expect(report({ ...api, apiStatus: 99 })).toBeNull();
+  expect(report({ ...api, apiStatus: 600 })).toBeNull();
+  expect(report({ ...api, apiStatus: 500.5 })).toBeNull();
+  expect(report({ ...api, apiCode: 'internal_error' })).toBeNull();
+  expect(report({ code: 'RENDER_ERROR', webVersion: '1', apiStatus: 500 })).toBeNull();
+
+  expect(report({ code: 'RENDER_ERROR', webVersion: '1', path: '/menu', message: 'x', stack: 'y' })?.payload).toEqual({
+    code: 'RENDER_ERROR',
+    webVersion: '1',
+  });
+});
