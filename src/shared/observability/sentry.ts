@@ -96,3 +96,22 @@ export function reportApiFailure({ method, path, status, code, serverTraceId }: 
     fingerprint: ['api', method, path, String(status), code],
   });
 }
+
+type WebError = {
+  /** 보낸 웹 탭(앱 탭 라우트 이름). */
+  tab: string;
+  /** 브리지 스키마가 검증한 웹 오류 코드(`WEB_ERROR_CODES`). */
+  code: string;
+  webVersion: string;
+  apiStatus?: number;
+  apiCode?: string;
+};
+
+/** 웹이 브리지 `error.report`로 알린 오류(코드만, 경로·메시지·스택 없음). 같은 오류 반복은 웹이 10초에 한 번으로 거른다. */
+export function reportWebError({ tab, code, webVersion, apiStatus, apiCode }: WebError): void {
+  Sentry.captureMessage(`web ${code}`, {
+    level: 'error',
+    tags: { web_tab: tab, web_code: code, web_version: webVersion, api_status: apiStatus, api_code: apiCode },
+    fingerprint: ['web', code, String(apiStatus ?? ''), apiCode ?? ''],
+  });
+}
