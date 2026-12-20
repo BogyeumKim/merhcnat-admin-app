@@ -21,12 +21,13 @@ Expo는 SDK마다 breaking change가 있으므로 기억(학습 데이터)에 �
 npx expo install <package>   # 항상 이것으로 설치 (SDK 호환 버전 해석)
 npx expo start               # 개발 서버
 npx expo lint                # 린트
+npm test                     # 단위 검사 (jest-expo, 루트 __tests__/)
 npx tsc --noEmit             # 타입체크
 npx expo-doctor              # 의존성/설정 진단
 npx expo install --fix       # 호환되지 않는 버전 수정
 ```
 
-작업 완료 선언 전에 **lint + typecheck**를 실행한다.
+작업 완료 선언 전에 **lint + typecheck + `npm test`**를 실행한다.
 
 ## 구조 요약 (탭/도메인별 모듈, feature-first)
 

@@ -114,7 +114,7 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
 
 ## 9. 오류 보고: Sentry (2026-12-13)
 
-구현: `shared/observability/sentry.ts`(초기화·API 실패 보고), `shared/observability/sentry-policy.ts`(분류·정리, `npm run check:sentry`), 호출은 `shared/api/client.ts` `send()` 한 곳, 루트 `src/app/_layout.tsx`(`initSentry()` + `Sentry.wrap`, 라우트 `ErrorBoundary`가 잡은 렌더 오류는 `captureException`).
+구현: `shared/observability/sentry.ts`(초기화·API 실패 보고), `shared/observability/sentry-policy.ts`(분류·정리, `__tests__/sentry.test.ts`), 호출은 `shared/api/client.ts` `send()` 한 곳, 루트 `src/app/_layout.tsx`(`initSentry()` + `Sentry.wrap`, 라우트 `ErrorBoundary`가 잡은 렌더 오류는 `captureException`).
 
 - **켜는 조건:** `Sentry.init`은 항상 부르고 `enabled`는 `EXPO_PUBLIC_SENTRY_DSN`(`env.ts`, 선택)이 있을 때만 참(없으면 아무것도 보내지 않는다, `Sentry.wrap` 경고 방지). DSN은 `.env.production.local`(git 제외, 출시용 빌드만 읽음)이나 빌드 환경 변수에 두고 코드에 쓰지 않는다. 개발 빌드는 DSN이 없어 보내지 않는다(개발 오류가 운영 이슈·알림에 섞이지 않게). 프로젝트: Sentry 조직 `korpay-za` / 프로젝트 `merchant-app`(2026-12-13 새로 만듦).
 - **성능 측정(2026-12-13 사용자 승인):** `tracesSampleRate` 운영 0.1·개발 1.0. 앱 시작·화면 이동(`reactNavigationIntegration` + 화면 표시 시간, 경로 파라미터는 `sendDefaultPii: false`라 안 붙음)·화면 끊김·API 시간. 성능 이벤트도 `beforeSendTransaction`에서 같은 정리를 거친다. 프로파일링·세션 리플레이·로그 수집은 끈다.
@@ -137,7 +137,7 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
 
 ## 10. 사용 분석: Firebase Analytics (2026-12-13)
 
-구현: `shared/observability/analytics.ts`(모듈 API 래퍼, 화면 추적 훅), `shared/observability/screen-name.ts`(`npm run check:analytics`), 루트 `src/app/_layout.tsx`(`initAnalytics()` + `useScreenTracking()`), 로그인 `features/auth/session/model/session-store.ts`(`completeSignIn`·`signOutLocally`). 설정: `firebase.json`, `app.config.ts`(`@react-native-firebase/app`·`/analytics`, `expo-build-properties` iOS `useFrameworks: "dynamic"`: RNFirebase v27이 SPM 전용이라 필수).
+구현: `shared/observability/analytics.ts`(모듈 API 래퍼, 화면 추적 훅), `shared/observability/screen-name.ts`(`__tests__/analytics.test.ts`), 루트 `src/app/_layout.tsx`(`initAnalytics()` + `useScreenTracking()`), 로그인 `features/auth/session/model/session-store.ts`(`completeSignIn`·`signOutLocally`). 설정: `firebase.json`, `app.config.ts`(`@react-native-firebase/app`·`/analytics`, `expo-build-properties` iOS `useFrameworks: "dynamic"`: RNFirebase v27이 SPM 전용이라 필수).
 
 - **수집 범위:** 릴리스 빌드만(`firebase.json` `analytics_auto_collection_enabled: false` + 시작 시 `setAnalyticsCollectionEnabled(!__DEV__)`). 개발 빌드 데이터는 섞이지 않는다. 개발 중 확인이 필요하면 별도 결정 후 DebugView(iOS `-FIRDebugEnabled`, Android `adb shell setprop debug.firebase.analytics.app <package>`)를 쓴다.
 - **화면 조회:** Expo Router 세그먼트에서 만든 이름(그룹·`[id]`·`index` 제외, 루트는 `home`)으로 `logScreenView` 한 곳. 자동 화면 보고는 끔(`google_analytics_automatic_screen_reporting_enabled: false`). WebView 탭(거래·정산·전체메뉴)은 그 탭 화면(`transactions`·`settlement`·`menu`) 하나로 센다. 웹 안은 계측하지 않는다.

@@ -1,5 +1,5 @@
 /**
- * JWS compact(ES256, RFC 7515/7518/7519) 조립용 순수 함수. 의존성이 없어 Node에서 바로 검증할 수 있다(`node scripts/check-jws.mjs`).
+ * JWS compact(ES256, RFC 7515/7518/7519) 조립용 순수 함수. 검사 `__tests__/jws.test.ts`.
  * 서명 자체는 하드웨어 키가 한다(`biometric-key.ts`): 여기서는 서명할 입력을 만들고 DER 서명을 JWS 형식으로 바꾼다.
  * 값(서명·claims)은 로그로 남기지 않는다.
  */
