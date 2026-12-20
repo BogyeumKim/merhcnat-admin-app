@@ -17,7 +17,7 @@ paths:
 | 앱 설정(언어 등 작은 값), 렌더 전에 읽어야 하는 값 | `expo-sqlite/kv-store` (동기 API) | `shared/lib/storage` — 키는 `STORAGE_KEYS`에만 추가 |
 | 구조화/대량/오프라인 데이터 | `expo-sqlite` (필요해질 때) | 해당 feature의 `api/` |
 
-- **"아이디 저장" 기능은 없다** (삭제됨). 앱은 아이디·비밀번호를 저장하지 않는다. 아이디/비밀번호 자동 채움은 OS 비밀번호 관리자(Google/Samsung Pass/iCloud 키체인)의 몫이며, 앱은 `autoComplete`(`username`/`current-password`/`new-password`)만 지정하고 로그인 성공 전에 비밀번호 칸을 비우지 않는다. Android는 로그인 성공 직후 `commitAutofill()`로 저장 제안을 띄운다(값을 읽지 않음, `docs/architecture/login-ui.md`).
+- **"아이디 저장" 기능은 없다** (삭제됨). 앱은 아이디·비밀번호를 저장하지 않는다. 아이디/비밀번호 자동 채움은 OS 비밀번호 관리자(Google/Samsung Pass/iCloud 키체인)의 몫이며, 앱은 `autoComplete`(`username`/`current-password`/`new-password`)만 지정하고 로그인 성공 전에 비밀번호 칸을 비우지 않는다. Android는 로그인 성공 직후 `commitAutofill()`로 저장 제안을 띄운다(로그인 응답이 바로 임시비밀번호 변경이면 제안하지 않는다. 인증번호 뒤에 임시비밀번호로 판정되는 경우는 이미 제안이 뜬 뒤라 막지 않는다, 값을 읽지 않음, `docs/architecture/login-ui.md`).
 - 로그인 토큰은 어디에도 영속 저장하지 않는다. 토큰이나 개인정보를 `shared/lib/storage`(암호화되지 않음)에 저장하지 않는다.
 - **TanStack Query 캐시를 디스크에 persist하지 않는다** (결제/정산 데이터가 평문으로 남음). 필요하면 `shouldDehydrateQuery`로 비민감 쿼리만 골라 별도 결정 후 도입한다.
 
