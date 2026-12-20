@@ -457,4 +457,10 @@ export const en = {
     confirm: 'Got it',
     position: '{{index}} / {{count}}',
   },
+  notificationChannels: {
+    payment: 'Payments',
+    settlement: 'Settlement',
+    notice: 'Notices',
+    security: 'Security',
+  },
 };

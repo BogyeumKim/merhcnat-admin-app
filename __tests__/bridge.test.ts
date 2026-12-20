@@ -1,11 +1,14 @@
-// 웹 브리지·링크 보안. 브리지 `nav.openTab` 스키마(`parseWebMessage`) + 앱 경로 검사(`tabPathOf`): 올바른 메시지, 모르는 탭, 잘못된 경로.
+// 웹 브리지·링크 보안. 브리지 `nav.openTab` 스키마(`parseWebMessage`) + 앱 경로 검사(`tabPathOf`), 푸시 탭 경로(`pushPathOf`): 올바른 메시지, 모르는 탭, 잘못된 경로.
 // 토큰을 받는 출처 검사(`isWebOrigin`), 웹 문서 경로 검사(`isWebDocument`)와 외부 링크 허용 목록(`redirectSystemPath`)의 공격 입력 표.
 // URL은 jest-expo가 설치하는 앱 런타임 구현(expo winter)으로 해석한다.
 import { redirectSystemPath } from '@/core/navigation/native-intent';
 import { mockDevScenarioOf } from '@/features/auth/session/model/dev-scenario';
-import { tabPathOf } from '@/features/web-tabs/model/web-paths';
+import { pushPathOf, tabPathOf } from '@/features/web-tabs/model/web-paths';
 import { parseWebMessage } from '@/shared/ui/web-screen/bridge-messages';
 import { isWebDocument, isWebOrigin, originOf, webUrl } from '@/shared/ui/web-screen/web-origin';
+
+/** 웹 경로 공격 입력(브리지 `nav.openTab`과 푸시 `data.path`가 같이 쓴다). */
+const BAD_PATHS = ['https://evil.test/menu', '//evil.test/menu', '/menu/../transactions', '/menu/%2e%2e/x', '/menu#x', '/menu/a b', 'javascript:alert(1)'];
 
 const openTab = (payload: unknown) => JSON.stringify({ type: 'nav.openTab', version: 1, payload });
 
@@ -22,10 +25,42 @@ test('nav.openTab: 스키마와 앱 경로 검사', () => {
   expect(parseWebMessage(openTab({ tab: 'menu', path: `/menu/${'a'.repeat(600)}` }))).toBeNull();
 
   // 잘못된 경로: 스키마는 통과해도 앱 경로 검사가 버린다.
-  const badPaths = ['https://evil.test/menu', '//evil.test/menu', '/menu/../transactions', '/menu/%2e%2e/x', '/menu#x', '/menu/a b', 'javascript:alert(1)'];
-  expect(badPaths.filter((path) => tabPathOf('menu', path) !== null)).toEqual([]);
+  expect(BAD_PATHS.filter((path) => tabPathOf('menu', path) !== null)).toEqual([]);
   // 다른 탭의 경로.
   expect(tabPathOf('menu', '/transactions/history')).toBeNull();
+});
+
+// 푸시 `data`(2026-12-20 서버 계약 `{ notificationId?, path? }`): 웹 경로 검사 + 푸시 허용 목록(알림함·공지)만 통과.
+test('푸시 탭 경로: pushPathOf', () => {
+  // 허용: 알림함, 공지 목록, 공지 상세(알림 id는 형식만 검사).
+  expect(pushPathOf({ path: '/menu/notifications', notificationId: '1024' })).toBe('/menu/notifications');
+  expect(pushPathOf({ path: '/menu/notices' })).toBe('/menu/notices');
+  expect(pushPathOf({ path: '/menu/notices/notice-12', notificationId: 'n_7-a' })).toBe('/menu/notices/notice-12');
+
+  // 웹 경로 검사는 통과하지만 푸시 허용 목록 밖(다른 탭·다른 메뉴·쿼리·공지 하위 경로·알림 항목 경로).
+  const outside = ['/transactions/history/TX1', '/settlement', '/menu', '/menu/faq', '/menu/notifications?x=1', '/menu/notices/1/2', '/menu/notices/', '/menu/notifications/1'];
+  expect(outside.filter((path) => pushPathOf({ path }) !== null)).toEqual([]);
+  // 앱 네이티브 경로는 웹 경로가 아니다(딥링크 허용 목록의 `/settings` 등).
+  expect(pushPathOf({ path: '/settings' })).toBeNull();
+  expect(pushPathOf({ path: 'settings' })).toBeNull();
+
+  // 외부 URL·`javascript:`·경로 탈출(`..`, `%2e%2e`)·`#`·공백(브리지 공격 입력 표).
+  expect(BAD_PATHS.filter((path) => pushPathOf({ path }) !== null)).toEqual([]);
+  expect(pushPathOf({ path: '/menu/notices/%2e%2e' })).toBeNull();
+  expect(pushPathOf({ path: '/menu/notices/..' })).toBeNull();
+
+  // 경로 없음·문자열 아님·data 자체가 이상함.
+  expect(pushPathOf({})).toBeNull();
+  expect(pushPathOf({ notificationId: '1' })).toBeNull();
+  expect(pushPathOf({ path: 42 })).toBeNull();
+  expect(pushPathOf({ path: ['/menu/notices'] })).toBeNull();
+  expect(pushPathOf(null)).toBeNull();
+  expect(pushPathOf('/menu/notices')).toBeNull();
+
+  // 잘못된 notificationId는 payload 전체를 믿지 않는다.
+  expect(pushPathOf({ path: '/menu/notifications', notificationId: '../1' })).toBeNull();
+  expect(pushPathOf({ path: '/menu/notifications', notificationId: 7 })).toBeNull();
+  expect(pushPathOf({ path: '/menu/notifications', notificationId: '' })).toBeNull();
 });
 
 // mock 계정 → 웹 dev 시나리오: mock 모드에서만, 모르는 계정은 없음.

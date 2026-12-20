@@ -80,7 +80,7 @@
 
 `features/auth/`: 하위 영역 `login/`(로그인·인증 시트 api, mutations, 화면: 로그인, 인증 수단 선택, 코드 입력, 기기 변경 확인), `session/`(`device-info`·`device-secret`·`fresh-install`, `UserType`, 세션), `shared/`(인증번호 입력 부품, 응답 스키마). 각 영역 안은 `api/`·`mutations/`·`screens/`·`model/` 계층.
 
-## 푸시 (Expo Push Service 권장, 구현은 사용처가 생길 때)
+## 푸시 (Expo Push Service 권장)
 
 **권장: Expo Push Service.** 조사 결과 (벤더 블로그 여러 곳이 같은 내용, 수치는 Expo 공식 문서로 확인):
 - Expo 앱에서는 Expo Push Service가 기본 선택으로 소개된다. FCM/APNs를 감싸서 Android/iOS를 같은 토큰 형식·같은 API로 다룬다. 직접 FCM/APNs는 Expo가 노출하지 않는 플랫폼 기능이 필요하거나 이미 FCM 파이프라인이 있을 때 선택한다.
@@ -90,7 +90,27 @@
 - 단점: Expo 토큰은 FCM/APNs 토큰이 아니라서 나중에 Expo를 떠나면 토큰을 다시 받아야 한다. 메시지가 Expo 서버를 거친다 (Expo가 내용을 어떻게 다루는지는 이번에 확인하지 못했다). 금융 앱이므로 **푸시 본문에 민감 정보(금액, 가맹점명, 개인정보)를 넣지 않고** 일반 문구만 보내 앱이 열린 뒤 조회한다 (자료의 "OS가 보여줄 것만 보내라"는 조언과도 맞는다).
 - 푸시 토큰은 실행 중에도 바뀔 수 있다(`addPushTokenListener`). 로그인과 변경 시 서버에 갱신하고, Android 13+는 토큰을 받기 전에 알림 채널을 먼저 만든다.
 - 푸시 토큰은 식별자이므로 로그/커밋/문서에 남기지 않는다.
-- **지금 앱에는 푸시를 쓰는 기능이 정해져 있지 않다.** 무엇을 알릴지(거래 알림 등)가 정해질 때 구현한다. `user_device.push_token`은 비워 둬도 된다.
+- 서버의 실제 발송은 아직 TODO다. 앱 쪽 채널·탭 이동은 아래 계약(2026-12-20 사용자 결정, 서버 검토 반영)으로 구현돼 있다.
+
+### 푸시 계약 (2026-12-20)
+
+- **Android 채널 `channelId`** = 서버 알림함 분류(`category`)와 같은 4개. 앱 시작 때와 언어를 바꿀 때마다 만들고 이름을 맞춘다(`shared/lib/notification-channels.ts`, i18n `notificationChannels.*`). iOS는 채널이 없다.
+
+  | id | 이름(ko / en) | 중요도 |
+  | --- | --- | --- |
+  | `payment` | 결제 알림 / Payments | DEFAULT |
+  | `settlement` | 정산 알림 / Settlement | DEFAULT |
+  | `notice` | 공지·안내 / Notices | DEFAULT |
+  | `security` | 보안 알림 / Security | HIGH (새 기기 로그인, 잠김 등) |
+
+  이전 빌드의 단일 채널 `default`는 시작 때 지운다(`deleteNotificationChannelAsync`). `channelId` 없이 온 FCM 푸시는 `notice`로 간다(`expo-notifications` 플러그인 `defaultChannel`). 만든 채널의 중요도는 앱이 바꿀 수 없다(사용자 몫, 이름·설명만 갱신).
+- **`data`** = `{ notificationId?: string, path?: string }`. 이 두 키 말고는 읽지 않고, 개인정보·거래 번호·금액을 싣지 않는다.
+  - `path`: 앱 경로 하나. 웹 탭 `nav.open`과 같은 검사(`features/web-tabs/model/web-paths.ts`의 `webTabOf`: 스킴·`//`·`\`·`#`·공백·점 세그먼트·512자 초과 거부)를 통과하고, 푸시 허용 목록일 때만 연다(`pushPathOf`). 허용 목록: `/menu/notifications`(알림함), `/menu/notices`(공지 목록), `/menu/notices/<id>`(공지 상세, id는 영문·숫자·`_`·`-` 64자 이하). 쿼리는 받지 않는다. 거래·정산 건 푸시는 거래 번호 없이 알림함을 가리키고, 웹 알림함이 대상을 찾아 읽음 처리한다. 알림 항목 경로(예: `/menu/notifications/<id>`)는 웹에 없어 허용하지 않는다(웹 세션과 합의 후 추가).
+  - `notificationId`: 형식만 검사한다(영문·숫자·`_`·`-` 64자 이하, 웹 항목 id 규칙과 같음). 형식이 틀리면 payload 전체를 버린다. 앱은 읽음 API를 부르지 않는다.
+  - 없거나 잘못된 값: 아무것도 열지 않는다(평소 시작 = 로그인 뒤 홈).
+- **탭 처리**(`features/web-tabs/hooks/use-push-tap-navigation.ts`, 루트 내비게이터에서 마운트): Expo Router 문서 방식대로 콜드 스타트는 `getLastNotificationResponse()`, 실행 중에는 `addNotificationResponseReceivedListener`. 처리한 응답은 `clearLastNotificationResponse()`로 지워 다시 처리하지 않는다. 로그인 전이면(콜드 스타트는 항상, 토큰이 메모리 전용) 검사한 경로를 메모리에만 두고 로그인이 끝나면 `openWebTab`으로 연다. 로그아웃하면 버린다. 딥링크 필터(`core/navigation/native-intent.ts`)와는 별개다.
+- **알림 아이콘(Android)**: `assets/images/notification-icon.png`(96×96, 흰 Korpay 심볼 + 투명 배경, 알파만 사용, 상태 표시줄 아이콘 안전 영역에 맞춰 8px 여백), 강조색 `#ff003a`(`app.config.ts` `expo-notifications` 플러그인 `icon`·`color`). `korpay-symbol.svg`의 두 path를 한 흰 path로 합쳐 래스터화(경계선 이음매 방지). iOS는 항상 앱 아이콘을 쓴다.
+- 알림 권한 프롬프트는 로그인 완료 때만(`device-push.ts`, 위 계약 그대로). 채널은 프롬프트 전에 반드시 만든다.
 
 ## 기기 무결성 (2026-11-29)
 

@@ -11,6 +11,7 @@ import { useStartupGate } from '@/core/navigation/use-startup-gate';
 import { AppProviders } from '@/core/providers/app-providers';
 import { checkDeviceSecurity } from '@/features/app-status';
 import { ensureFreshInstallHandled } from '@/features/auth';
+import { useNotificationChannels } from '@/shared/lib/notification-channels';
 import { initAnalytics, useScreenTracking } from '@/shared/observability/analytics';
 import { initSentry, reportRenderError, useSentryNavigation } from '@/shared/observability/sentry';
 import { ErrorScreen } from '@/shared/ui/error-screen';
@@ -56,6 +57,8 @@ function RootLayout() {
   useStartupGate();
   useScreenTracking();
   useSentryNavigation();
+  // Android 알림 채널(결제·정산·공지·보안)을 만들고 이름을 앱 언어에 맞춘다.
+  useNotificationChannels();
 
   return (
     <AppProviders>

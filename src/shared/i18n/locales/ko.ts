@@ -463,4 +463,11 @@ export const ko: typeof en = {
     confirm: '확인했어요',
     position: '{{index}} / {{count}}',
   },
+  /** Android 알림 채널 이름(OS 설정 > 앱 알림에 보임). 채널 id는 서버 알림함 분류와 같다. */
+  notificationChannels: {
+    payment: '결제 알림',
+    settlement: '정산 알림',
+    notice: '공지·안내',
+    security: '보안 알림',
+  },
 };

@@ -4,7 +4,8 @@ import { unwrapDevLaunchURL } from 'expo-linking';
  * 외부에서 들어오는 링크(`korpaymerchantadmin://…`, 앱 실행 URL 포함)의 허용 목록. 목록에 없으면 열지 않는다(실행 URL이면 `/`).
  * 거부 목록이 아니라 허용 목록인 이유: 라우트가 늘어도 기본값이 "막힘"이라 새 내부 화면이 실수로 열리지 않는다.
  *
- * 운영: 앱이 공식 지원하는 딥링크는 아직 없다(이전 앱도 딥링크 없음, 푸시 탭 이동 없음). 앱 열기(`/`)와 로그인 뒤 탭·설정
+ * 운영: 앱이 공식 지원하는 딥링크는 아직 없다(이전 앱도 딥링크 없음). 푸시 탭 이동은 이 필터가 아니라 `data.path`를 웹 경로 검사로
+ * 거르는 `features/web-tabs`의 `pushPathOf`·`usePushTapNavigation`이 맡는다(로그인 뒤 연다). 앱 열기(`/`)와 로그인 뒤 탭·설정
  * 첫 화면만 둔다. 모두 `Stack.Protected(isSignedIn)` 안이고 URL 값을 화면에 쓰지 않는다. 로그인 전에는 어떤 링크도 이동하지 않는다
  * (`redirectSystemPath`의 `signedIn`).
  * 절대 열지 않는 것: 차단 화면(점검·업데이트·보안 위험·잠김·정지)과 인증 흐름 내부(`verify`, `temp-password`, `login-help`),

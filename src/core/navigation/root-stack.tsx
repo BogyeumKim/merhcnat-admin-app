@@ -3,6 +3,7 @@ import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 import { Stack } from 'expo-router/stack';
 
 import { useIsSignedIn, useSessionEndedRedirect } from '@/features/auth';
+import { usePushTapNavigation } from '@/features/web-tabs';
 import { useTranslation } from '@/shared/i18n';
 import { SHEET_CORNER_RADIUS, SHEET_DETENTS, useNativeColors, useWindowLayout } from '@/shared/theme';
 
@@ -88,6 +89,7 @@ export function RootNavigator() {
   const { t } = useTranslation();
   useSessionEndedRedirect();
   useTrackCurrentPath();
+  usePushTapNavigation();
   const isSignedIn = useIsSignedIn();
   const { scheme, sheet } = useNativeColors();
   const { prefersFullSheet, fullSheetDetent } = useWindowLayout();
