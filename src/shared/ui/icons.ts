@@ -45,6 +45,8 @@ export const icons = {
   lockReset: Icon.select({ ios: 'lock.rotation', android: import('@/assets/icons/lock-reset-rounded-fill.xml') }),
   shieldLock: Icon.select({ ios: 'lock.shield.fill', android: import('@/assets/icons/shield-lock-rounded-fill.xml') }),
   insecureDevice: Icon.select({ ios: 'exclamationmark.shield.fill', android: import('@/assets/icons/gpp-maybe-rounded-fill.xml') }),
+  /** USB 디버깅 차단(Android만 보인다). Material Symbols에 Rounded 에셋이 없어 패키지 기본 모양을 쓴다. */
+  usbDebugging: Icon.select({ ios: 'cable.connector', android: import('@expo/material-symbols/usb.xml') }),
   accountSuspended: Icon.select({
     ios: 'person.crop.circle.badge.exclamationmark.fill',
     android: import('@/assets/icons/person-off-rounded-fill.xml'),

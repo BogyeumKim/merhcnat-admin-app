@@ -2,13 +2,15 @@ package expo.modules.devicesecurity
 
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
 
 /**
  * 클라이언트 루팅 탐지(최선 노력). 결과는 발견한 신호 이름 목록이며 비어 있으면 신호 없음이다.
- * 개발자 옵션·USB 디버깅(`Settings.Global.ADB_ENABLED`, `DEVELOPMENT_SETTINGS_ENABLED`)은 의도적으로 보지 않는다.
+ * USB·무선 디버깅은 루팅 신호와 따로 `isUsbDebuggingEnabled()`로 알려 준다(릴리스만 막는 판단은 JS `device-security.ts`).
+ * 개발자 옵션(`DEVELOPMENT_SETTINGS_ENABLED`)은 의도적으로 보지 않는다(2026-12-20 결정: 개발자 옵션 허용, USB 디버깅 차단).
  * 숨김(Magisk DenyList·Zygisk·Shamiko, 패키지 이름 무작위화)은 앱 프로세스에서 막을 수 없어 서버 무결성(Play Integrity)이 보완한다.
  * 프로세스 실행(`which su`, `getprop`)은 하지 않는다: 느리고 일부 기기에서 멈출 수 있다. 파일 존재·패키지 조회·/proc 읽기만 한다.
  */
@@ -25,6 +27,13 @@ class DeviceSecurityModule : Module() {
       if (hasRootMounts()) signals.add("root-mounts")
       if (hasWritableSystem()) signals.add("writable-system")
       signals
+    }
+
+    // 설정 값 두 개만 읽는다(권한 불필요). 포그라운드 복귀마다 부르므로 동기 함수.
+    Function("isUsbDebuggingEnabled") {
+      val resolver = appContext.reactContext?.contentResolver ?: return@Function false
+      Settings.Global.getInt(resolver, Settings.Global.ADB_ENABLED, 0) == 1 ||
+        Settings.Global.getInt(resolver, ADB_WIFI_ENABLED, 0) == 1
     }
   }
 
@@ -91,9 +100,12 @@ class DeviceSecurityModule : Module() {
     }
 
   private companion object {
+    /** 무선 디버깅(Android 11+). AOSP `Settings.Global.ADB_WIFI_ENABLED`는 @hide라 키 문자열을 직접 쓴다. 이전 버전에는 값이 없어 0. */
+    const val ADB_WIFI_ENABLED = "adb_wifi_enabled"
+
     val SU_DIRS = listOf(
       "/system/bin", "/system/xbin", "/system/sbin", "/sbin", "/vendor/bin", "/vendor/xbin", "/odm/bin", "/product/bin",
-      "/system/bin/failsafe", "/system/sd/xbin", "/su/bin", "/data/local", "/data/local/bin", "/data/local/xbin",
+      "/system/bin/failsafe", "/system/bin/.ext", "/system_ext/bin", "/system/sd/xbin", "/su/bin", "/data/local", "/data/local/bin", "/data/local/xbin",
       "/cache", "/data", "/dev", "/debug_ramdisk",
     )
 

@@ -11,6 +11,8 @@ import { withTimeout } from '@/shared/lib/with-timeout';
  */
 declare class DeviceSecurityModule extends NativeModule {
   getCompromiseSignalsAsync(): Promise<string[]>;
+  /** Android만: USB 또는 무선 디버깅이 켜져 있음. iOS와 이 함수 이전 네이티브 빌드에는 없다. */
+  isUsbDebuggingEnabled?(): boolean;
 }
 
 /** 모듈을 넣기 전에 만든 빌드에서는 `null`: 앱이 죽지 않고 검사를 건너뛴다(`unknown`). */
@@ -32,7 +34,7 @@ let verdict: Promise<DeviceSecurityVerdict> | null = null;
  * 정책
  * - 막는 것: 루팅(su, Magisk·KernelSU·APatch 흔적, 루팅 관리 앱, test-keys, 쓰기 가능한 시스템), 탈옥(Cydia·Sileo 등 경로,
  *   샌드박스 밖 쓰기, 주입된 후킹 라이브러리, 탈옥 앱 URL 스킴). 신호 하나라도 있으면 막는다.
- * - 허용: 개발자 옵션, USB 디버깅, iOS 개발자 모드(검사하지 않는다).
+ * - 허용: 개발자 옵션, iOS 개발자 모드(검사하지 않는다). USB·무선 디버깅은 아래 `isUsbDebuggingBlocked`가 따로 막는다.
  * - 에뮬레이터·시뮬레이터: 개발 빌드는 허용(신호는 로그만), 릴리스 빌드는 막는다(자동화·후킹 도구의 주 실행 환경이고
  *   실사용자가 쓸 이유가 없다. 서버 무결성도 에뮬레이터를 통과시키지 않는다).
  * - 개발 전용 `EXPO_PUBLIC_FORCE_INSECURE=1`: 검사 없이 `insecure`(화면 확인용, 릴리스에서는 무시).
@@ -69,5 +71,19 @@ async function readSignals(): Promise<string[] | null> {
     return (await withTimeout(native.getCompromiseSignalsAsync(), CHECK_TIMEOUT_MS)) ?? null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * USB·무선 디버깅(Android)이 켜져 있어 막아야 하는지. 릴리스 빌드만 막고 개발 빌드(`__DEV__`)는 그대로 둔다(디버깅으로 개발하므로).
+ * 이 판단은 여기 한 곳에서만 한다. 시작 시와 포그라운드 복귀마다 부른다(설정 값 두 개 읽기라 동기·저렴). 루팅 신호와 달리
+ * 사용자가 끄면 풀리므로 결과를 저장하지 않는다. 개발자 옵션 자체는 보지 않는다(2026-12-20 결정).
+ */
+export function isUsbDebuggingBlocked(): boolean {
+  if (__DEV__) return false;
+  try {
+    return native?.isUsbDebuggingEnabled?.() === true;
+  } catch {
+    return false;
   }
 }

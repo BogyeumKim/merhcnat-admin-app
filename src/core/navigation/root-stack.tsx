@@ -132,6 +132,7 @@ export function RootNavigator() {
       <Stack.Screen name="account-suspended" options={ACCOUNT_NOTICE} />
       <Stack.Screen name="update-required" options={BLOCKING_SCREEN} />
       <Stack.Screen name="insecure-device" options={BLOCKING_SCREEN} />
+      <Stack.Screen name="usb-debugging" options={BLOCKING_SCREEN} />
     </Stack>
   );
 }

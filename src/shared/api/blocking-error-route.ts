@@ -7,8 +7,11 @@ const isoDate = z.iso.datetime({ offset: true });
 const nonEmpty = z.string().min(1);
 const version = z.string().regex(/^\d+(\.\d+){0,3}$/);
 
-/** 전용 화면으로 보내는 표시 방식. 나머지(`inline`, `toast`)는 화면이 직접 보여준다. */
-export type BlockingPresentation = Exclude<ErrorPresentation, 'inline' | 'toast'>;
+/**
+ * 전용 화면으로 보내는 표시 방식. 나머지(`inline`, `toast`)는 화면이 직접 보여준다.
+ * `usbDebugging`은 서버 코드가 아니라 기기 검사(`features/app-status`)만 띄운다.
+ */
+export type BlockingPresentation = Exclude<ErrorPresentation, 'inline' | 'toast'> | 'usbDebugging';
 
 /** 차단 화면이 표시하는 서버 값(모두 선택). URL 파라미터로 넘기지 않고 `shared/model/blocking-payload`에 둔다. */
 export type BlockingPayloads = {
@@ -17,10 +20,14 @@ export type BlockingPayloads = {
   insecure: Record<never, never>;
   locked: { userIdMasked?: string; lockedAt?: string };
   suspended: Record<never, never>;
+  usbDebugging: Record<never, never>;
 };
 
 /** 보안 위험 기기 화면. 서버(`DEVICE_INSECURE`)와 시작 시 기기 검사(`features/app-status`)가 같은 경로·값을 쓴다. */
 export const insecureDeviceRoute = () => ({ kind: 'insecure' as const, href: '/insecure-device' as const, data: {} });
+
+/** USB 디버깅 차단 화면(Android 릴리스). 시작 시와 포그라운드 복귀 시 기기 검사만 띄운다. */
+export const usbDebuggingRoute = () => ({ kind: 'usbDebugging' as const, href: '/usb-debugging' as const, data: {} });
 
 /** 서버가 준 선택값(`extras[key]`)을 각각 검증해, 한쪽이 잘못되어도 다른 쪽은 화면에 쓴다. */
 function pickExtras<K extends string>(error: ApiError, fields: Record<K, z.ZodType<string>>) {
@@ -62,5 +69,5 @@ export function blockingErrorRoute(error: ApiError) {
   }
 }
 
-/** 차단 화면으로 보낼 경로와 표시 값(`blockingErrorRoute`의 결과 또는 `insecureDeviceRoute()`). */
-export type BlockingRoute = NonNullable<ReturnType<typeof blockingErrorRoute>>;
+/** 차단 화면으로 보낼 경로와 표시 값(`blockingErrorRoute`의 결과, `insecureDeviceRoute()`, `usbDebuggingRoute()`). */
+export type BlockingRoute = NonNullable<ReturnType<typeof blockingErrorRoute>> | ReturnType<typeof usbDebuggingRoute>;

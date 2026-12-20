@@ -118,15 +118,29 @@
 | 구분 | 내용 |
 | --- | --- |
 | 구현 | 로컬 Expo 모듈 `modules/device-security`(Kotlin·Swift, `getCompromiseSignalsAsync()` → 신호 이름 목록). 정책 `features/app-status/model/device-security.ts`(`checkDeviceSecurity`, 실행마다 1회, 결과 저장 안 함). 시작 연결 `core/navigation/use-startup-gate.ts`(검사 → 위험이면 시작 경로가 `/sign-in`으로 정해진 뒤 `showBlockingScreen(insecureDeviceRoute())` → 다음 프레임에 `SplashScreen.hideAsync()`). 첫 경로 `/`는 로그인 후 그룹이라 Expo Router가 이어서 로그인 화면으로 보내는데, 그 전에 `push`하면 로그인 화면이 차단 화면 위에 쌓였다(Galaxy Fold 확인). 로그인 화면이 1초 안에 정해지지 않으면 그대로 띄운다 |
-| Android 차단 신호 | `su` 바이너리(알려진 경로 + `PATH`), Magisk·KernelSU·APatch·SuperSU 파일, 루팅 관리 앱 패키지(모듈 매니페스트 `<queries>`, `QUERY_ALL_PACKAGES` 안 씀), `Build.TAGS`의 `test-keys`, `/proc/self/mounts`의 Magisk·KernelSU 흔적, 쓰기 가능하게 마운트된 시스템 파티션 |
+| Android 차단 신호 | `su` 바이너리(알려진 경로(2026-12-20 `/system_ext/bin`·`/system/bin/.ext` 추가, RootBeer·jail-monkey 목록 기준) + `PATH`), Magisk·KernelSU·APatch·SuperSU 파일, 루팅 관리 앱 패키지(모듈 매니페스트 `<queries>`, `QUERY_ALL_PACKAGES` 안 씀), `Build.TAGS`의 `test-keys`, `/proc/self/mounts`의 Magisk·KernelSU 흔적, 쓰기 가능하게 마운트된 시스템 파티션 |
 | iOS 차단 신호 (실기기만) | Cydia·Sileo·Zebra·Filza·루트리스 `/var/jb` 등 경로, 샌드박스 밖 쓰기 성공, 주입된 후킹 라이브러리(Substrate·libhooker·ElleKit·Frida 등, dyld 이미지 목록), 탈옥 앱 URL 스킴(`app.config.ts` `LSApplicationQueriesSchemes`에 선언) |
-| **허용** | 개발자 옵션, USB 디버깅(ADB), iOS 개발자 모드. 검사하지 않는다(대부분의 금융 앱과 같은 정책. 일부 은행은 막지만 가맹점 관리자 앱에서 막을 이유가 약하고 실사용자 불만이 크다) |
+| **허용** | 개발자 옵션(`DEVELOPMENT_SETTINGS_ENABLED`는 읽지 않는다), iOS 개발자 모드. USB 디버깅은 2026-12-20부터 아래 절에서 따로 막는다 |
 | 에뮬레이터·시뮬레이터 | 개발 빌드는 허용(에뮬레이터 이미지의 `su`·`test-keys` 신호는 로그만). **릴리스 빌드는 차단**(`expo-device` `isDevice === false`): 자동화·후킹 도구의 주 환경이고 실사용자가 쓸 이유가 없다. iOS 시뮬레이터는 릴리스 배포 대상이 아니다 |
 | 실패 처리 | 모듈이 없는 옛 빌드·네이티브 오류·1.5초 초과는 `unknown` → 막지 않고 진행(서버가 판단). 앱 시작이 검사 때문에 멈추지 않는다 |
 | 개발 확인 | `EXPO_PUBLIC_FORCE_INSECURE=1`(개발 빌드만, `shared/config/env.ts`) → 검사 없이 위험 판정 |
 
 - 화면 이동은 서버 차단 오류와 같은 함수(`core/navigation/route-blocking-error.ts` `showBlockingScreen`)를 쓴다: 표시 값은 메모리(`holdBlockingPayload`), 로그인 화면 위에 `push`, 뒤로가기는 앱 종료, 스와이프 없음.
 - **한계(클라이언트 검사는 우회 가능)**: Magisk DenyList·Zygisk·Shamiko는 이 앱 프로세스에서 마운트·파일·패키지를 숨기고, Magisk "앱 숨기기"는 관리 앱을 무작위 이름으로 다시 설치한다. iOS는 Shadow·xCon 같은 트윅이 파일·dyld·URL 조회 자체를 후킹한다. Frida로 네이티브 함수 반환값을 바꾸거나 앱을 다시 패키징하면 검사를 건너뛸 수 있다. 그래서 **차단 결정의 최종 기준은 서버**다: 2단계의 Play Integrity(`MEETS_DEVICE_INTEGRITY`·앱 인식·설치 출처)와 App Attest(정품 앱·정품 기기 키)는 기기 밖(Google/Apple)에서 서명되어 앱 안에서 위조할 수 없고, 서버가 `DEVICE_INSECURE`로 같은 화면을 띄운다.
+
+## USB·무선 디버깅 차단 (Android 릴리스, 2026-12-20)
+
+USB 디버깅(ADB)이 켜져 있으면 PC에서 앱을 디버깅·후킹(Frida 서버 설치 등)하기 쉬워 **릴리스 빌드에서 막는다**. 개발자 옵션 자체는 막지 않는다(사용자 결정). 국내 은행·증권 앱 다수가 같은 방식이다(예: 토스증권 탭도 USB 디버깅이 켜져 있으면 막는다, `docs/ui-references/toss.md`): 디버깅이 켜져 있는 동안 막고, 개발자 옵션으로 안내한 뒤 끄고 돌아오면 이어서 쓴다.
+
+| 구분 | 내용 |
+| --- | --- |
+| 신호 | `Settings.Global.ADB_ENABLED == 1` 또는 무선 디버깅 `adb_wifi_enabled == 1`(Android 11+, AOSP `Settings.Global.ADB_WIFI_ENABLED`는 `@hide`라 키 문자열로 읽음). 권한 불필요, 설정 값 두 개 읽기. 네이티브 `isUsbDebuggingEnabled()`(동기, `modules/device-security`) |
+| 릴리스만 | 판단은 한 곳 `features/app-status/model/device-security.ts` `isUsbDebuggingBlocked()`: `__DEV__`면 항상 `false`(디버깅으로 개발하므로). 함수가 없는 네이티브(iOS, 이전 빌드)·오류도 `false` |
+| 검사 시점 | 시작 시 루팅 검사와 함께(`core/navigation/use-startup-gate.ts`, 루팅이 먼저) + 포그라운드 복귀마다(같은 훅의 `AppState` 구독). 실행 중에 켜도 다음 복귀 때 막힌다 |
+| 화면 | `/usb-debugging`(`features/app-status/screens/usb-debugging-screen.tsx`): 보안 위험 기기와 같은 차단 셸·`showBlockingScreen(usbDebuggingRoute())`·메모리 표시 값·뒤로가기 앱 종료, 문구는 따로("USB 디버깅이 켜져 있어요"). [개발자 옵션 열기] = `Linking.sendIntent('android.settings.APPLICATION_DEVELOPMENT_SETTINGS')`(실패 시 토스트) |
+| 풀림 | 화면이 떠 있는 동안 포그라운드 복귀 때 다시 읽어 꺼졌으면 `router.back()`(아래 화면이 없으면 `/sign-in`), 필수 업데이트 화면의 복귀 확인과 같은 방식 |
+| iOS | 해당 없음(같은 설정이 없다). 변경 없음 |
+| 확인 | `npm test` `__tests__/device-security.test.ts`(릴리스 차단·개발 허용·함수 없음/오류 허용) |
 
 ## 이번에 하지 않는 것
 
