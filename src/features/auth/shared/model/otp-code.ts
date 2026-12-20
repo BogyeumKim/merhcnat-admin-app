@@ -1,4 +1,4 @@
-// 인증번호 입력 정리. 순수 함수라 Node 검사(`npm run check:inputs`)가 바로 불러온다.
+// 인증번호 입력 정리. 검사 `__tests__/inputs.test.ts`.
 
 export const CODE_LENGTH = 6;
 

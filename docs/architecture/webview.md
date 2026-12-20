@@ -24,7 +24,7 @@
 ## WebView 설정 (`WebScreen`)
 
 - **출처 제한**: `originWhitelist=[WEB_ORIGIN, 'tel:*']`(기본값 `http://*`·`https://*`를 쓰지 않음, 와일드카드 없음). 목록 밖 주소는 WebView가 막고 외부 앱·브라우저로 넘긴다(`Linking`). 그 위에 `onShouldStartLoadWithRequest`가 출처를 정확히 비교한다(사용자 정보가 붙은 주소 등 패턴 우회 방지).
-- **경로 제한(2026-12-10)**: 같은 출처가 `/api`도 서빙하므로 출처만으로는 부족하다. 이동 허용(`onShouldStartLoadWithRequest`)·메시지 수신(`onMessage`, 보낸 쪽 출처 + 현재 문서)·토큰 전송(`post`)은 모두 `isWebDocument`(`web-origin.ts`) 하나를 쓴다: 출처가 같고(`isWebOrigin`), 표준 `URL`이 정규화한 경로가 정확히 `/web`이거나 `/web/`로 시작해야 한다. 대소문자 구분(`/WEB/` 거부), `/webx`·`//web/…` 거부. 서버·프록시가 `%XX`를 푼 뒤 점 세그먼트를 정리할 수 있으므로(nginx 등) 퍼센트 인코딩을 푼 경로에 `.`·`..` 세그먼트나 `\`가 있거나 풀 수 없으면 거부한다(`/web/..%2Fapi`, `/web%2F..%2Fapi`, `/web/%2e%2e/api`). 공격 입력 표는 `npm run check:bridge`.
+- **경로 제한(2026-12-10)**: 같은 출처가 `/api`도 서빙하므로 출처만으로는 부족하다. 이동 허용(`onShouldStartLoadWithRequest`)·메시지 수신(`onMessage`, 보낸 쪽 출처 + 현재 문서)·토큰 전송(`post`)은 모두 `isWebDocument`(`web-origin.ts`) 하나를 쓴다: 출처가 같고(`isWebOrigin`), 표준 `URL`이 정규화한 경로가 정확히 `/web`이거나 `/web/`로 시작해야 한다. 대소문자 구분(`/WEB/` 거부), `/webx`·`//web/…` 거부. 서버·프록시가 `%XX`를 푼 뒤 점 세그먼트를 정리할 수 있으므로(nginx 등) 퍼센트 인코딩을 푼 경로에 `.`·`..` 세그먼트나 `\`가 있거나 풀 수 없으면 거부한다(`/web/..%2Fapi`, `/web%2F..%2Fapi`, `/web/%2e%2e/api`). 공격 입력 표는 `__tests__/bridge.test.ts`.
   - `about:blank`: 라이브러리가 허용 목록 앞에 늘 넣지만 `isWebDocument`가 아니므로 `onShouldStartLoadWithRequest`가 거부하고 메시지·토큰도 받지 않는다. 웹은 iframe·`about:blank` 문서를 쓰지 않는다.
   - 첫 주소: Android는 첫 로드에 `onShouldStartLoadWithRequest`를 부르지 않는다(react-native-webview Reference.md). 첫 주소는 앱이 `webUrl`로 만든 `/web` 아래 주소이고(검사 표에 포함), 리다이렉트로 다른 경로에 닿아도 메시지·토큰은 `isWebDocument`가 다시 막는다.
   - 같은 출처의 웹 밖 경로(`/api/…`)는 외부 브라우저로도 열지 않는다. 다른 출처의 https 링크(사용자가 누른 최상위 이동)만 OS 브라우저로 연다.
@@ -73,7 +73,7 @@
 | `api.blocking` | `{ code: MAINTENANCE \| UPDATE_REQUIRED, data? }` | `ApiError(503/403, code, data)`를 만들어 기존 차단 흐름(`navigateToBlockingScreen` → `routeBlockingError`: 로그인 중이면 스택을 차단 화면 하나로 바꾼 뒤 로컬 로그아웃) |
 | `nav.openNative` | `{ screen: 'settings' }` | 허용 목록(`NATIVE_SCREENS`)의 네이티브 화면을 연다(`navigateOnce(router.push('/settings'))`). 모르는 값은 스키마가 버린다 (2026-11-29 추가, 하위 호환. 2026-12-03에 잠깐 넣었던 `biometric`은 같은 날 철회: 생체 인증 진입점은 네이티브 설정 > 보안 하나) |
 | `scope.select` | `{ path }` | 가맹점 범위를 골랐다. `path`는 `"all"` 또는 `"<단계>:<불투명 ID>"`, 영문·숫자·`_`·`-`·`:`만, 128자 이하(`scopePathSchema`, 아니면 버림). 앱은 뜻을 해석하지 않고 메모리에 두고 열린 모든 탭(보낸 탭 포함)에 `scope`로 보낸다. 로그아웃 상태면 무시 (2026-11-29 추가) |
-| `nav.openTab` | `{ tab: 'transactions' \| 'settlement' \| 'menu', path }` | 다른 웹 탭의 화면을 연다. `tab`은 허용 목록(`BRIDGE_WEB_TABS`), `path`는 512자 이하 문자열(스키마) + 앱의 `nav.open` 경로 검사(`tabPathOf` → `webTabOf`: 같은 출처 상대 경로, 스킴·`//`·`\`·`#`·점 세그먼트 없음, 그 탭 아래)를 통과해야 한다. 앱은 그 탭으로 바꾸고 그 탭 WebView에 `nav.open { path }`를 보낸다(홈 카드와 같은 `openWebTab`: WebView가 없으면 첫 주소, 준비 전이면 `bridge.ready` 뒤, 준비됐으면 바로). 모르는 탭·잘못된 경로는 조용히 버리고 답하지 않는다. 경로는 로그에 남기지 않는다 (2026-12-06 사용자 승인 추가, 하위 호환. 검사 `npm run check:bridge`) |
+| `nav.openTab` | `{ tab: 'transactions' \| 'settlement' \| 'menu', path }` | 다른 웹 탭의 화면을 연다. `tab`은 허용 목록(`BRIDGE_WEB_TABS`), `path`는 512자 이하 문자열(스키마) + 앱의 `nav.open` 경로 검사(`tabPathOf` → `webTabOf`: 같은 출처 상대 경로, 스킴·`//`·`\`·`#`·점 세그먼트 없음, 그 탭 아래)를 통과해야 한다. 앱은 그 탭으로 바꾸고 그 탭 WebView에 `nav.open { path }`를 보낸다(홈 카드와 같은 `openWebTab`: WebView가 없으면 첫 주소, 준비 전이면 `bridge.ready` 뒤, 준비됐으면 바로). 모르는 탭·잘못된 경로는 조용히 버리고 답하지 않는다. 경로는 로그에 남기지 않는다 (2026-12-06 사용자 승인 추가, 하위 호환. 검사 `__tests__/bridge.test.ts`) |
 | `error.report` | `{ code }` | 개발 빌드 로그만(메시지·스택·URL 없음). 운영 오류 리포팅 도구가 생기면 여기서 보낸다 |
 
 ### 보내기 (앱 → 웹)

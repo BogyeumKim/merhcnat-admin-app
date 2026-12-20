@@ -54,12 +54,16 @@
     "@babel/core": "^7.29.19",
     "@babel/plugin-syntax-jsx": "^7.29.17",
     "@babel/preset-typescript": "^7.29.17",
+    "@types/jest": "30.0.0",
+    "@types/node": "^24.19.5",
     "@types/react": "~19.3.3",
     "babel-plugin-react-compiler": "^1.0.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
     "eslint-plugin-i18next": "^6.1.5",
     "expo-device-hub": "^0.28.0",
+    "jest": "~30.5.2",
+    "jest-expo": "~58.0.17",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -68,16 +72,14 @@
     "ios": "expo run:ios",
     "prebuild:release": "node scripts/prebuild-release.mjs",
     "lint": "expo lint",
-    "check:compiler": "node ./scripts/check-react-compiler.js",
-    "check:jws": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-jws.mjs",
-    "check:dates": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-dates.mjs",
-    "check:bridge": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-bridge.mjs",
-    "check:versions": "node --test scripts/check-versions.mjs",
-    "check:inputs": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-inputs.mjs",
-    "check:layout": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-layout.mjs",
-    "check:sentry": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-sentry.mjs",
-    "check:analytics": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-analytics.mjs",
-    "check:integrity": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-integrity.mjs"
+    "test": "jest",
+    "check:compiler": "node ./scripts/check-react-compiler.js"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "setupFiles": [
+      "<rootDir>/jest.setup.ts"
+    ]
   },
   "private": true,
   "expo": {

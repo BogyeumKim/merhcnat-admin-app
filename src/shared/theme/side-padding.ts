@@ -1,5 +1,5 @@
 /**
- * 화면 셸의 좌우 패딩(순수 계산, React·기기 분기 없음. `node --test`가 직접 불러온다: `scripts/check-layout.mjs`).
+ * 화면 셸의 좌우 패딩(순수 계산, React·기기 분기 없음. 검사 `__tests__/layout.test.ts`).
  * 최대 폭 `maxWidth`(좌우 여백 포함)인 콘텐츠 상자를 *화면* 가운데에 두되, 어느 쪽 safe area에도 들어가지 않게 민다.
  * - 남는 폭(`spare`)이 있으면 작은 인셋 쪽에 최대 `|left - right|`만큼 더해 양쪽을 맞춘다: 한쪽에만 띠가 있는 펼친 iPhone Duo(left 0·right 84)에서
  *   가운데 정렬 콘텐츠가 반대쪽으로 쏠리지 않는다.

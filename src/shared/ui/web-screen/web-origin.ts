@@ -4,7 +4,7 @@ import { env } from '@/shared/config/env';
  * 주소의 출처(`scheme://host[:port]`, 표준 `URL.origin`: 소문자, 기본 포트 생략). 출처가 없는 주소(`javascript:`, `data:`)와
  * 해석할 수 없는 주소는 `null`.
  * 원문이 그 출처 그대로 시작할 때만 인정한다: 표준 해석이 고쳐 주는 주소(앞 공백·줄바꿈, `\`, 사용자 정보 `a@`, `:443`)는
- * 거부해 이전 문자열 비교보다 느슨해지지 않게 한다(`scripts/check-bridge.mjs`의 공격 입력 표).
+ * 거부해 이전 문자열 비교보다 느슨해지지 않게 한다(`__tests__/bridge.test.ts`의 공격 입력 표).
  */
 export function originOf(url: string): string | null {
   let origin: string;

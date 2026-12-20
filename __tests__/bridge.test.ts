@@ -1,49 +1,44 @@
-// 브리지 `nav.openTab` 자체 검사(`node:test`). 실행: `npm run check:bridge` (Node 23.6+ 타입 제거로 .ts를 바로 불러온다).
-// 스키마(`parseWebMessage`) + 앱 경로 검사(`tabPathOf`): 올바른 메시지, 모르는 탭, 잘못된 경로.
+// 웹 브리지·링크 보안. 브리지 `nav.openTab` 스키마(`parseWebMessage`) + 앱 경로 검사(`tabPathOf`): 올바른 메시지, 모르는 탭, 잘못된 경로.
 // 토큰을 받는 출처 검사(`isWebOrigin`), 웹 문서 경로 검사(`isWebDocument`)와 외부 링크 허용 목록(`redirectSystemPath`)의 공격 입력 표.
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+// URL은 jest-expo가 설치하는 앱 런타임 구현(expo winter)으로 해석한다.
+import { redirectSystemPath } from '@/core/navigation/native-intent';
+import { mockDevScenarioOf } from '@/features/auth/session/model/dev-scenario';
+import { tabPathOf } from '@/features/web-tabs/model/web-paths';
+import { parseWebMessage } from '@/shared/ui/web-screen/bridge-messages';
+import { isWebDocument, isWebOrigin, originOf, webUrl } from '@/shared/ui/web-screen/web-origin';
 
-import './test-setup.mjs';
-
-const { parseWebMessage } = await import('../src/shared/ui/web-screen/bridge-messages.ts');
-const { tabPathOf } = await import('../src/features/web-tabs/model/web-paths.ts');
-
-const openTab = (payload) => JSON.stringify({ type: 'nav.openTab', version: 1, payload });
+const openTab = (payload: unknown) => JSON.stringify({ type: 'nav.openTab', version: 1, payload });
 
 test('nav.openTab: 스키마와 앱 경로 검사', () => {
   // 올바른 메시지: 스키마 통과, 경로가 그 탭 아래.
   const valid = parseWebMessage(openTab({ tab: 'settlement', path: '/settlement/history?month=2026-12' }));
-  assert.equal(valid?.type, 'nav.openTab');
-  assert.equal(tabPathOf(valid.payload.tab, valid.payload.path), '/settlement/history?month=2026-12');
+  expect(valid?.type).toBe('nav.openTab');
+  expect(valid?.type === 'nav.openTab' && tabPathOf(valid.payload.tab, valid.payload.path)).toBe('/settlement/history?month=2026-12');
 
   // 모르는 탭·형식이 틀린 메시지는 스키마가 버린다.
-  assert.equal(parseWebMessage(openTab({ tab: 'home', path: '/home' })), null);
-  assert.equal(parseWebMessage(openTab({ tab: 'menu' })), null);
-  assert.equal(parseWebMessage(JSON.stringify({ type: 'nav.openTab', version: 2, payload: { tab: 'menu', path: '/menu' } })), null);
-  assert.equal(parseWebMessage(openTab({ tab: 'menu', path: `/menu/${'a'.repeat(600)}` })), null);
+  expect(parseWebMessage(openTab({ tab: 'home', path: '/home' }))).toBeNull();
+  expect(parseWebMessage(openTab({ tab: 'menu' }))).toBeNull();
+  expect(parseWebMessage(JSON.stringify({ type: 'nav.openTab', version: 2, payload: { tab: 'menu', path: '/menu' } }))).toBeNull();
+  expect(parseWebMessage(openTab({ tab: 'menu', path: `/menu/${'a'.repeat(600)}` }))).toBeNull();
 
   // 잘못된 경로: 스키마는 통과해도 앱 경로 검사가 버린다.
-  for (const path of ['https://evil.test/menu', '//evil.test/menu', '/menu/../transactions', '/menu/%2e%2e/x', '/menu#x', '/menu/a b', 'javascript:alert(1)']) {
-    assert.equal(tabPathOf('menu', path), null, path);
-  }
+  const badPaths = ['https://evil.test/menu', '//evil.test/menu', '/menu/../transactions', '/menu/%2e%2e/x', '/menu#x', '/menu/a b', 'javascript:alert(1)'];
+  expect(badPaths.filter((path) => tabPathOf('menu', path) !== null)).toEqual([]);
   // 다른 탭의 경로.
-  assert.equal(tabPathOf('menu', '/transactions/history'), null);
+  expect(tabPathOf('menu', '/transactions/history')).toBeNull();
 });
 
 // mock 계정 → 웹 dev 시나리오: mock 모드에서만, 모르는 계정은 없음.
-const { mockDevScenarioOf } = await import('../src/features/auth/session/model/dev-scenario.ts');
 test('mock 계정 → 웹 dev 시나리오', () => {
-  assert.equal(mockDevScenarioOf('merchant', true), 'keyin');
-  assert.equal(mockDevScenarioOf('totp', true), 'group');
-  assert.equal(mockDevScenarioOf('merchant', false), undefined);
-  assert.equal(mockDevScenarioOf('other', true), undefined);
-  assert.equal(mockDevScenarioOf(null, true), undefined);
+  expect(mockDevScenarioOf('merchant', true)).toBe('keyin');
+  expect(mockDevScenarioOf('totp', true)).toBe('group');
+  expect(mockDevScenarioOf('merchant', false)).toBeUndefined();
+  expect(mockDevScenarioOf('other', true)).toBeUndefined();
+  expect(mockDevScenarioOf(null, true)).toBeUndefined();
 });
 
-// 웹 출처(`https://web.example.test`, test-setup). 토큰·브리지 메시지를 받는 문서인지 정한다.
+// 웹 출처(`https://web.example.test`, jest.setup). 토큰·브리지 메시지를 받는 문서인지 정한다.
 // 표의 결과는 이전 문자열 비교(정규식) 구현과 같다(2026-12-07, 표준 `URL.origin`으로 바꾸기 전에 기록).
-const { isWebDocument, isWebOrigin, originOf, webUrl } = await import('../src/shared/ui/web-screen/web-origin.ts');
 const ACCEPTED_ORIGINS = [
   'https://web.example.test',
   'https://web.example.test/',
@@ -85,12 +80,12 @@ const REJECTED_ORIGINS = [
   'intent://web.example.test#Intent;scheme=https;end',
 ];
 test('isWebOrigin: 공격 입력 표', () => {
-  for (const url of ACCEPTED_ORIGINS) assert.equal(isWebOrigin(url), true, JSON.stringify(url));
-  for (const url of REJECTED_ORIGINS) assert.equal(isWebOrigin(url), false, JSON.stringify(url));
-  assert.equal(isWebOrigin(undefined), false);
+  expect(ACCEPTED_ORIGINS.filter((url) => !isWebOrigin(url))).toEqual([]);
+  expect(REJECTED_ORIGINS.filter((url) => isWebOrigin(url))).toEqual([]);
+  expect(isWebOrigin(undefined)).toBe(false);
 });
 
-// 웹 문서(출처 + 기준 경로 `/web`, test-setup). 같은 출처가 `/api`도 서빙하므로 WebView 이동·메시지·토큰 전송은 경로까지 본다.
+// 웹 문서(출처 + 기준 경로 `/web`, jest.setup). 같은 출처가 `/api`도 서빙하므로 WebView 이동·메시지·토큰 전송은 경로까지 본다.
 const ACCEPTED_DOCUMENTS = [
   'https://web.example.test/web',
   'https://web.example.test/web/',
@@ -128,41 +123,39 @@ const REJECTED_DOCUMENTS = [
   'file:///web/index.html',
 ];
 test('isWebDocument: 경로 공격 입력 표', () => {
-  for (const url of ACCEPTED_DOCUMENTS) assert.equal(isWebDocument(url), true, JSON.stringify(url));
-  for (const url of REJECTED_DOCUMENTS) assert.equal(isWebDocument(url), false, JSON.stringify(url));
-  assert.equal(isWebDocument(undefined), false);
+  expect(ACCEPTED_DOCUMENTS.filter((url) => !isWebDocument(url))).toEqual([]);
+  expect(REJECTED_DOCUMENTS.filter((url) => isWebDocument(url))).toEqual([]);
+  expect(isWebDocument(undefined)).toBe(false);
   // 앱이 여는 첫 주소는 언제나 웹 문서다(Android는 첫 주소에 `onShouldStartLoadWithRequest`를 부르지 않는다).
-  for (const path of ['/transactions', '/settlement/history', '/menu/faq?x=1']) assert.equal(isWebDocument(webUrl(path, { theme: 'dark' })), true, path);
+  expect((['/transactions', '/settlement/history', '/menu/faq?x=1'] as const).filter((path) => !isWebDocument(webUrl(path, { theme: 'dark' })))).toEqual([]);
 });
 
 // 웹 밖의 https 링크만 OS 브라우저로 연다(`web-screen.tsx`). 표준 해석이 고쳐 주는 주소는 열지 않는다
 // (이전 구현은 `:443`·사용자 정보·`%2F`·IDN 원문도 https로 보고 열었다: 더 엄격해진 차이).
 test('originOf: 외부로 여는 https 링크', () => {
-  for (const url of ['https://other.test/x', 'HTTPS://Other.test']) assert.ok(originOf(url)?.startsWith('https://'), url);
-  for (const url of [
+  expect(['https://other.test/x', 'HTTPS://Other.test'].filter((url) => !originOf(url)?.startsWith('https://'))).toEqual([]);
+  const notOpened = [
     'http://other.test/x',
     'mailto:a@example.test',
     'tel:0000',
     'javascript:alert(1)',
     'https://user@other.test/',
     'https://other.test:443/',
-  ]) {
-    assert.ok(!originOf(url)?.startsWith('https://'), url);
-  }
+  ];
+  expect(notOpened.filter((url) => originOf(url)?.startsWith('https://'))).toEqual([]);
 });
 
 // 첫 주소: 경로의 쿼리 뒤에 `query`를 붙인다.
 test('webUrl', () => {
-  assert.equal(webUrl('/transactions', { theme: 'dark', lang: 'ko' }), 'https://web.example.test/web/transactions?theme=dark&lang=ko');
-  assert.equal(webUrl('/transactions/history?period=today', { lang: 'en' }), 'https://web.example.test/web/transactions/history?period=today&lang=en');
-  assert.equal(webUrl('/menu'), 'https://web.example.test/web/menu');
-  assert.equal(webUrl('/menu', {}), 'https://web.example.test/web/menu');
-  assert.equal(webUrl('/menu', { 'a&b': 'c=d' }), 'https://web.example.test/web/menu?a%26b=c%3Dd');
+  expect(webUrl('/transactions', { theme: 'dark', lang: 'ko' })).toBe('https://web.example.test/web/transactions?theme=dark&lang=ko');
+  expect(webUrl('/transactions/history?period=today', { lang: 'en' })).toBe('https://web.example.test/web/transactions/history?period=today&lang=en');
+  expect(webUrl('/menu')).toBe('https://web.example.test/web/menu');
+  expect(webUrl('/menu', {})).toBe('https://web.example.test/web/menu');
+  expect(webUrl('/menu', { 'a&b': 'c=d' })).toBe('https://web.example.test/web/menu?a%26b=c%3Dd');
 });
 
 // 외부 링크 허용 목록(릴리스 빌드, 실행 중 링크: 막히면 `null`). 결과는 이전과 같다(문자열 해석 유지, `native-intent.ts` 주석).
-const { redirectSystemPath } = await import('../src/core/navigation/native-intent.ts');
-const LINKS = {
+const LINKS: Record<string, string | null> = {
   'korpaymerchantadmin://': '/',
   'korpaymerchantadmin://settings': '/settings',
   'korpaymerchantadmin:///settings': '/settings',
@@ -205,16 +198,13 @@ const LINKS = {
   'korpaymerchantadmin://settings?__expo_url=korpaymerchantadmin%3A%2F%2Fverify': null,
 };
 test('redirectSystemPath: 링크 표(로그인 후)', () => {
-  for (const [link, expected] of Object.entries(LINKS)) {
-    assert.equal(redirectSystemPath({ path: link, initial: false, signedIn: true }), expected, JSON.stringify(link));
-  }
-  assert.equal(redirectSystemPath({ path: 'korpaymerchantadmin://verify', initial: true, signedIn: true }), '/');
+  expect(Object.entries(LINKS).filter(([link, expected]) => redirectSystemPath({ path: link, initial: false, signedIn: true }) !== expected)).toEqual([]);
+  expect(redirectSystemPath({ path: 'korpaymerchantadmin://verify', initial: true, signedIn: true })).toBe('/');
 });
 
 // 로그인 전 링크는 이동하지 않는다: 가드 화면 push가 로그인 화면으로 바뀌어 차단 화면 위에 올라왔다(보안 점검 L1).
 test('redirectSystemPath: 로그인 전에는 허용 목록 링크도 이동하지 않음', () => {
-  for (const link of Object.keys(LINKS)) {
-    assert.equal(redirectSystemPath({ path: link, initial: false, signedIn: false }), null, JSON.stringify(link));
-    assert.equal(redirectSystemPath({ path: link, initial: true, signedIn: false }), '/', JSON.stringify(link));
-  }
+  const links = Object.keys(LINKS);
+  expect(links.filter((link) => redirectSystemPath({ path: link, initial: false, signedIn: false }) !== null)).toEqual([]);
+  expect(links.filter((link) => redirectSystemPath({ path: link, initial: true, signedIn: false }) !== '/')).toEqual([]);
 });
