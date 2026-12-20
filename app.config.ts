@@ -129,7 +129,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-notifications',
       {
-        color: '#ff003a'
+        // Android 상태 표시줄 작은 아이콘: 흰 Korpay 심볼 + 투명 배경(96px, 알파만 사용). iOS는 항상 앱 아이콘을 쓴다.
+        icon: './assets/images/notification-icon.png',
+        color: '#ff003a',
+        // channelId 없이 온 FCM 푸시가 OS 기본 "기타" 채널을 새로 만들지 않고 공지 채널로 가게 한다(`shared/lib/notification-channels.ts`).
+        defaultChannel: 'notice'
       }
     ],
     'expo-image',

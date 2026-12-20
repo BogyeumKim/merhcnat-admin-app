@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import type { BridgeWebTab } from '@/shared/ui/web-screen';
 
 /**
@@ -64,4 +66,27 @@ export function webTabOf(path: string): WebTab | null {
  */
 export function tabPathOf(tab: WebTab, path: string): WebPath | null {
   return webTabOf(path) === tab ? (path as WebPath) : null;
+}
+
+/** 알림 id·공지 id 모양(웹 `ITEM_ID_PATTERN`과 같다): 영문·숫자·`_`·`-` 64자 이하. 경로 구분자·인코딩 문자가 들어갈 수 없다. */
+const ITEM_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** 푸시 `data`(2026-12-20 서버 계약). 이 두 키 말고는 읽지 않는다. `notificationId`는 형식만 검사한다(앱은 읽음 처리 API를 부르지 않는다). */
+const pushDataSchema = z.object({ notificationId: z.string().regex(ITEM_ID).optional(), path: z.string() });
+
+/**
+ * 푸시를 눌렀을 때 열 웹 경로. 웹 경로 검사(`webTabOf`, `nav.open`과 같은 검사)를 통과하고 푸시 허용 목록(알림함, 공지 목록, 공지 상세)일 때만
+ * 그 경로, 아니면 `null`(평소 시작 화면 = 로그인 뒤 홈). 거래·정산 건은 경로에 거래 번호를 싣지 않고 알림함을 가리킨다.
+ */
+export function pushPathOf(data: unknown): WebPath | null {
+  const parsed = pushDataSchema.safeParse(data);
+  if (!parsed.success) return null;
+  const { path } = parsed.data;
+  if (webTabOf(path) !== 'menu') return null;
+  const noticePrefix = WEB_PATHS.notice('');
+  const allowed =
+    path === WEB_PATHS.notifications ||
+    path === WEB_PATHS.notices ||
+    (path.startsWith(noticePrefix) && ITEM_ID.test(path.slice(noticePrefix.length)));
+  return allowed ? (path as WebPath) : null;
 }

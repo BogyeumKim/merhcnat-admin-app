@@ -1,15 +1,10 @@
 import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
-import {
-  AndroidImportance,
-  getExpoPushTokenAsync,
-  getPermissionsAsync,
-  requestPermissionsAsync,
-  setNotificationChannelAsync,
-} from 'expo-notifications';
+import { getExpoPushTokenAsync, getPermissionsAsync, requestPermissionsAsync } from 'expo-notifications';
 
 import { getSessionGeneration } from '@/shared/api/session-token';
 import { env } from '@/shared/config/env';
+import { setUpNotificationChannels } from '@/shared/lib/notification-channels';
 
 import { updateDevice } from '../api/device-api';
 
@@ -55,13 +50,8 @@ async function syncDevicePush({ prompt, onlyIfChanged }: { prompt: boolean; only
   if (syncing && onlyIfChanged) return;
   syncing = true;
   try {
-    // Android 13+는 알림 채널이 있어야 권한 프롬프트를 띄운다.
-    if (prompt && process.env.EXPO_OS === 'android') {
-      await setNotificationChannelAsync('default', {
-        name: 'default',
-        importance: AndroidImportance.DEFAULT,
-      });
-    }
+    // Android 13+는 알림 채널이 있어야 권한 프롬프트를 띄운다(시작 때도 만들지만 순서를 보장한다).
+    if (prompt) await setUpNotificationChannels();
 
     let permission = await getPermissionsAsync();
     if (prompt && !permission.granted && permission.canAskAgain) {
