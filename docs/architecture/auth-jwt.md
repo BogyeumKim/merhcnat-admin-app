@@ -7,7 +7,7 @@
 - **refresh token 없음.** 서버도 만들지 않는다.
 - **앱을 실행하면 항상 로그인이 필요하다.** 토큰은 어디에도 저장하지 않는다 (메모리에만). 앱 종료/강제 종료 = 로그아웃.
 - **생체 인증 로그인은 crypto-bound로만**(2026-12-02 승인, 이전 "로그인에 쓰지 않는다"를 대체): 하드웨어 키로 서버 챌린지를 서명하고 매번 새 토큰을 받는다(`docs/architecture/biometric-login.md`). 아래 "생체 인증 게이트"(`requireBiometric`)는 로그인과 별개인 화면 개인정보 게이트로 남는다.
-- 유휴 연장은 **서버 쪽에서만** 한다: 요청마다 서버가 세션(Redis) TTL을 늘리고 토큰은 그대로다. 일반 API 응답은 새 토큰을 싣지 않는다. 토큰 절대 수명은 24시간이며 만료는 401로 온다 (2026-11 서버 확정).
+- 유휴 연장은 **서버 쪽에서만** 한다: 요청마다 서버가 세션(Redis) TTL을 늘리고 토큰은 그대로다. 일반 API 응답은 새 토큰을 싣지 않는다. 토큰 절대 수명은 12시간(2026-12-20, 이전 24시간)이며 만료는 401로 온다 (2026-11 서버 확정).
 - 새 토큰은 두 경우에만 발급된다: 로그인 완료(`POST /api/auth/login` 등록 기기, `POST /api/auth/otp/verify`, `POST /api/auth/password/temp`)와 `POST /api/users/me/password`. 둘 다 200 응답 본문 최상위 **`accessToken`**으로 온다(2026-11-23 envelope 제거).
 
 현재 코드: 토큰은 `shared/api/session-token.ts`의 zustand vanilla store(메모리, `persist` 없음)에 있고, 로그인 상태(`userType`)는 `features/auth/session/model/session-store.ts`에 있다.
@@ -86,7 +86,7 @@ JWT의 `exp`는 서명된 토큰 안에 있어서 **수명을 늘리려면 새 J
 
 ## 서버에 확인할 계약
 
-1. ~~새 토큰 헤더·임계값·절대 상한~~ 확정: 일반 응답은 토큰 없음(서버 TTL 연장), 새 토큰은 본문 `accessToken`, 절대 수명 24시간.
+1. ~~새 토큰 헤더·임계값·절대 상한~~ 확정: 일반 응답은 토큰 없음(서버 TTL 연장), 새 토큰은 본문 `accessToken`, 절대 수명 12시간(2026-12-20 변경).
 2. ~~이전 토큰 병렬 허용~~ 해당 없음(일반 요청은 토큰을 바꾸지 않음).
 3. ~~로그아웃 시 서버 측 폐기~~ 확정(2026-11-29): `POST /api/auth/logout`이 서버 세션을 지운다(이후 그 토큰은 401). 사용자가 확인한 로그아웃만 호출하고 결과와 무관하게 로컬 로그아웃한다(`features/auth/session/model/sign-out.ts`, 계약 문서 5번).
 4. 로그인 응답 코드 체계와 오류 형식 (`api-conventions.md`).

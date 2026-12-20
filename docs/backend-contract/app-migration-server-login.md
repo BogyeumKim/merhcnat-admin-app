@@ -24,7 +24,7 @@ otp/verify ───────────────────────
 
 ## 액세스 토큰 위치 (2026-11-23 변경)
 
-- 새 토큰은 **로그인 완료**(`login` 등록 기기 `step: SUCCESS`, `otp/verify`, `password/temp`)와 **`POST /api/users/me/password`** 응답 본문 최상위 **`accessToken`**(Bearer 없는 JWT 문자열)으로만 온다. 그 외 응답은 토큰을 싣지 않는다: 유휴 연장은 서버가 세션(Redis) TTL만 늘리고 토큰은 그대로이며, 절대 수명 24시간 뒤에는 401이다.
+- 새 토큰은 **로그인 완료**(`login` 등록 기기 `step: SUCCESS`, `otp/verify`, `password/temp`)와 **`POST /api/users/me/password`** 응답 본문 최상위 **`accessToken`**(Bearer 없는 JWT 문자열)으로만 온다. 그 외 응답은 토큰을 싣지 않는다: 유휴 연장은 서버가 세션(Redis) TTL만 늘리고 토큰은 그대로이며, 절대 수명 12시간(2026-12-20, 이전 24시간) 뒤에는 401이다.
 - 이전 계약의 `Access-Token` 응답 헤더는 서버 전환이 끝나 앱도 더 읽지 않는다(2026-11-23, 전환기 폴백 제거).
 - `accessToken`이 없거나 빈 문자열인 `SUCCESS`·비밀번호 변경 응답은 계약 위반(`INVALID_RESPONSE`).
 - 앱은 응답 전체(`step`별 스키마, `deviceSecret` 저장)를 수락한 뒤에만 토큰을 적용하고, 요청 이후 로그아웃했으면 적용하지 않는다(`shared/api/client.ts` `apiTokenJson`의 `adoptIssuedToken`). 토큰은 메모리 전용이며 로그에 남기지 않는다.
