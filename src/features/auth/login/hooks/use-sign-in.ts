@@ -68,17 +68,25 @@ export function useSignIn() {
    * 로그인 결과에 따른 이동. 비밀번호는 일부러 입력란에 남긴다: OS 비밀번호 관리자(Google / Samsung Pass / iCloud Keychain)가
    * 이를 읽어 저장을 제안한다. 먼저 지우면 저장할 내용이 없어진다. 인증이 성공 없이 끝나 돌아와도 값은 유지한다.
    * Android는 이동 전에 자동 완성 세션을 commit한다(`commitAutofill`): 인증번호 칸이 같은 세션에 요청을 보내면 저장이 건너뛰어진다.
+   * 임시비밀번호는 곧 바뀌므로 commit하지 않는다(저장 제안 없음). 새 비밀번호로 다음에 로그인할 때 저장을 제안한다.
    * `openSheet`가 띄우기 전에 입력란을 블러하므로 시트가 닫혀도 비밀번호 칸에 포커스·키보드가 돌아오지 않는다.
    */
   const routeAfterLogin = async (result: LoginResult) => {
-    commitAutofill();
-    if (result.status === 'CHALLENGE_REQUIRED') {
-      if (result.biometric) await verifyBiometricOrCode(result.biometric);
-      else await openSheet('/verify');
+    switch (result.status) {
+      case 'CHALLENGE_REQUIRED':
+        commitAutofill();
+        if (result.biometric) await verifyBiometricOrCode(result.biometric);
+        else await openSheet('/verify');
+        return;
+      // 임시비밀번호: 새 비밀번호를 등록하기 전에는 홈으로 갈 수 없다.
+      case 'TEMP_PASSWORD_REQUIRED':
+        router.push('/temp-password');
+        return;
+      // 로그인 완료는 라우트 그룹이 바뀌어 `Stack.Protected`가 홈으로 보낸다.
+      case 'AUTHENTICATED':
+        commitAutofill();
+        return;
     }
-    // 임시비밀번호: 새 비밀번호를 등록하기 전에는 홈으로 갈 수 없다.
-    else if (result.status === 'TEMP_PASSWORD_REQUIRED') router.push('/temp-password');
-    // 로그인 완료(`AUTHENTICATED`)는 라우트 그룹이 바뀌어 `Stack.Protected`가 홈으로 보낸다.
   };
 
   // 잠금은 실패하면 바로, 성공하면 다음 화면으로 이동을 시작한 뒤에 푼다: 인증 시트를 띄우기 전 블러 대기 동안
