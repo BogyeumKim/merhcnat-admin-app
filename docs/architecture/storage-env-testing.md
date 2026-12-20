@@ -38,7 +38,7 @@
 - 같은 문서가 "UI 테스트는 스냅샷 단위 테스트보다 E2E를 권장"하며 E2E 도구로 **Maestro**(EAS Workflows)를 안내한다.
 - "실무에서 많이 쓰나"는 수치로 확인하지 못했다. 공식 기본값이라는 사실까지만 확인했다.
 - **도입(2026-12-20, 사용자 승인):** `jest-expo` 프리셋 + Jest 30(`npx expo install jest-expo jest @types/jest --dev`), 실행은 `npm test`. 이전에는 `node --test` + 직접 만든 ESM 리졸버(`scripts/test-setup.mjs`: Metro 해석·`@/` 별칭·전역 URL 교체를 흉내, 선언하지 않은 `whatwg-url-minimum`을 import)였다. 프리셋이 같은 일을 공식으로 한다: `@/` 별칭은 tsconfig `paths`로, 전역 `URL`은 `expo/src/winter`(앱 런타임과 같은 구현)로, 네이티브 모듈은 자동 mock.
-- 위치: 루트 `__tests__/<영역>.test.ts`(Expo 문서 예시와 같은 루트 `__tests__`, `src/` 레이어 import 규칙 밖). `jest.setup.ts`(프리셋 다음 실행)가 릴리스 동작 `__DEV__ = false`와 더미 `EXPO_PUBLIC_*` 주소를 넣는다. 가짜 모듈은 `jest.mock`.
+- 위치: 루트 `__tests__/<영역>.test.ts`(Expo 문서 예시와 같은 루트 `__tests__`, `src/` 레이어 import 규칙 밖). `jest.setup.ts`(프리셋 다음 실행)가 릴리스 동작 `__DEV__ = false`와 더미 `EXPO_PUBLIC_*` 주소를 넣는다. 가짜 모듈은 `jest.mock`. ESM 전용 패키지(`@noble/curves`)는 Expo 문서의 npm용 `transformIgnorePatterns`에 이름을 더해 변환한다.
 - 타입: TypeScript 6은 `types` 기본값이 비어 있어 tsconfig `types`에 `jest`, `node`(Node 24, 검사가 `node:crypto`를 씀)를 적는다.
 - `@testing-library/react-native`는 아직 넣지 않았다: UI를 네이티브 `@expo/ui`로 그려 RNTL로 검증할 수 있는 범위가 좁고, 지금 검사는 모두 순수 로직이다. 컴포넌트·훅 검사를 처음 쓸 때 함께 넣는다. 화면 검증은 Maestro를 검토한다.
 
