@@ -16,7 +16,7 @@
 }
 ```
 
-- 금액은 원 단위 정수. `approvalCount`·`cancellationCount`는 오늘 결제·취소 건수(정수, 없으면 0)로 오늘 매출 카드의 "결제 38건 · 취소 2건"에 쓴다(2026-12-22). `nextDepositAmount`/`nextDepositDate`가 없거나 null이면 "예정 없음". `latestNotice`·`installmentNotice`는 선택(아래 표).
+- 금액은 원 단위 정수. `approvalCount`·`cancellationCount`는 오늘 결제·취소 건수(정수, 없으면 0)로 오늘 매출 카드의 "결제 38건 · 취소 2건"에 쓴다(2026-12-22). `nextDepositAmount`가 null이면 "예정 없음", 필드가 없으면(정산 자료 연결 전) "준비 중"(2026-12-23). `latestNotice`·`installmentNotice`는 선택(아래 표).
 - 홈에는 선지급 진입점이 없다(2026-12-22 사용자 결정, 바로가기 카드 삭제). 앱은 `prepayAvailable`을 읽지 않는다(보내도 무시).
 - 앱 쪽: `features/home/api/home-api.ts`(zod 검증), `queries/use-home-summary-data.ts`. 로딩/실패(재시도)/캐시 유지 상태가 있다.
 - 현재 서버 값은 더미(서버 세션이 알려 줌). 확인: 로컬 서버에 `1234` 계정으로 로그인 → 이 엔드포인트가 위 형태로 200을 준다.

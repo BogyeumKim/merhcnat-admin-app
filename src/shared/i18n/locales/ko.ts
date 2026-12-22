@@ -383,6 +383,7 @@ export const ko: typeof en = {
     loading: '불러오는 중이에요…',
     loadFailed: '수치를 불러오지 못했어요.',
     noDeposit: '예정 없음',
+    depositPreparing: '준비 중',
     asOf: '{{time}} 기준',
     refresh: '새로고침',
     refreshing: '새로고침 중',

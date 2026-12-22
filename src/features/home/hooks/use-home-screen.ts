@@ -145,11 +145,13 @@ export function useHomeScreen() {
     },
   };
 
-  // 정산 예정: 입금일이 오늘이면 "오늘 입금 예정", 아니면 "다음 입금 12월 8일". 예정이 없으면 "예정 없음".
+  // 정산 예정: 입금일이 오늘이면 "오늘 입금 예정", 아니면 "다음 입금 12월 8일". 서버가 `null`을 보내면 "예정 없음",
+  // 필드를 보내지 않으면(정산 자료 연결 전) "준비 중": 모르는 값을 입금이 없다고 말하지 않는다.
   const depositDate = summary?.nextDepositDate;
+  const noDeposit = t(summary?.nextDepositAmount === undefined ? 'home.depositPreparing' : 'home.noDeposit');
   const settlement: AmountView =
     summary && (summary.nextDepositAmount == null || !depositDate)
-      ? { label: t('home.nextDeposit'), shown: t('home.noDeposit'), spoken: t('home.noDeposit') }
+      ? { label: t('home.nextDeposit'), shown: noDeposit, spoken: noDeposit }
       : {
           label: !depositDate
             ? t('home.nextDeposit')

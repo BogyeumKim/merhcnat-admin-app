@@ -378,6 +378,7 @@ export const en = {
     loading: 'Loading…',
     loadFailed: "Couldn't load your figures.",
     noDeposit: 'None scheduled',
+    depositPreparing: 'Coming soon',
     asOf: 'As of {{time}}',
     refresh: 'Refresh',
     refreshing: 'Refreshing',
