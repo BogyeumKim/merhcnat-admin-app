@@ -28,7 +28,6 @@ export const icons = {
   close: Icon.select({ ios: 'xmark', android: import('@/assets/icons/close-rounded.xml') }),
   /** 홈 "HH:mm 기준 ↻" 새로고침(도구 아이콘, 늘 보인다). */
   refresh: Icon.select({ ios: 'arrow.clockwise', android: import('@/assets/icons/refresh-rounded.xml') }),
-  download: Icon.select({ ios: 'arrow.down.to.line', android: import('@/assets/icons/download-rounded.xml') }),
   /** 홈 상단 알림(도구 아이콘): 채운 모양(iOS `.fill`, Android Rounded fill). 토스·SOL·당근 상단 바처럼 무채색으로 그린다. */
   notifications: Icon.select({ ios: 'bell.fill', android: import('@/assets/icons/notifications-rounded-fill.xml') }),
   /** 입력 지우기(채운 X 원, Android Rounded fill). */
@@ -41,14 +40,12 @@ export const icons = {
   /** 주의(외곽선 느낌표 원). 이전 Android `info`(i)는 뜻이 달랐다. */
   caution: Icon.select({ ios: 'exclamationmark.circle', android: import('@/assets/icons/error-rounded.xml') }),
   lock: Icon.select({ ios: 'lock.fill', android: import('@/assets/icons/lock-rounded-fill.xml') }),
-  /** 비밀번호 변경 배지. SF Symbols에 `lock.rotation`의 채운 모양이 없어 iOS만 외곽선이다. */
-  lockReset: Icon.select({ ios: 'lock.rotation', android: import('@/assets/icons/lock-reset-rounded-fill.xml') }),
   shieldLock: Icon.select({ ios: 'lock.shield.fill', android: import('@/assets/icons/shield-lock-rounded-fill.xml') }),
-  insecureDevice: Icon.select({ ios: 'exclamationmark.shield.fill', android: import('@/assets/icons/gpp-maybe-rounded-fill.xml') }),
-  /** USB 디버깅 차단(Android만 보인다). Material Symbols에 Rounded 에셋이 없어 패키지 기본 모양을 쓴다. */
-  usbDebugging: Icon.select({ ios: 'cable.connector', android: import('@expo/material-symbols/usb.xml') }),
+  insecureDevice: Icon.select({ ios: 'shield.slash.fill', android: import('@/assets/icons/remove-moderator-rounded-fill.xml') }),
+  /** USB 디버깅 차단(Android만 보인다). */
+  usbDebugging: Icon.select({ ios: 'cable.connector', android: import('@/assets/icons/usb-rounded-fill.xml') }),
   accountSuspended: Icon.select({
-    ios: 'person.crop.circle.badge.exclamationmark.fill',
+    ios: 'person.crop.circle.fill',
     android: import('@/assets/icons/person-off-rounded-fill.xml'),
   }),
   maintenance: Icon.select({ ios: 'wrench.and.screwdriver.fill', android: import('@/assets/icons/build-rounded-fill.xml') }),
@@ -83,14 +80,30 @@ export const icons = {
    */
   kakaoTalk: Icon.select({ ios: 'message.fill', android: import('@/assets/icons/kakao-bubble.xml') }),
 
-  // 인증 수단
-  sms: Icon.select({ ios: 'text.bubble', android: import('@/assets/icons/sms-rounded.xml') }),
-  mail: Icon.select({ ios: 'envelope', android: import('@/assets/icons/mail-rounded.xml') }),
-  /** OTP 앱(6자리 코드). 두 플랫폼 모두 "가린 숫자 칸" 그림(Android M3 `pin`, iOS `ellipsis.rectangle`). 본인 확인 방패(`shieldLock`)와 다르다. */
-  totp: Icon.select({ ios: 'ellipsis.rectangle', android: import('@/assets/icons/pin-rounded.xml') }),
-
   // 비밀번호 규칙 줄(글자와 함께 커지지 않는 고정 크기 아이콘, 2026-12-06)
   ruleOk: Icon.select({ ios: 'checkmark.circle.fill', android: import('@/assets/icons/check-circle-rounded-fill.xml') }),
   ruleFail: Icon.select({ ios: 'xmark.circle.fill', android: import('@/assets/icons/cancel-rounded-fill.xml') }),
   ruleWait: Icon.select({ ios: 'circle', android: import('@/assets/icons/circle-rounded.xml') }),
+
+  // 상태 그림(`StatusArt`)·범주 색 배지(`IconTile`)용 채운 모양(2026-12-23)
+  /** 상태 그림 오른쪽 아래 주의 표시. */
+  alertMark: Icon.select({ ios: 'exclamationmark', android: import('@/assets/icons/priority-high-rounded-fill.xml') }),
+  appUpdate: Icon.select({ ios: 'arrow.down.app.fill', android: import('@/assets/icons/system-update-rounded-fill.xml') }),
+  offline: Icon.select({ ios: 'wifi.slash', android: import('@/assets/icons/wifi-off-rounded-fill.xml') }),
+  notice: Icon.select({ ios: 'megaphone.fill', android: import('@/assets/icons/campaign-rounded-fill.xml') }),
+  /** 생체 인증(지문·얼굴 모두): 두 플랫폼 공통으로 알아보는 지문이 아니라 각 플랫폼의 대표 그림을 쓴다. */
+  biometric: Icon.select({ ios: 'faceid', android: import('@/assets/icons/fingerprint-rounded-fill.xml') }),
+  language: Icon.select({ ios: 'globe', android: import('@/assets/icons/language-rounded-fill.xml') }),
+  hideAmounts: Icon.select({ ios: 'eye.slash.fill', android: import('@/assets/icons/visibility-off-rounded-fill.xml') }),
+  password: Icon.select({ ios: 'key.fill', android: import('@/assets/icons/key-rounded-fill.xml') }),
+  appInfo: Icon.select({ ios: 'info.circle.fill', android: import('@/assets/icons/info-rounded-fill.xml') }),
+  signOut: Icon.select({ ios: 'rectangle.portrait.and.arrow.right', android: import('@/assets/icons/logout-rounded-fill.xml') }),
+  userId: Icon.select({ ios: 'person.text.rectangle.fill', android: import('@/assets/icons/badge-rounded-fill.xml') }),
+  device: Icon.select({ ios: 'iphone', android: import('@/assets/icons/smartphone-rounded-fill.xml') }),
+  signUp: Icon.select({ ios: 'person.badge.plus', android: import('@/assets/icons/person-add-rounded-fill.xml') }),
+  // 인증 수단
+  sms: Icon.select({ ios: 'text.bubble.fill', android: import('@/assets/icons/sms-rounded-fill.xml') }),
+  mail: Icon.select({ ios: 'envelope.fill', android: import('@/assets/icons/mail-rounded-fill.xml') }),
+  /** OTP 앱(6자리 코드). 두 플랫폼 모두 "가린 숫자 칸" 그림. 본인 확인 방패(`shieldLock`)와 다르다. */
+  totp: Icon.select({ ios: 'ellipsis.rectangle.fill', android: import('@/assets/icons/pin-rounded-fill.xml') }),
 } as const;

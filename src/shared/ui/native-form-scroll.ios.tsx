@@ -33,7 +33,7 @@ export function NativeFormScroll({ children, layout, footer }: NativeFormScrollP
     <Column style={{ width: '100%', height: '100%' }}>
       <ScrollView modifiers={SCROLL_MODIFIERS}>
         <Column style={{ width: '100%' }}>
-          <FormColumn layout={layout} bottomPadding={inlineFooter ? 0 : spacing.md}>{children}</FormColumn>
+          <FormColumn layout={layout} bottomPadding={inlineFooter ? spacing.sm : spacing.md}>{children}</FormColumn>
           {inlineFooter ? footerBlock : null}
         </Column>
       </ScrollView>

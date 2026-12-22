@@ -1,6 +1,4 @@
-import { Column, RNHostView, Row, Spacer } from '@expo/ui';
-import { Image } from 'expo-image';
-import { View } from 'react-native';
+import { Column, Row } from '@expo/ui';
 
 import { useTranslation } from '@/shared/i18n';
 import { openSheet } from '@/shared/lib/open-sheet';
@@ -19,6 +17,7 @@ import { PressableBox } from '@/shared/ui/pressable-box';
 import { SheetFormScreen } from '@/shared/ui/sheet-form-screen';
 import { Spinner } from '@/shared/ui/spinner';
 
+import { ChannelTile } from './channel-tile';
 import { StepHeader } from './step-header';
 import { TOP_BAR_GLYPH } from './top-bar';
 import type { ChallengeMethod, ChallengeOption } from '../model/schemas';
@@ -42,44 +41,10 @@ type MethodChoiceProps = {
   loginHelp?: boolean;
 };
 
-/** 카카오톡 자체 마크(노란 말풍선, Kakao 브랜드 자산). 다른 채널은 회색 타일 위에 단순 글리프를 쓴다. */
-const KAKAO_MARK = require('@/assets/images/channel-kakao.svg');
-const GLYPHS = {
-  SMS: icons.sms,
-  EMAIL: icons.mail,
-  TOTP: icons.totp,
-} as const;
-const TILE = 44;
-const GLYPH = 22;
 const CARD_RING = 1.5;
 const TRAILING = DISCLOSURE_SIZE;
 /** 발송 중 다른 카드: 눌리지 않음을 흐림으로 보인다(색만이 아니라 탭도 막는다). */
 const DIMMED = 0.5;
-
-function ChannelTile({ method }: { method: ChallengeMethod }) {
-  const colors = useNativeColors();
-
-  if (method === 'KAKAO') {
-    return (
-      <Column style={{ width: TILE, height: TILE }}>
-        <RNHostView matchContents>
-          <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: TILE, height: TILE }}>
-            <Image source={KAKAO_MARK} style={{ width: TILE, height: TILE }} />
-          </View>
-        </RNHostView>
-      </Column>
-    );
-  }
-  return (
-    <Column
-      alignment="center"
-      style={{ width: TILE, height: TILE, borderRadius: radius.md, backgroundColor: colors.tonal }}>
-      <Spacer flexible />
-      <DecorativeIcon name={GLYPHS[method]} size={GLYPH} color={colors.text} />
-      <Spacer flexible />
-    </Column>
-  );
-}
 
 /** "010-****-0000 알림톡으로 받기"처럼 서버가 마스킹한 수신처를 붙인 안내. 수신처가 없으면(이전 서버) 수단 안내만. */
 function useChannelHint() {

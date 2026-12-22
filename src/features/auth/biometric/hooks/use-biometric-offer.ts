@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
@@ -12,6 +12,9 @@ import { clearStepUpFlow, isStepUpCurrent, useStepUpFlowState } from '../../step
 import { finishBiometricOffer, useBiometricOfferKind } from '../model/biometric-follow-up';
 import { declineBiometricOffer, type BiometricEnrollResult } from '../model/biometric-login';
 import { useEnrollBiometric } from '../mutations/use-biometric-enrollment';
+
+/** 등록 완료 표시를 보이는 시간. */
+const ENROLLED_HOLD_MS = 900;
 
 /**
  * 등록 제안 시트의 동작. 변형(`kind`)은 셋이다.
@@ -35,6 +38,7 @@ export function useBiometricOffer() {
   const runOnce = useRunOnce();
   /** 등록에 성공했거나 진행 중: 닫혀도 끄지 않는다(진행 중인 등록과 서버 해제가 겹치지 않게). */
   const keepRef = useRef(false);
+  const [enrolled, setEnrolled] = useState(false);
   const close = () => navigateOnce(() => router.back());
   const failed = () => {
     keepRef.current = false;
@@ -47,7 +51,7 @@ export function useBiometricOffer() {
     switch (result) {
       case 'enrolled':
         showSuccessToast({ id: 'biometric-enrolled', title: t('auth.biometricLogin.enrolled') });
-        close();
+        setEnrolled(true);
         return;
       case 'cancelled':
         keepRef.current = false;
@@ -78,6 +82,13 @@ export function useBiometricOffer() {
     },
   });
 
+  // 체크 표시를 잠깐 보인 뒤 닫는다. 그 전에 사용자가 닫으면 타이머를 지운다(아래 화면까지 닫지 않게).
+  useEffect(() => {
+    if (!enrolled) return;
+    const timer = setTimeout(() => navigateOnce(() => router.back()), ENROLLED_HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [enrolled]);
+
   // 스와이프·뒤로가기로 닫혀도 같다: 화면이 사라지면 본인 확인 상태와 후속 작업이 끝난다.
   useEffect(
     () => () => {
@@ -103,6 +114,8 @@ export function useBiometricOffer() {
 
   return {
     kind,
+    /** 등록이 끝나 시트가 곧 닫힌다: 체크 표시를 보이고 버튼을 막는다. */
+    enrolled,
     /** 본인 확인 중이면 그 수단 목록과 다시 그릴 키(`flowId`). 시트가 본인 확인 화면을 그린다. */
     stepUp,
     pending: enroll.isPending || beginStepUp.pending,
@@ -114,7 +127,7 @@ export function useBiometricOffer() {
     later: close,
     never: () => {
       // 링크에는 비활성 상태가 없다: 등록 중에는 무시한다.
-      if (enroll.isPending || beginStepUp.pending) return;
+      if (enroll.isPending || beginStepUp.pending || enrolled) return;
       declineBiometricOffer();
       close();
     },

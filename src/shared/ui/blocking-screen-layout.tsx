@@ -8,8 +8,9 @@ import { BrandLogoHost } from './brand-logo';
 import { NativeButton } from './native-button';
 import type { NativeButtonProps } from './native-button.types';
 import { NO_ASIDE_INSET, PlainFormScreen } from './plain-form-screen';
-import { StatusHeader, type StatusTone } from './status-header';
+import { StatusHeader } from './status-header';
 import { SupportContactButtons } from './support-contact-buttons';
+import { useToneColors, type Tone } from './tones';
 
 /**
  * 차단 화면의 아래 버튼. 기본은 셸의 `filled`(주 행동, 점검·업데이트·자동 로그아웃).
@@ -20,8 +21,8 @@ type BlockingAction = Pick<NativeButtonProps, 'label' | 'onPress' | 'testID' | '
 type BlockingScreenLayoutProps = {
   /** 상태 배지 아이콘(`icons.<이름>`). */
   icon: ComponentProps<typeof Icon>['name'];
-  /** 배지 색: 기본 회색, 잠김·정지·보안 위험은 `warning`. */
-  tone?: StatusTone;
+  /** 그림과 배경 색조: 잠김·정지·보안 위험은 `warning`(느낌표가 붙는다), 그 밖은 범주 색. */
+  tone: Tone;
   /** 이미 번역된 제목(두 줄까지 자연스럽게 줄바꿈). */
   title: string;
   /** 이미 번역된 설명. */
@@ -47,12 +48,14 @@ export function BlockingScreenLayout({ icon, tone, title, description, details, 
   const { isShort, isLargeText } = useWindowLayout();
   // 로그인 히어로와 같은 규칙: 기본 글꼴의 낮은 창(가로 폰·분할 화면)에서만 뺀다. 큰 글꼴은 어차피 스크롤하므로 보인다.
   const showLogo = !isShort || isLargeText;
+  const { surface } = useToneColors(tone);
   const heroInset = useHeroAsideInset(0);
   // 푸터는 있는지 여부로 고정 영역을 만들므로, 버튼이 하나도 없으면 요소 자체를 넘기지 않는다.
   const footer = primaryAction || showSupport ? <BlockingActions primaryAction={primaryAction} showSupport={showSupport} /> : undefined;
 
   return (
     <PlainFormScreen
+      wash={surface}
       footer={footer}
       // 로고가 없으면 상태 헤더가 스크롤 맨 위에서 시작한다(이전과 같음).
       asideInset={showLogo ? heroInset : NO_ASIDE_INSET}

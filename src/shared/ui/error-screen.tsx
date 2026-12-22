@@ -33,7 +33,7 @@ export function ErrorScreen({ message, onRetry, supportCode }: ErrorScreenProps)
     <View style={{ flex: 1, backgroundColor: native.background, paddingTop: topInset, ...sidePadding }}>
       <NativeHost fill>
         <NativeFormScroll bottomInset={insets.bottom}>
-          <StatusHeader icon={icons.error} title={t('errors.screenTitle')} body={message ?? t('errors.UNKNOWN')} />
+          <StatusHeader icon={icons.maintenance} tone="indigo" title={t('errors.screenTitle')} body={message ?? t('errors.UNKNOWN')} />
           {supportCode ? (
             <NativeText variant="subhead" tone="secondary" selectable>
               {t('errors.supportCode', { code: supportCode })}

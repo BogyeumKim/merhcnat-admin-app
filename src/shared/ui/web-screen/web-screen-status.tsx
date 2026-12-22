@@ -28,7 +28,8 @@ export function WebScreenStatus({ failure, failureTitle, onRetry }: { failure: W
       <NativeHost fill>
         <NativeFormScroll bottomInset={0}>
           <StatusHeader
-            icon={icons.error}
+            icon={failure === 'network' ? icons.offline : icons.maintenance}
+            tone="indigo"
             title={failureTitle}
             body={failure === 'network' ? t('web.loadFailedMessage') : t('web.loadFailedLater')}
           />

@@ -41,7 +41,7 @@ export default function NoticeRequiredScreen() {
       <View style={{ width, maxHeight: '100%', borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.card }}>
         <RequiredNoticeBody key={notice.id} notice={notice} width={width} maxImageHeight={maxImageHeight} />
         <NativeHost>
-          <Column spacing={spacing.sm} alignment="center" style={{ width: '100%', padding: spacing.md }}>
+          <Column spacing={spacing.sm} alignment="center" style={{ width: '100%', paddingVertical: spacing.md, paddingHorizontal: spacing.lg }}>
             {position ? (
               <NativeText variant="caption" tone="secondary" tabular>
                 {t('notices.position', position)}

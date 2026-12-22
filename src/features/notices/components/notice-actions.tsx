@@ -1,45 +1,36 @@
 import { Column } from '@expo/ui';
 
 import { useTranslation } from '@/shared/i18n';
-import { spacing, useNativeColors } from '@/shared/theme';
-import { Divider } from '@/shared/ui/divider';
+import { spacing } from '@/shared/theme';
 import { useEqualHeights } from '@/shared/ui/equal-heights';
 import { FitRow } from '@/shared/ui/fit-row';
+import { ContentColumn } from '@/shared/ui/form-column';
+import { NativeButton } from '@/shared/ui/native-button';
 import { NativeHost } from '@/shared/ui/native-host';
-import { NativeText } from '@/shared/ui/native-text';
-import { PressableBox } from '@/shared/ui/pressable-box';
 
 type NoticeActionsProps = { onHideToday: () => void; onClose: () => void };
 
-const CELL_PRESS = { width: '100%', paddingVertical: spacing.md } as const;
-
 /**
- * 공지 시트의 하단 영역. 한국 앱 팝업처럼 헤어라인 아래 "오늘 하루 보지 않기"는 왼쪽에 차분한 톤으로, "닫기"(주 행동)는 오른쪽에
- * 더 강한 톤으로 반반 둔다. 반 폭에 한 줄로 들어가지 않으면(큰 글꼴, 긴 언어) `FitRow equalWidths`가 위아래로 쌓는다
- * (`SupportContactButtons`와 같은 방식, 쌓이면 "닫기"는 아래: iOS 시트·알림의 닫기·취소는 맨 아래). 칸 전체가 터치 영역이다.
+ * 공지 시트의 하단 버튼 한 쌍: "오늘 하루 보지 않기"는 왼쪽 `tonal`, "닫기"(주 행동)는 오른쪽 `filled`(토스 시트 버튼 배치).
+ * 반 폭에 한 줄로 들어가지 않으면(큰 글꼴, 긴 언어) `FitRow equalWidths`가 위아래로 쌓는다(`SupportContactButtons`와 같은 방식,
+ * 쌓이면 "닫기"는 아래: iOS 시트·알림의 닫기·취소는 맨 아래). 폭은 다른 시트처럼 폼 폭까지(넓은 시트를 꽉 채우지 않는다).
  */
 export function NoticeActions({ onHideToday, onClose }: NoticeActionsProps) {
   const { t } = useTranslation();
-  const colors = useNativeColors();
   const equal = useEqualHeights();
 
   return (
     <NativeHost>
-      <Column style={{ width: '100%' }}>
-        <Divider color={colors.tonal} />
-        <FitRow equalWidths>
+      <ContentColumn spacing={0} paddingTop={spacing.sm} paddingBottom={spacing.md}>
+        <FitRow equalWidths spacing={spacing.sm} stackedSpacing={spacing.sm}>
           <Column modifiers={equal.cellModifiers}>
-            <PressableBox testID="notice-hide-today" alignment="center" onPress={onHideToday} style={CELL_PRESS}>
-              <NativeText tone="secondary">{t('notices.hideToday')}</NativeText>
-            </PressableBox>
+            <NativeButton testID="notice-hide-today" variant="tonal" label={t('notices.hideToday')} equalHeight={equal.slot(0)} onPress={onHideToday} />
           </Column>
           <Column modifiers={equal.cellModifiers}>
-            <PressableBox testID="notice-close" alignment="center" onPress={onClose} style={CELL_PRESS}>
-              <NativeText variant="headline">{t('notices.close')}</NativeText>
-            </PressableBox>
+            <NativeButton testID="notice-close" label={t('notices.close')} equalHeight={equal.slot(1)} onPress={onClose} />
           </Column>
         </FitRow>
-      </Column>
+      </ContentColumn>
     </NativeHost>
   );
 }

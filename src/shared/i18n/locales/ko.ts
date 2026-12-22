@@ -95,6 +95,8 @@ export const ko: typeof en = {
   },
   auth: {
     tagline: '매출과 정산을 한곳에서 확인해요',
+    /** 넓은 창 왼쪽 칸의 큰 글자용: 뜻 단위로 두 줄. */
+    taglineWide: '매출과 정산을\n한곳에서 확인해요',
     userId: '아이디',
     password: '비밀번호',
     userIdPlaceholder: '예) merchant-0001',
@@ -414,6 +416,7 @@ export const ko: typeof en = {
     appNotifications: '앱 알림',
     biometricLogin: '생체 인증 로그인',
     openDeviceSettings: '기기 설정 열기',
+    biometricTitle: '지문이나 얼굴로\n바로 로그인해요',
     biometricHint: '로그인할 때 인증번호 대신 지문이나 얼굴로 확인해요. 문자·카카오톡·이메일 인증번호로 로그인하는 계정에서 쓸 수 있어요.',
     biometricOff: '생체 인증 로그인을 껐어요',
     biometricValue: {

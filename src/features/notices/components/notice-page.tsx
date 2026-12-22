@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { radius } from '@/shared/theme';
+import { icons } from '@/shared/ui/icons';
 import { NativeFormScroll } from '@/shared/ui/native-form-scroll';
 import { NativeHost } from '@/shared/ui/native-host';
 import { NativeText } from '@/shared/ui/native-text';
+import { StatusHeader } from '@/shared/ui/status-header';
 
 import { NoticeImage } from './notice-image';
-import { hasText, imageHeightOf, TEXT_ONLY_TOP } from '../model/notice-layout';
+import { hasText, imageHeightOf, PAGE_INSET } from '../model/notice-layout';
 import type { NoticePopup } from '../model/schemas';
 
 /**
@@ -32,23 +35,26 @@ export function NoticePage({
   const image = imageFailed ? null : notice.image;
   // 페이지 높이는 모든 페이지가 같다(가장 큰 페이지, 넘길 때 시트가 출렁이지 않게). 사진만 있는 페이지는 사진이 그 높이를
   // 채운다(`cover`): 사진 아래가 빈 면으로 남지 않는다(펼친 Fold에서 사진 아래 1/3이 비었다).
-  const imageHeight = hasText(notice) ? imageHeightOf(notice, width, maxImageHeight) : height;
+  const imageHeight = hasText(notice) ? imageHeightOf(notice, width - PAGE_INSET * 2, maxImageHeight) : height - PAGE_INSET;
 
   return (
-    <View style={{ width, height }}>
+    <View style={{ width, height, paddingTop: PAGE_INSET }}>
       {image ? (
-        showImage ? (
-          <NoticeImage image={image} height={imageHeight} label={notice.title} onError={() => setImageFailed(true)} />
-        ) : (
-          <View style={{ height: imageHeight }} />
-        )
+        <View style={{ marginHorizontal: PAGE_INSET, height: imageHeight, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' }}>
+          {showImage ? <NoticeImage image={image} height={imageHeight} label={notice.title} onError={() => setImageFailed(true)} /> : null}
+        </View>
       ) : null}
       {hasText(notice) || !image ? (
-        <View style={{ flex: 1, paddingTop: image ? 0 : TEXT_ONLY_TOP }}>
+        <View style={{ flex: 1 }}>
           <NativeHost fill>
             <NativeFormScroll bottomInset={0}>
-              <NativeText variant="title">{notice.title}</NativeText>
-              <NativeText>{notice.body}</NativeText>
+              {/* 사진이 없는 공지는 그림이 첫인상을 맡는다. */}
+              {image ? (
+                <NativeText variant="title">{notice.title}</NativeText>
+              ) : (
+                <StatusHeader icon={icons.notice} tone="indigo" title={notice.title} />
+              )}
+              {notice.body ? <NativeText tone="secondary">{notice.body}</NativeText> : null}
             </NativeFormScroll>
           </NativeHost>
         </View>

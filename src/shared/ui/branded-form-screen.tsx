@@ -1,6 +1,6 @@
 import type { PropsWithChildren, ReactNode } from 'react';
 
-import { spacing, useWindowLayout } from '@/shared/theme';
+import { spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
 
 import { BrandHero, useHeroAsideInset } from './brand-hero';
 import { PlainFormScreen } from './plain-form-screen';
@@ -19,6 +19,7 @@ type BrandedFormScreenProps = PropsWithChildren<{
  */
 export function BrandedFormScreen({ children, footer, tagline = false }: BrandedFormScreenProps) {
   const { isShort, isLargeText } = useWindowLayout();
+  const colors = useNativeColors();
   // 이전: 히어로 아래 패딩 + 폼 위 패딩(md). 지금은 그 사이가 컬럼 간격(md)이라 태그라인이 있으면 lg를 더한다.
   const asideInset = useHeroAsideInset(tagline ? spacing.lg : 0);
   // 낮은 창(휴대폰 가로)은 기본 글꼴에서만 히어로를 빼서 스크롤이 생기지 않게 한다.
@@ -27,7 +28,7 @@ export function BrandedFormScreen({ children, footer, tagline = false }: Branded
   const showHero = !isShort || isLargeText;
 
   return (
-    <PlainFormScreen footer={footer} aside={showHero ? <BrandHero tagline={tagline} /> : undefined} asideInset={asideInset}>
+    <PlainFormScreen wash={colors.actionSurface} footer={footer} aside={showHero ? <BrandHero tagline={tagline} /> : undefined} asideInset={asideInset}>
       {children}
     </PlainFormScreen>
   );

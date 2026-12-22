@@ -1,9 +1,11 @@
-import { Column } from '@expo/ui';
+import { Column, Row } from '@expo/ui';
 import { Stack } from 'expo-router';
 import { Controller } from 'react-hook-form';
 
 import { useTranslation } from '@/shared/i18n';
-import { spacing } from '@/shared/theme';
+import { spacing, useNativeColors } from '@/shared/theme';
+import { FILL_ROW } from '@/shared/ui/fill-row';
+import { IconTile } from '@/shared/ui/icon-tile';
 import { icons } from '@/shared/ui/icons';
 import { LabeledField } from '@/shared/ui/labeled-field';
 import { NativeButton } from '@/shared/ui/native-button';
@@ -42,6 +44,7 @@ const HEADER_INSET = { top: spacing.lg, bottom: 0 };
  */
 export default function PasswordChangeScreen({ variant }: { variant: PasswordChangeVariant }) {
   const { t } = useTranslation();
+  const colors = useNativeColors();
   const {
     control,
     copy,
@@ -76,13 +79,19 @@ export default function PasswordChangeScreen({ variant }: { variant: PasswordCha
     <>
     {voluntary ? <Stack.Screen options={{ headerShown: true, title: t(TITLE_KEY[copy]) }} /> : null}
     <PlainFormScreen
+      wash={voluntary ? undefined : colors.categoryVioletSurface}
       // 넓은 창은 왼쪽 칸, 폰은 스크롤 첫 요소(위 여백 lg). 헤더가 있는 설정 흐름은 제목 없이 설명만.
       asideInset={HEADER_INSET}
       aside={
         voluntary ? (
-          <NativeText tone="secondary">{t(BODY_KEY[copy])}</NativeText>
+          <Row alignment="center" spacing={spacing.sm + spacing.xs} style={{ width: '100%' }}>
+            <IconTile icon={icons.password} tone="violet" />
+            <Column modifiers={FILL_ROW}>
+              <NativeText tone="secondary">{t(BODY_KEY[copy])}</NativeText>
+            </Column>
+          </Row>
         ) : (
-          <StatusHeader icon={icons.lockReset} title={t(TITLE_KEY[copy])} body={t(BODY_KEY[copy])} />
+          <StatusHeader icon={icons.password} tone="violet" title={t(TITLE_KEY[copy])} body={t(BODY_KEY[copy])} />
         )
       }
       footer={
