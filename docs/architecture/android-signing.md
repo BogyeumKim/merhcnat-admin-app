@@ -60,7 +60,7 @@ cd android && ./gradlew :app:bundleRelease
 
 1. 새 앱은 Play App Signing이 자동으로 켜진다. 앱 서명 키는 Google이 만든 것을 그대로 쓴다.
 2. 처음 올린 AAB의 서명이 업로드 키로 등록된다. 다음부터 같은 키로 서명해야 받아 준다.
-3. **올리기 전에 패키지명(`applicationId`)을 확정한다.** 지금 값은 `com.korpay.mms`이고 새 앱이라 바뀔 수 있다(`docs/pending-decisions.md` T7). 한 번 올린 앱의 패키지명은 바꿀 수 없다.
+3. **올리기 전에 패키지명(`applicationId`)을 확정한다.** 지금 값 `com.korpay.mms`는 옛 스토어 앱이 쓰는 이름이라 새 앱에는 새 이름이 필요하다(Play는 이미 쓰인 이름을 받지 않는다, `docs/pending-decisions.md` T7·T12). 한 번 올린 앱의 패키지명은 바꿀 수 없다.
 
 ## 6. 올린 뒤 할 일: 앱 서명 키 지문(SHA-256) 등록
 

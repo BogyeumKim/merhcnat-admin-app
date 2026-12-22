@@ -8,7 +8,7 @@
 | # | 항목 | 배경 | 관련 |
 |---|---|---|---|
 | 3 | 기기 무결성 2단계 자격 증명 | 앱은 Android(Play Integrity standard)·iOS(App Attest) 모두 구현됨(2026-12-13, 서버 main f6d5b7b 계약). 값이 없으면 서버 AUDIT이 `UNVERIFIED`로 기록만 한다. **사용자가 줄 것**: (1) Android: Play Integrity API를 켠 Google Cloud 프로젝트, Play Console 앱 연결, Play Console → 앱 무결성 → 무결성 API 응답 설정에서 선택 응답 "기기 속성(deviceAttributes)" 켜기(서버 c6445cd: Android 12 이하는 STRONG 판정 요구, 안 켜면 이 규칙이 동작하지 않음), 서버 복호화용 서비스 계정(서버 환경 변수), 서버 설정용 패키지명·앱 서명 인증서 SHA-256. **앱 필수**: Google Cloud 프로젝트 번호 = Play Console → 앱 무결성(App integrity)에 연결한 Google Cloud 프로젝트의 숫자 "프로젝트 번호"(project number, 프로젝트 ID 아님, 공개 값) → `EXPO_PUBLIC_PLAY_CLOUD_PROJECT_NUMBER`. 없으면 Android는 무결성을 보내지 않는다(서버 `MISSING`). (2) iOS: Apple Team ID·bundle id(서버 설정), Apple Developer App ID에 App Attest capability(앱 entitlement는 `development`로 넣어 둠, 배포본은 Apple이 production 사용). (3) 운영 DB `device_attest_key` 테이블. (4) 운영 ENFORCE 전환 시점: 옛 앱은 `integrity`를 보내지 않으므로 **필수 업데이트를 먼저** 건다. | `docs/architecture/device-binding.md` |
-| 4 | 잠금 DoS 대응 정책 | 아이디만 알면 틀린 비밀번호 5회로 남의 계정을 잠글 수 있다. 자동 해제 시간 등 정책(서버 세션이 확인 요청). | 서버 |
+| 4 | 계정 잠금 정책 | 자동 해제 시간 등 정책(서버 세션이 확인 요청). 배경은 비공개 메모(`docs/private/`, git 제외). | 서버 |
 | 5 | 정산 탭 조회 범위 | 3·4·5·9 계정이 정산을 어디까지 볼 수 있는지. | 정산 탭 |
 | 6 | 운영 웹 서빙 방식 | Spring Boot 직접 서빙(같은 출처) vs 별도 주소 + CORS. 회사 인프라 결정. | 웹, 서버 |
 | 7 | 계정 유형별 메뉴 권한(capability) 재설계 | 사용자가 새로 설계 예정. 2(GID) 분류(앱은 영업 계층형, 웹·서버는 group), 그룹 계정 결제 가맹점 선택 등 포함. | `features/auth/session/model/capabilities.ts` |
@@ -34,7 +34,7 @@
 | T9 | 앱 안 개인정보처리방침 링크 + 스토어 개인정보 신고(2026-12-20 사용자 지시) | 출시 필수: Apple 5.1.1(i)은 앱 안 링크를 요구하고 개인정보보호법 §30은 공개를 요구한다. 방침 URL이 정해지면 설정(또는 웹 전체메뉴)에 링크를 둔다. iOS 개인정보 매니페스트(`app.config.ts` `ios.privacyManifests`)에 수집 항목(Sentry 진단·성능, Firebase 분석, 기기 ID, 푸시 토큰, 분석 사용자 ID)을 넣고 App Store 개인정보 라벨·Play 데이터 보안 양식을 같은 내용으로 채운다. | `src/features/settings`, `app.config.ts`, 스토어 콘솔 |
 | T10 | EAS Update(앱을 스토어 없이 JS 수정 배포) 도입(2026-12-20 사용자 결정: 쓴다) | 새 앱으로 출시하므로 처음부터 넣는다. `expo-updates` + `runtimeVersion` 정책(appVersion 등) + 업데이트 서명(code signing) + 채널(production/preview). 네이티브 변경은 계속 스토어 빌드로 배포한다. EAS 프로젝트 연결이 필요하다. | `app.config.ts`, 배포 문서 |
 | T11 | 푸시 탭 → 알림함 항목 경로 허용(웹 알림함 실연결 뒤) | 경로 이름은 웹과 합의함: `/menu/notifications/<id>`(id `[A-Za-z0-9_-]{1,64}`, 쿼리 없음, 웹이 단건 조회·읽음 처리 뒤 notice는 `/menu/notices/<id>`, 거래·정산은 `nav.openTab`으로 이동, 화면 없음). 서버 `GET /api/notifications/{id}`·항목 `target {type,id}`가 생기고 웹 화면이 만들어지면 `pushPathOf`(`features/web-tabs/model/web-paths.ts`) 허용 목록과 `__tests__/bridge.test.ts` 표에 추가한다. 그 전까지 거래·정산 푸시는 알림함 목록(`/menu/notifications`)으로 보낸다. | 앱 `web-paths.ts`, 웹 알림함, 서버 알림 API |
-| T12 | Android 업로드 키 만들기 | 출시 빌드는 업로드 키가 없으면 멈춘다. **사용자가 할 것**: 안내대로 키를 만들어 비밀번호 관리자와 다른 한 곳에 보관하고 `~/.gradle/gradle.properties`에 연결한다. 첫 업로드 전에 패키지명을 확정하고, 올린 뒤 앱 서명 키 SHA-256을 서버(#3)와 Firebase에 넣는다. | `docs/architecture/android-signing.md` |
+| T12 | Android 업로드 키 만들기(2026-12-22 사용자 지시, **사용자가 할 일**) | 플레이스토어에 처음 올리기 전에 만든다(새 앱이라 기존 키는 필요 없음). 명령어 한 줄로 만들고 파일과 비밀번호를 비밀번호 관리자와 다른 한 곳에 보관한 뒤(git 금지) `~/.gradle/gradle.properties`에 연결한다. 키가 없으면 출시 빌드는 멈춘다. 고객 폰에 설치되는 앱의 서명 키는 구글이 보관하고(Play 앱 서명), 업로드 키는 잃어버려도 구글에 요청해 바꿀 수 있다. iPhone은 Apple 개발자 계정의 인증서를 쓰므로 필요 없다. **첫 업로드 전에 새 패키지명을 확정한다**: 지금 값은 옛 스토어 앱의 이름이고, Play는 이미 쓰인 패키지명으로 새 앱을 만들 수 없다. 올린 뒤 앱 서명 키 SHA-256을 서버(#3)와 Firebase에 넣는다. | `docs/architecture/android-signing.md` |
 
 ## 서버 계약 후보 (2026-12-06 서버 초안, 도메인 답변 대기)
 
@@ -51,8 +51,7 @@
 
 | # | 항목 | 세션 권장 | 근거 |
 |---|---|---|---|
-| 13 | (보안) Android 비밀번호 "보기" 중 Gboard가 입력값을 추천 줄에 보여 줌(학습 가능) | Android 비밀번호 칸만 Compose `BasicTextField`(`keyboardType: 'password'`, 보기 중 `visualTransformation: 'none'`)로 만든다. 또는 Android에서 보기 버튼을 없앤다. iOS는 ASCII 키보드로 고침(2026-12-01). | `@expo/ui` 58 universal `TextInput`이 보기 중 `text` 키보드만 쓴다. `docs/architecture/login-ui.md` |
-| 15 | **보류(2026-12-02 사용자 지시)** (보안) 민감한 쓰기 동작의 서버 검증 재인증(step-up) | 생체 게이트(`requireBiometric`)는 화면 개인정보 게이트라 쓰기 동작을 맡길 수 없다. 서버 세션 권장 1순위: 비밀번호 또는 OTP 재인증을 서버가 검증하고(기존 잠금 서비스·challenge 토큰 재사용), 동작·사용자·세션(jti)에 묶인 몇 분짜리 1회용 step-up 토큰 발급. 2순위(나중, 기기 무결성 2단계 뒤): 생체로만 풀리는 키(Android Keystore `BIOMETRIC_STRONG` + `setUserAuthenticationRequired`, iOS Secure Enclave + `biometryCurrentSet`)로 서버 challenge 서명(crypto-bound). Android weak·기기 암호 폴백은 step-up 근거로 치지 않는다. **정할 것**: 보호할 동작 목록(정산 계좌 변경, 결제 취소 등, 결제 취소 계약 미정)과 방식. 새 서버 필드·엔드포인트는 사용자 설계 승인 후. | OWASP MASVS-AUTH-3, MASTG crypto-bound 생체 인증, `docs/architecture/auth-jwt.md` "보안 모델" |
+| 15 | **보류(2026-12-02 사용자 지시)** 민감한 쓰기 동작의 재인증(step-up) 적용 범위 | 보호할 동작 목록과 방식. 배경은 비공개 메모(`docs/private/`, git 제외). | `docs/architecture/auth-jwt.md` |
 | 16 | **보류(2026-12-02 사용자 지시)** (보안) 홈 금액 숨기기 범위 | 숨기기는 표시 설정이고 서버는 강제하지 않는다(서버 세션 동의). 그러나 거래·정산 WebView 탭은 같은 금액을 그대로 보여 주므로 홈만 숨기면 어깨 너머 보호에 그친다. **정할 것**: (a) 홈만 숨김(현재 계획), (b) 브리지 prefs로 웹 탭 금액도 숨김(웹 계약 변경), (c) 숨김 설정을 앱 재실행 뒤에도 유지할지(kv-store, 비민감 값). 게이트는 "보이기" 쪽에만 건다(세션 권장). | `docs/architecture/webview.md`, `docs/architecture/auth-jwt.md` "보안 모델" |
 | 14 | Android 고정 버튼과 키보드 사이 빈 띠(약 48dp, 내비게이션 바 높이가 두 번 계산됨) | Expo에 nav-bar/window-insets padding modifier 요청(외부 전송이라 승인 필요). 키보드 이벤트로 여백을 빼는 우회는 버튼이 튀어 권하지 않음. | `@expo/ui` 58.0.30에 `imePadding`만 있음. `shared/ui/native-form-scroll.android.tsx` |
 
