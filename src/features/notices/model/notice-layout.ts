@@ -1,4 +1,4 @@
-import { spacing } from '@/shared/theme';
+import { CONTENT_WIDTHS, spacing } from '@/shared/theme';
 
 import type { NoticePopup } from './schemas';
 
@@ -12,6 +12,9 @@ const TEXT_ONLY = 200 + 112;
  */
 export const PAGE_INSET = spacing.lg;
 
+/** 이미지 폭: 시트 안쪽 여백을 빼고 폼 폭까지. 넓은 시트에서도 아래 글·버튼(폼 폭)과 양 끝이 맞는다. */
+export const imageWidthOf = (sheetWidth: number) => Math.min(sheetWidth - PAGE_INSET * 2, CONTENT_WIDTHS.form - PAGE_INSET * 2);
+
 export const hasText = (notice: NoticePopup) => notice.body.length > 0;
 
 /** 시트 너비에서의 이미지 높이. `maxImageHeight`를 넘지 않는다(세로로 긴 포스터는 잘라내며 버튼을 밀어내지 못하게 한다). */
@@ -22,5 +25,5 @@ export function imageHeightOf(notice: NoticePopup, width: number, maxImageHeight
 /** 페이지 높이: 이미지에 더해, 공지에 텍스트가 있으면 텍스트 공간. 이미지만 있는 공지는 이미지 높이뿐이다. */
 export function pageHeightOf(notice: NoticePopup, width: number, maxImageHeight: number): number {
   if (!notice.image) return PAGE_INSET + TEXT_ONLY;
-  return PAGE_INSET + imageHeightOf(notice, width - PAGE_INSET * 2, maxImageHeight) + (hasText(notice) ? TEXT_WITH_IMAGE : 0);
+  return PAGE_INSET + imageHeightOf(notice, imageWidthOf(width), maxImageHeight) + (hasText(notice) ? TEXT_WITH_IMAGE : 0);
 }

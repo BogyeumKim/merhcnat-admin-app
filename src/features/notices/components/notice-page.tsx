@@ -9,7 +9,7 @@ import { NativeText } from '@/shared/ui/native-text';
 import { StatusHeader } from '@/shared/ui/status-header';
 
 import { NoticeImage } from './notice-image';
-import { hasText, imageHeightOf, PAGE_INSET } from '../model/notice-layout';
+import { hasText, imageHeightOf, imageWidthOf, PAGE_INSET } from '../model/notice-layout';
 import type { NoticePopup } from '../model/schemas';
 
 /**
@@ -35,12 +35,13 @@ export function NoticePage({
   const image = imageFailed ? null : notice.image;
   // 페이지 높이는 모든 페이지가 같다(가장 큰 페이지, 넘길 때 시트가 출렁이지 않게). 사진만 있는 페이지는 사진이 그 높이를
   // 채운다(`cover`): 사진 아래가 빈 면으로 남지 않는다(펼친 Fold에서 사진 아래 1/3이 비었다).
-  const imageHeight = hasText(notice) ? imageHeightOf(notice, width - PAGE_INSET * 2, maxImageHeight) : height - PAGE_INSET;
+  const imageWidth = imageWidthOf(width);
+  const imageHeight = hasText(notice) ? imageHeightOf(notice, imageWidth, maxImageHeight) : height - PAGE_INSET;
 
   return (
     <View style={{ width, height, paddingTop: PAGE_INSET }}>
       {image ? (
-        <View style={{ marginHorizontal: PAGE_INSET, height: imageHeight, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' }}>
+        <View style={{ alignSelf: 'center', width: imageWidth, height: imageHeight, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' }}>
           {showImage ? <NoticeImage image={image} height={imageHeight} label={notice.title} onError={() => setImageFailed(true)} /> : null}
         </View>
       ) : null}
