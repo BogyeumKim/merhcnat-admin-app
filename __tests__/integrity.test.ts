@@ -1,6 +1,6 @@
 // 기기 무결성.
 // - Android Play Integrity standard(`play-integrity.ts`): `requestHash` 테스트 벡터, 준비 캐시·실패 재시도, 제공자 만료 시 재준비.
-// - iOS App Attest(`app-attest.ts`): "서버가 받아들인 키만 저장", "등록 공유", "키 버리기 뒤 재등록".
+// - iOS App Attest(`app-attest.ts`): "서버가 받아들인 키만 저장", "등록 공유", "키 버리기 뒤 재등록", "이 기기에 없는 키면 한 번만 재등록".
 // 네이티브 모듈·저장소·API 대신 가짜를 넣는다(SHA-256은 Node WebCrypto).
 import { CodedError } from 'expo';
 
@@ -15,13 +15,20 @@ const mockFake = {
   prepareCalls: 0,
   prepareFails: 0,
   requestErrors: [] as Error[],
+  assertCalls: 0,
+  assertErrors: [] as Error[],
 };
 
 jest.mock('@expo/app-integrity', () => ({
   isSupported: true,
   generateKeyAsync: async () => `key-${(mockFake.keys += 1)}`,
   attestKeyAsync: async (keyId: string, challenge: string) => `attestation:${keyId}:${challenge}`,
-  generateAssertionAsync: async (keyId: string, challenge: string) => `assertion:${keyId}:${challenge}`,
+  generateAssertionAsync: async (keyId: string, challenge: string) => {
+    mockFake.assertCalls += 1;
+    const error = mockFake.assertErrors.shift();
+    if (error) throw error;
+    return `assertion:${keyId}:${challenge}`;
+  },
   prepareIntegrityTokenProviderAsync: async () => {
     mockFake.prepareCalls += 1;
     if (mockFake.prepareFails > 0) {
@@ -120,4 +127,36 @@ test('DEVICE_ATTESTATION_REQUIRED 뒤(forgetAppAttestKey) 새 키를 증명한�
   expect(before).toBeTruthy();
   expect(after?.keyId).toBeTruthy();
   expect(after?.keyId).not.toBe(before);
+});
+
+const invalidKey = () => new CodedError('ERR_APP_INTEGRITY_INVALID_KEY', 'invalid key');
+
+test('저장한 키가 이 기기에 없으면(INVALID_KEY) 버리고 새 키를 등록해 같은 nonce로 다시 만든다', async () => {
+  const before = mockFake.store.get('integrity.appAttestKeyId');
+  mockFake.attestCalls.length = 0;
+  mockFake.assertErrors.push(invalidKey());
+  const result = await appAttestAssertion('device-1', 'login-nonce-e');
+  expect(mockFake.attestCalls).toHaveLength(1);
+  const { keyId } = mockFake.attestCalls[0];
+  expect(keyId).not.toBe(before);
+  expect(result).toEqual({ keyId, token: `assertion:${keyId}:login-nonce-e` });
+  expect(mockFake.store.get('integrity.appAttestKeyId')).toBe(keyId);
+});
+
+test('재등록한 키도 INVALID_KEY면 더 시도하지 않고 던진다', async () => {
+  mockFake.attestCalls.length = 0;
+  mockFake.assertCalls = 0;
+  mockFake.assertErrors.push(invalidKey(), invalidKey());
+  await expect(appAttestAssertion('device-1', 'login-nonce-f')).rejects.toMatchObject({ code: 'ERR_APP_INTEGRITY_INVALID_KEY' });
+  expect(mockFake.attestCalls).toHaveLength(1);
+  expect(mockFake.assertCalls).toBe(2);
+});
+
+test('그 밖의 assertion 오류는 키를 유지하고 그대로 던진다', async () => {
+  const before = mockFake.store.get('integrity.appAttestKeyId');
+  mockFake.attestCalls.length = 0;
+  mockFake.assertErrors.push(new CodedError('ERR_APP_INTEGRITY_SERVER_UNAVAILABLE', 'unavailable'));
+  await expect(appAttestAssertion('device-1', 'login-nonce-g')).rejects.toMatchObject({ code: 'ERR_APP_INTEGRITY_SERVER_UNAVAILABLE' });
+  expect(mockFake.attestCalls).toHaveLength(0);
+  expect(mockFake.store.get('integrity.appAttestKeyId')).toBe(before);
 });

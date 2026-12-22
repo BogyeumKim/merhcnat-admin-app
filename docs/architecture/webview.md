@@ -12,7 +12,8 @@
 | 위치 | 역할 |
 | --- | --- |
 | `shared/config/env.ts` | `EXPO_PUBLIC_WEB_BASE_URL` 검증. 릴리스는 https만(API 주소와 같은 규칙). 개발 Android 에뮬레이터는 `localhost` → `10.0.2.2` |
-| `shared/ui/web-screen/web-origin.ts` | 허용 출처 하나(`WEB_ORIGIN`), 정확한 출처 비교(`isWebOrigin`), 웹 문서 검사(`isWebDocument`: 출처 + `/web` 경로), 주소 만들기(`webUrl`) |
+| `shared/ui/web-screen/external-link.ts` | WebView 밖(전화 앱·카카오톡 채널)으로 열 수 있는 주소 검사(`isExternalLink`) |
+| `shared/ui/web-screen/web-origin.ts` | 허용 출처 하나, 정확한 출처 비교(`isWebOrigin`), 웹 문서 검사(`isWebDocument`: 출처 + `/web` 경로), 주소 만들기(`webUrl`) |
 | `shared/ui/web-screen/bridge-messages.ts` | 브리지 계약 v1: 웹 → 앱 zod 스키마(`parseWebMessage`), 앱 → 웹 메시지 타입(`serializeAppMessage`) |
 | `shared/ui/web-screen/web-screen.tsx` | 유일한 WebView 호스트: 허용 문서, 로딩/오류/재시도, 메시지 출처·경로 검사, `post`(현재 문서가 웹 문서일 때만 보냄) |
 | `features/web-tabs/hooks/use-web-tab.ts` | 앱 쪽 계약 처리: 토큰, 로그아웃, 표시 설정, 뒤로가기, 탭 재선택, 차단 화면, 설정 열기, 웹 경로 열기(`nav.open`), 가맹점 범위 공유 |
@@ -23,16 +24,18 @@
 
 ## WebView 설정 (`WebScreen`)
 
-- **출처 제한**: `originWhitelist=[WEB_ORIGIN, 'tel:*']`(기본값 `http://*`·`https://*`를 쓰지 않음, 와일드카드 없음). 목록 밖 주소는 WebView가 막고 외부 앱·브라우저로 넘긴다(`Linking`). 그 위에 `onShouldStartLoadWithRequest`가 출처를 정확히 비교한다(사용자 정보가 붙은 주소 등 패턴 우회 방지).
+- **이동 제한(2026-12-22)**: `originWhitelist=['*']`로 모든 주소를 `onShouldStartLoadWithRequest`에 보내고 판단은 그 한 곳에서만 한다. 라이브러리는 목록에 없는 주소를 직접 `Linking.openURL`로 밖에 열어(`WebViewShared.tsx` `createOnShouldStartLoadWithRequest`) 앱의 판단을 거치지 않으므로 목록으로 거르지 않는다. 주소마다 결과는 셋 중 하나다: 웹 문서(`isWebDocument`, 아래)는 WebView 안에서 열고, 전화·카카오톡 채널(`isExternalLink`)은 OS로 넘기고, 나머지(다른 사이트, `http:`, `intent:`·커스텀 스킴, `data:`, `file:`, `about:blank`, 같은 출처의 `/api`)는 아무것도 하지 않는다.
 - **경로 제한(2026-12-10)**: 같은 출처가 `/api`도 서빙하므로 출처만으로는 부족하다. 이동 허용(`onShouldStartLoadWithRequest`)·메시지 수신(`onMessage`, 보낸 쪽 출처 + 현재 문서)·토큰 전송(`post`)은 모두 `isWebDocument`(`web-origin.ts`) 하나를 쓴다: 출처가 같고(`isWebOrigin`), 표준 `URL`이 정규화한 경로가 정확히 `/web`이거나 `/web/`로 시작해야 한다. 대소문자 구분(`/WEB/` 거부), `/webx`·`//web/…` 거부. 서버·프록시가 `%XX`를 푼 뒤 점 세그먼트를 정리할 수 있으므로(nginx 등) 퍼센트 인코딩을 푼 경로에 `.`·`..` 세그먼트나 `\`가 있거나 풀 수 없으면 거부한다(`/web/..%2Fapi`, `/web%2F..%2Fapi`, `/web/%2e%2e/api`). 공격 입력 표는 `__tests__/bridge.test.ts`.
-  - `about:blank`: 라이브러리가 허용 목록 앞에 늘 넣지만 `isWebDocument`가 아니므로 `onShouldStartLoadWithRequest`가 거부하고 메시지·토큰도 받지 않는다. 웹은 iframe·`about:blank` 문서를 쓰지 않는다.
+  - `about:blank`: `isWebDocument`가 아니므로 거부하고 메시지·토큰도 받지 않는다. 웹은 iframe·`about:blank` 문서를 쓰지 않는다.
   - 첫 주소: Android는 첫 로드에 `onShouldStartLoadWithRequest`를 부르지 않는다(react-native-webview Reference.md). 첫 주소는 앱이 `webUrl`로 만든 `/web` 아래 주소이고(검사 표에 포함), 리다이렉트로 다른 경로에 닿아도 메시지·토큰은 `isWebDocument`가 다시 막는다.
-  - 같은 출처의 웹 밖 경로(`/api/…`)는 외부 브라우저로도 열지 않는다. 다른 출처의 https 링크(사용자가 누른 최상위 이동)만 OS 브라우저로 연다.
+- **밖으로 여는 주소(`external-link.ts` `isExternalLink`, 2026-12-22)**: 정해진 모양과 정확히 일치하는 주소만 OS로 넘긴다. 검사 표는 `__tests__/bridge.test.ts`.
+  - 카카오톡 채널: `https://pf.kakao.com/_<영문·숫자 1–12자>`와 그 아래 `/chat`·`/friend`만. 쿼리·해시·사용자 정보·포트·퍼센트 인코딩·끝 `/`는 거부. 웹의 상담 주소(`VITE_KAKAO_CHANNEL_URL`)는 빌드 값이라 앱이 정확한 채널 ID를 모르므로 모양으로 검사한다. **웹에 넣는 주소도 이 모양이어야 열린다.**
+  - 전화: `tel:` + 숫자 3–15자리(앞 `+` 허용). 구분 기호·내선·다이얼 코드(`*`·`#`·`,`)는 거부. 웹은 숫자만 싣는다. `canOpenURL`을 부르지 않으므로 iOS `LSApplicationQueriesSchemes`는 필요 없다. 주소는 로그에 남기지 않는다.
+  - 새 외부 링크가 필요하면 이 함수와 검사 표에 정확한 호스트·경로로 추가한다. `sms:`·`mailto:`는 열지 않는다.
 - **새 창(2026-12-10 확인)**: `setSupportMultipleWindows={false}`(Android), `javaScriptCanOpenWindowsAutomatically={false}`, `onOpenWindow` 없음. Android는 새 창 없이 같은 WebView 이동이 되어 `shouldOverrideUrlLoading` → `onShouldStartLoadWithRequest`를 거친다. iOS는 `onOpenWindow`가 없으면 라이브러리(`createWebViewWithConfiguration`)가 같은 WebView에 `loadRequest`해 역시 같은 검사를 거친다. Reference.md는 `setSupportMultipleWindows=false`가 iframe이 최상위로 빠져나가는 위험을 경고하는데, 최상위 이동은 모두 경로 검사를 거치므로 웹 밖으로 나갈 수 없다. `onOpenWindow`로 따로 처리하면 같은 검사를 두 곳에 두게 되므로 쓰지 않는다.
 - **파일 접근·혼합 콘텐츠(2026-12-10)**: `allowFileAccess`·`allowFileAccessFromFileURLs`·`allowUniversalAccessFromFileURLs` `false`, `mixedContentMode="never"`. 설치된 14.0.1의 기본값과 같지만(Android `RNCWebViewManagerImpl.createViewInstance`, iOS는 켤 때만 설정) 보안 설정이라 명시한다.
 - **캐시·쿠키(2026-12-10)**: `incognito` + `cacheEnabled={false}` + `thirdPartyCookiesEnabled={false}`. 토큰은 쿠키·저장소에 없지만 결제·정산 API 응답이 WebView HTTP 디스크 캐시에 남을 수 있다. iOS `incognito`는 `WKWebsiteDataStore.nonPersistentDataStore`(캐시·쿠키·저장소 모두 메모리), iOS `cacheEnabled={false}`만으로는 효과가 없다(공유 쿠키를 켰을 때만 쓰임). Android `incognito`는 만들 때 `CookieManager.removeAllCookies`·`clearCache(true)`·폼 데이터 삭제 + `LOAD_NO_CACHE`. Android `CookieManager`는 앱 전체 공용(RN `fetch` 포함)이지만 앱 API는 쿠키 없이 Bearer 토큰만 쓴다. 웹은 localStorage·sessionStorage·쿠키·persist 캐시를 쓰지 않으므로(웹 e330629 확인) 잃는 것은 WebView마다 정적 파일을 다시 받는 것뿐이다. 근본 대책은 서버가 `/api` 응답에 `Cache-Control: no-store`를 주는 것(서버 세션 확인 필요).
 - **평문 HTTP(2026-12-10 확인)**: 릴리스 `EXPO_PUBLIC_WEB_BASE_URL`·`EXPO_PUBLIC_API_BASE_URL`은 https만(`env.ts`, 아니면 시작 시 검증 오류). Android: main 매니페스트에 `usesCleartextTraffic`이 없고 targetSdk 36이라 기본 평문 차단, 평문 허용은 prebuild 템플릿의 `debug`·`debugOptimized` 매니페스트에만 있다. iOS: `NSAllowsArbitraryLoads=false`, 로컬 개발용 `NSAllowsLocalNetworking`은 `plugins/withReleaseAts`가 Debug가 아닌 빌드에서 지운다. 추가 설정 없음.
-- **전화 링크(`tel:`, 2026-12-06)**: 문서로 열지 않는다. `onShouldStartLoadWithRequest`가 막고 `Linking.openURL`로 OS 전화 앱에 넘긴다. `canOpenURL`을 부르지 않으므로 iOS `LSApplicationQueriesSchemes`는 필요 없다(그 키는 `canOpenURL` 조회용). `tel:`을 허용 목록에 두는 이유: 목록 밖이면 라이브러리가 `canOpenURL` 뒤 실패 시 주소(번호)를 경고 로그에 남긴다. `sms:`·`mailto:`는 따로 처리하지 않는다(기존 동작). 번호는 로그에 남기지 않는다.
 - `allowsBackForwardNavigationGestures`(iOS 전용, 웹 히스토리 스와이프. 아래 "뒤로가기"), `allowsLinkPreview={false}`, `webviewDebuggingEnabled={__DEV__}`(원격 디버깅은 개발 빌드만). 이전의 `incognito` 아님 판단(토큰이 저장소에 없으니 이점 없음)은 2026-12-10 철회: API 응답 디스크 캐시 때문에 켠다(위 "캐시·쿠키").
 - **배경**: 컨테이너·WebView 모두 `canvas`(라이트 #F2F4F8, 다크 #0B0F19, 웹 `--background`와 같은 값). 웹도 `<meta name="color-scheme">`·CSS로 JS 전에 같은 색을 그린다. 흰 화면 깜빡임 없음.
 - **첫 주소**: `/<tab>?theme=light|dark&lang=ko|en`. 웹이 렌더 전에 읽고 주소에서 지운다. 마운트(와 재시도) 때 한 번만 정한다: 값이 바뀔 때마다 `source`를 바꾸면 문서를 다시 불러오므로, 이후 변경은 `prefs`로 보낸다. **토큰·개인정보는 주소에 넣지 않는다.**
@@ -135,7 +138,7 @@
 | 실기기 | `http://<Mac IP>:5173/web` (`.env.development.local`) |
 | 릴리스 | `https://<API와 같은 도메인>/web`. https 필수(없거나 http면 시작 시 env 검증 오류) |
 
-웹은 API와 같은 도메인을 경로로 나눠 `/web/` 아래에서 서빙한다(2026-12-10 서버 결정 bca70a5). 값은 출처 + 기준 경로 `/web`이고, WebView `originWhitelist`(`WEB_ORIGIN`)는 출처만, 이동·메시지·토큰 검사(`isWebDocument`)는 출처 + 기준 경로를 쓴다. 브리지 경로(`nav.open`, `nav.state.path`, `WEB_PATHS`)는 기준 경로 없이 오가고(`/menu/faq`), 첫 주소를 만들 때만 `webUrl`이 붙인다. 웹 라우터는 `basename: '/web'`.
+웹은 API와 같은 도메인을 경로로 나눠 `/web/` 아래에서 서빙한다(2026-12-10 서버 결정 bca70a5). 값은 출처 + 기준 경로 `/web`이고, 이동·메시지·토큰 검사(`isWebDocument`)는 둘 다 쓴다. 브리지 경로(`nav.open`, `nav.state.path`, `WEB_PATHS`)는 기준 경로 없이 오가고(`/menu/faq`), 첫 주소를 만들 때만 `webUrl`이 붙인다. 웹 라우터는 `basename: '/web'`.
 
 환경 변수를 바꾸면 Metro를 다시 시작해야 한다. `react-native-webview`는 네이티브 모듈이라 처음 추가할 때 `npx expo prebuild` + `run:ios`/`run:android` 재빌드가 필요하다.
 

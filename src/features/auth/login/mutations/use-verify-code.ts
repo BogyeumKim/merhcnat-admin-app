@@ -7,9 +7,10 @@ import { holdTempPasswordToken } from '../../password/model/temp-password-vault'
 import { getAuthChallenge } from '../../session/model/auth-flow-store';
 import { registerDevicePush } from '../../session/model/device-push';
 import { assertTokenIssued, completeSignIn } from '../../session/model/session-store';
+import { isChallengeCancelled } from '../../shared/model/challenge-holder';
 import type { ChallengeMethod, VerifyResult } from '../../shared/model/schemas';
 import { authApi } from '../api/auth-api';
-import { isChallengeCancelled, requestWithChallenge } from '../model/challenge-vault';
+import { requestWithChallenge } from '../model/challenge-vault';
 
 type VerifyInput = { channel: ChallengeMethod; code: string };
 
