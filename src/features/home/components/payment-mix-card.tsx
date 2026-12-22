@@ -54,7 +54,7 @@ export function PaymentMixCard({ view, animate }: { view: PaymentMixView; animat
               <AppText variant="subhead" tone="secondary" tabular style={{ flexGrow: 1 }}>
                 {row.percent}
               </AppText>
-              <AppText variant="label" tabular fit>
+              <AppText variant="label" tabular>
                 {row.amount}
               </AppText>
             </View>

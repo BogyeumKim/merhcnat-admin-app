@@ -26,7 +26,7 @@ export function MonthCompare({ view, animate }: { view: MonthCompareView; animat
               {row.label}
             </AppText>
             {row.amount ? (
-              <AppText variant="fieldLabel" tone="secondary" tabular fit>
+              <AppText variant="fieldLabel" tone="secondary" tabular>
                 {row.amount}
               </AppText>
             ) : null}

@@ -5,7 +5,7 @@ import { AppIcon } from '@/shared/ui/app-icon';
 import { AppText } from '@/shared/ui/app-text';
 import { icons } from '@/shared/ui/icons';
 
-/** 앞선 같은 기간과의 비교 한 줄. `direction`이 없으면(금액 숨김) 화살표도 없다. */
+/** 앞선 같은 기간과의 비교 한 줄. `direction`이 없으면(불러오지 못함) 화살표도 없다. */
 export type Delta = { direction?: 'up' | 'down' | 'same'; shown: string; spoken: string };
 
 const ARROWS = { up: icons.trendUp, down: icons.trendDown } as const;

@@ -110,7 +110,7 @@ export function useHomeCharts({ summary, preview, today, hidden, amount }: Input
     key,
     label: t(`home.mix.${key}`),
     amount: amount(mix?.[key]).shown,
-    percent: !mix ? '' : t('home.mix.percent', { percent: hidden ? '••' : shares[index] }),
+    percent: !mix ? '' : hidden ? t('home.hiddenPart') : t('home.mix.percent', { percent: shares[index] }),
     share: hidden ? 0 : (shares[index] ?? 0),
   }));
   const mixHint = !summary || paid ? undefined : t(mix ? 'home.mix.empty' : 'home.mix.preparing');

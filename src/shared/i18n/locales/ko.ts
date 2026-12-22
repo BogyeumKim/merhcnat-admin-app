@@ -321,9 +321,8 @@ export const ko: typeof en = {
       down: '어제 이 시간보다 -{{amount}}원',
       same: '어제 이 시간과 같아요',
       /** 금액 숨김: 줄을 남겨 숨기기 전후로 카드 높이가 같다. */
-      hidden: '어제 이 시간보다 ••••••',
       unknown: '어제 이 시간보다 -',
-      hiddenA11y: '어제 이 시간 대비 금액 숨김',
+      hiddenA11y: { up: '어제 이 시간보다 많아요, 금액 숨김', down: '어제 이 시간보다 적어요, 금액 숨김' },
     },
     week: {
       title: '최근 7일',
@@ -351,7 +350,7 @@ export const ko: typeof en = {
       preparing: '결제 수단별 매출은 준비 중이에요',
       empty: '오늘은 아직 결제가 없어요',
       a11y: '오늘 결제 수단 비율 그래프. {{items}}.',
-      hiddenA11y: '오늘 결제 수단 비율 그래프. 금액 숨김.',
+      hiddenA11y: '오늘 결제 수단 그래프. 금액 숨김, 비율 숨김.',
       percent: '{{percent}}%',
     },
     quick: {
@@ -390,6 +389,7 @@ export const ko: typeof en = {
     hideAmounts: '금액 숨기기',
     showAmounts: '금액 보기',
     hiddenAmount: '••••••',
+    hiddenPart: '•••',
     hiddenAmountA11y: '금액 숨김',
     notifications: '알림',
     todoFailed: '오늘 결제 실패',
@@ -401,12 +401,11 @@ export const ko: typeof en = {
     depositToday: '오늘 입금 예정',
     monthSince: '{{date}}부터 오늘까지',
     monthCompare: {
-      up: '지난달 같은 날보다 {{percent}}% 많아요',
-      down: '지난달 같은 날보다 {{percent}}% 적어요',
+      up: '지난달 같은 날보다 {{percent}} 많아요',
+      down: '지난달 같은 날보다 {{percent}} 적어요',
       same: '지난달 같은 날과 비슷해요',
-      hidden: '지난달 같은 날보다 ••%',
       unknown: '지난달 같은 날보다 -',
-      hiddenA11y: '지난달 같은 날 대비 숨김',
+      hiddenA11y: { up: '지난달 같은 날보다 많아요, 비율 숨김', down: '지난달 같은 날보다 적어요, 비율 숨김' },
       lastMonth: '{{month}} 같은 날까지',
     },
     todoTitle: '확인할 일',

@@ -114,18 +114,16 @@ export function useHomeScreen() {
       : { label, text: t(`home.noticeEmpty.${key}`) };
   };
 
-  // "어제 이 시간보다 +N원": 금액을 숨기면 차액도 가리되 줄은 남긴다(숨기기 전후 카드 높이가 같게).
+  // "어제 이 시간보다 +N원": 금액을 숨기면 차액만 "•••"로 가리고 늘었는지 줄었는지는 남긴다(웹 탭과 같은 규칙).
   const yesterday = summary?.yesterdaySalesToNow;
   const todayDiff: Delta | undefined =
     summary && yesterday != null
-      ? amountsHidden
-        ? { shown: t('home.todayDiff.hidden'), spoken: t('home.todayDiff.hiddenA11y') }
-        : (() => {
-            const diff = summary.todaySales - yesterday;
-            const direction = diff > 0 ? 'up' : diff < 0 ? 'down' : 'same';
-            const shown = t(`home.todayDiff.${direction}`, { amount: formatAmount(Math.abs(diff)) });
-            return { direction, shown, spoken: shown };
-          })()
+      ? (() => {
+          const diff = summary.todaySales - yesterday;
+          const direction = diff > 0 ? 'up' : diff < 0 ? 'down' : 'same';
+          const shown = t(`home.todayDiff.${direction}`, { amount: amountsHidden ? t('home.hiddenPart') : formatAmount(Math.abs(diff)) });
+          return { direction, shown, spoken: amountsHidden && direction !== 'same' ? t(`home.todayDiff.hiddenA11y.${direction}`) : shown };
+        })()
       : failed
         ? { shown: t('home.todayDiff.unknown'), spoken: '' }
         : undefined;
@@ -168,9 +166,9 @@ export function useHomeScreen() {
       const shown = t('home.monthSince', { date: formatMonthDay(`${today.slice(0, 8)}01`) });
       return { shown, spoken: shown };
     }
-    if (amountsHidden) return { shown: t('home.monthCompare.hidden'), spoken: t('home.monthCompare.hiddenA11y') };
-    const shown = t(`home.monthCompare.${compare.direction}`, { percent: compare.percent });
-    return { direction: compare.direction, shown, spoken: shown };
+    const { direction } = compare;
+    const shown = t(`home.monthCompare.${direction}`, { percent: amountsHidden ? t('home.hiddenPart') : t('home.mix.percent', { percent: compare.percent }) });
+    return { direction, shown, spoken: amountsHidden && direction !== 'same' ? t(`home.monthCompare.hiddenA11y.${direction}`) : shown };
   };
   const month: AmountView = {
     label: t('home.monthSales'),
