@@ -6,7 +6,7 @@ Expo SDK 58 가맹점 관리자 앱 (iOS/Android).
 - 구조·SDK 58·설계 문서: [`docs/README.md`](docs/README.md)
 
 ```bash
-npm install
+npm ci
 npx expo prebuild
 npx expo run:ios   # 또는 run:android
 ```
