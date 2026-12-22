@@ -27,6 +27,7 @@ docs/
 │   ├── styling-performance.md   # 인라인 style vs StyleSheet, React Compiler 점검
 │   ├── storage-env-testing.md   # 저장소/환경변수/테스트 조사
 │   ├── home-menu.md             # 홈/전체메뉴/탭 구성, capability
+│   ├── android-signing.md       # Android 출시 서명(업로드 키) 안내
 │   └── notice-popup.md          # 로그인 후 공지 팝업
 ├── decisions.md                 # 결정 기록
 ├── backend-contract/
