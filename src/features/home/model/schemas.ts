@@ -11,6 +11,9 @@ export const homeSummarySchema = z.object({
   /** 선택. 여러 가맹점 계정이 보는 가맹점 수: 홈 상단 "전체 가맹점" 옆. */
   merchantCount: z.number().int().nullish(),
   todaySales: z.number().int(),
+  /** 오늘 결제·취소 건수: 대표 카드의 "결제 38건 · 취소 2건". */
+  approvalCount: z.number().int(),
+  cancellationCount: z.number().int(),
   /** 예정된 정산이 아직 없음: 두 필드 모두 없거나 null. */
   nextDepositAmount: z.number().int().nullish(),
   /** ISO 날짜(YYYY-MM-DD). */
@@ -24,8 +27,6 @@ export const homeSummarySchema = z.object({
   failedCount: z.number().int().nullish(),
   /** 아직 처리되지 않은 결제 취소 요청 건수("확인할 일" 행, 0이면 숨김). */
   pendingCancelRequestCount: z.number().int().nullish(),
-  /** 최근 7일, 오래된 순. 마지막 항목이 오늘. 홈은 첫 결제 안내를 보일지 가르는 데만 쓴다(차트는 웹 리포트). */
-  weeklySales: z.array(z.object({ date: z.string(), amount: z.number().int() })).nullish(),
   /** 가맹점 상태: 정상이 아니면 홈 "확인할 일"에 "가맹점 상태 확인 필요" 행. 상세 정보는 웹 전체메뉴(가맹점 정보)가 보인다. */
   store: z.object({ normal: z.boolean() }).nullish(),
   /** 선택. 보이는 일반 공지 중 가장 최근 글(홈 "공지" 카드의 최근 공지 행). 없으면 보내지 않는다. */

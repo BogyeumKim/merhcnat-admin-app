@@ -10,7 +10,7 @@ type HomeColumnsProps = {
   columns: number;
   /** 두 칸의 폭 비율(`HOME_PANE_FLEX[widthClass]`). */
   paneFlex: Record<HomePane, number>;
-  /** 카드 id별 내용. 그리지 않을 카드(요약 전, 조건부 카드)는 `null`. */
+  /** 카드 id별 내용. 그리지 않을 카드는 `null`. */
   cards: Record<HomeCardId, ReactNode>;
 };
 

@@ -16,11 +16,11 @@ import { useColorScheme } from 'react-native';
  * 브랜드 레드와 오류 레드는 색상이 가깝다(danger 대 action: 라이트 1.33:1, 다크 2.0:1): 오류는 색상 텍스트만으로
  * 표시하지 않는다(테두리와 색조가 있는 `FormAlert`, 입력란 테두리, 메시지 텍스트).
  *
- * 범주 아이콘 색(`category*` 글리프 / `category*Surface` 바탕, 2026-12-06): 홈 콘텐츠 아이콘 배지·바로가기 타일 전용.
+ * 범주 아이콘 색(`category*` 글리프 / `category*Surface` 바탕, 2026-12-06): 홈 콘텐츠 아이콘 배지 전용.
  * 링크·선택 상태·본문 글자에는 쓰지 않는다(그건 action/text). 도구·이동 아이콘은 중립(`tonal` 위 `secondaryText`),
  * 위험은 danger, 상태는 warning/success를 그대로 쓴다. 바탕 위 글리프 대비(WCAG 1.4.11 비텍스트 3:1 기준, 계산값):
- * - light: violet 6.15, indigo 6.86, teal 4.85, amber 4.70, green 4.85 (중립 secondaryText/tonal 5.30).
- * - dark: violet 6.99, indigo 6.24, teal 7.85, amber 8.53, green 8.27 (중립 6.04).
+ * - light: violet 6.15, amber 4.70 (중립 secondaryText/tonal 5.30).
+ * - dark: violet 6.99, amber 8.53 (중립 6.04).
  * 바탕은 카드 위 옅은 색조라 경계 대비는 낮다(1.1–1.3): 배지 모양은 글리프가 알린다(장식 면).
  */
 const palettes = {
@@ -68,14 +68,8 @@ const palettes = {
     disabledContainer: '#191E281F',
     categoryViolet: '#6D28D9',
     categoryVioletSurface: '#F1ECFE',
-    categoryIndigo: '#4338CA',
-    categoryIndigoSurface: '#ECEEFE',
-    categoryTeal: '#0F766E',
-    categoryTealSurface: '#E3F5F2',
     categoryAmber: '#A15C07',
     categoryAmberSurface: '#FDF3DC',
-    categoryGreen: '#157A3A',
-    categoryGreenSurface: '#E7F6EC',
   }),
   dark: Object.freeze({
     scheme: 'dark',
@@ -113,14 +107,8 @@ const palettes = {
     disabledContainer: '#F2F6FF1F',
     categoryViolet: '#C4B5FD',
     categoryVioletSurface: '#352B55',
-    categoryIndigo: '#A5B4FC',
-    categoryIndigoSurface: '#283062',
-    categoryTeal: '#5EEAD4',
-    categoryTealSurface: '#173F3A',
     categoryAmber: '#FCD34D',
     categoryAmberSurface: '#40331A',
-    categoryGreen: '#86EFAC',
-    categoryGreenSurface: '#1A4029',
   }),
 } as const;
 

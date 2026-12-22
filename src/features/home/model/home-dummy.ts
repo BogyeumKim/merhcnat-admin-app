@@ -84,6 +84,8 @@ export function dummyHomeSummary(asOf: number): HomeSummary {
     // 여러 가맹점 계정의 상단 범위 이름표("가맹점 22곳"): 웹 더미 가맹점 목록(전체 22곳)과 같은 수.
     merchantCount: 22,
     todaySales: TODAY_SALES,
+    approvalCount: 38,
+    cancellationCount: 2,
     nextDepositAmount: next.amount,
     nextDepositDate: next.amount == null ? null : next.date,
     monthSales: month,
@@ -91,7 +93,6 @@ export function dummyHomeSummary(asOf: number): HomeSummary {
     yesterdaySalesToNow: 1_090_000,
     failedCount: 1,
     pendingCancelRequestCount: 1,
-    weeklySales: DAILY_SALES.slice(-7).map((amount, index) => ({ date: daysAgo(asOf, 6 - index), amount })),
     store: { normal: true },
     // 웹 공지 더미의 같은 글(id·제목, 웹 `notice-dummy.ts`): 가장 최근 일반 공지와 무이자 할부 안내.
     latestNotice: { id: 'notice-1', title: '[예시] 문자 결제 요청 기능 개선 (샘플 공지 1)' },

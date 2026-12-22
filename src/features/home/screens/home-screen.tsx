@@ -10,12 +10,10 @@ import { AppText } from '@/shared/ui/app-text';
 import { ICON_BUTTON_TARGET } from '@/shared/ui/icon-button.types';
 
 import { AmountCard } from '../components/amount-card';
-import { FirstSaleCard } from '../components/first-sale-card';
 import { HomeColumns } from '../components/home-columns';
 import { HomeHeader } from '../components/home-header';
 import { HomeSkeletonCard } from '../components/home-skeleton';
 import { NoticesCard } from '../components/notices-card';
-import { ShortcutsCard } from '../components/shortcuts-card';
 import { SummaryHero } from '../components/summary-hero';
 import { TodoCard } from '../components/todo-card';
 import { useHomeScreen } from '../hooks/use-home-screen';
@@ -25,8 +23,8 @@ import { HOME_PANE_FLEX, type HomeCardId } from '../model/home-layout';
  * 홈 화면(판매자 대시보드, 2026-12-06 재구성). RN View/Text로 직접 그린다.
  * 모든 계정 유형이 같은 틀이고 문구·데이터만 다르다(`homeScopeOf`). `canvas` 배경 위에 카드를 쌓는다.
  *
- * 배치는 `model/home-layout.ts`의 `HOME_CARDS` 한 표가 정한다(창 크기 분기 없음): 한 칸이면 오늘 매출 → 확인할 일 → 정산 예정 → 이번 달 매출 → 바로가기 → 공지 → 첫 결제,
- * 두 칸(넓은 창 ≥ 600, 폭 비율 `HOME_PANE_FLEX`)이면 넓은 칸에 매출·할 일, 좁은 칸에 정산·바로가기·공지·첫 결제. 맨 아래 가운데 "금액 숨기기" 글자 링크(신한 SOL).
+ * 배치는 `model/home-layout.ts`의 `HOME_CARDS` 한 표가 정한다(창 크기 분기 없음): 한 칸이면 오늘 매출 → 확인할 일 → 정산 예정 → 이번 달 매출 → 공지,
+ * 두 칸(넓은 창 ≥ 600, 폭 비율 `HOME_PANE_FLEX`)이면 넓은 칸에 매출·할 일, 좁은 칸에 정산·이번 달 매출·공지. 맨 아래 가운데 "금액 숨기기" 글자 링크(신한 SOL).
  * 요약 전 첫 로딩은 요약에 기대는 카드 자리마다 정적 스켈레톤. 첫 로딩이 실패해도 같은 카드를 그리고 값만 "-"이며, 대표 카드의 "HH:mm 기준 ↻"가
  * "불러오지 못했어요 ↻"로 바뀔 뿐이다(오류 카드·실패 전용 버튼 없음). 당겨서 새로고침도 같은 새로고침이다.
  *
@@ -105,10 +103,8 @@ export default function HomeScreen() {
                     action={{ label: t('home.reportLink'), onPress: home.openSalesReport, testID: 'home-sales-report' }}
                   />,
                 ),
-                shortcuts: <ShortcutsCard items={home.shortcuts} />,
                 // 로딩·실패에도 같은 카드(행 안에서 막대·"-"): 스켈레톤 카드로 바꾸지 않는다.
                 notices: <NoticesCard rows={home.notices} />,
-                firstSale: home.firstSale ? <FirstSaleCard onRequestPayment={home.openPaymentRequests} /> : null,
               }}
             />
             {/* 금액 숨기기(신한 SOL 홈 맨 아래 글자 링크): 로컬 설정만 바꾸므로 잠금이 필요 없다. 설정 > 일반에도 같은 스위치가 있다. */}

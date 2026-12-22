@@ -10,7 +10,16 @@ import { CardAction, HomeCard } from './home-card';
  * 화면 훅이 만든 금액 한 칸: 보이는 글자와 스크린 리더 문장(숨김 "금액 숨김", 못 불러옴 "불러오지 못함").
  * `reserve`: 금액을 숨겼을 때 자리만 잡아 둘 실제 금액(보이지 않게 깔아 숨기기 전후로 카드 크기가 같다).
  */
-export type AmountView = { label: string; shown: string; spoken: string; reserve?: string; sub?: string; subSpoken?: string };
+export type AmountView = {
+  label: string;
+  shown: string;
+  spoken: string;
+  reserve?: string;
+  sub?: string;
+  subSpoken?: string;
+  /** 건수 한 줄(오늘 매출 "결제 38건 · 취소 2건"). 금액이 아니라 금액 숨기기와 상관없다. */
+  counts?: { shown: string; spoken: string };
+};
 
 type Props = PropsWithChildren<{
   testID: string;
@@ -22,7 +31,7 @@ type Props = PropsWithChildren<{
 }>;
 
 /**
- * 금액 카드(토스 "12월에 쓴 돈" 줄): 왼쪽에 라벨 · 큰 금액 · 한 줄 보조 문구, 오른쪽에 회색 "내역"류 버튼.
+ * 금액 카드(토스 "12월에 쓴 돈" 줄): 왼쪽에 라벨 · 큰 금액 · 보조 문구(· 건수), 오른쪽에 회색 "내역"류 버튼.
  * 금액 묶음은 누를 수 없는 한 요소로 읽히고, 이동은 버튼 하나뿐이다. 버튼이 한 줄에 들어가지 않으면(큰 글꼴) 금액 아래로 내려간다.
  * `children`은 카드 맨 아래 줄(대표 카드의 "HH:mm 기준 ↻").
  */
@@ -34,7 +43,7 @@ export function AmountCard({ testID, view, action, hero = false, children }: Pro
         <View
           testID={`${testID}-amount`}
           accessible
-          accessibilityLabel={[view.label, view.spoken, view.subSpoken ?? view.sub].filter(Boolean).join(', ')}
+          accessibilityLabel={[view.label, view.spoken, view.subSpoken ?? view.sub, view.counts?.spoken].filter(Boolean).join(', ')}
           style={{ flexGrow: 1, gap: spacing.xs }}>
           <AppText variant={hero ? 'label' : 'subhead'} tone="secondary">
             {view.label}
@@ -59,6 +68,11 @@ export function AmountCard({ testID, view, action, hero = false, children }: Pro
           {view.sub ? (
             <AppText variant="subhead" tone="secondary" tabular>
               {view.sub}
+            </AppText>
+          ) : null}
+          {view.counts ? (
+            <AppText variant="subhead" tone="secondary" tabular>
+              {view.counts.shown}
             </AppText>
           ) : null}
         </View>
