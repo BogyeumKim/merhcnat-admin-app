@@ -18,6 +18,7 @@ export type WebPath = `/${string}`;
  * 경로·쿼리에 토큰을 넣지 않는다. id는 경로 한 칸으로 인코딩한다.
  */
 export const WEB_PATHS = {
+  transactions: '/transactions/history',
   todaySales: '/transactions/history?period=today',
   todayFailed: '/transactions/failed?period=today',
   /** 처리 중인 취소 요청만(`status`: requested | processing | completed | rejected). */
@@ -28,6 +29,9 @@ export const WEB_PATHS = {
   payoutHolds: '/settlement/payout-holds',
   /** 매출 리포트(전주 대비·시간대·요일). 웹 세션 확정 경로(2026-12-03). */
   salesReport: '/transactions/sales-report',
+  depositReport: '/settlement/deposit-report',
+  vatReport: '/settlement/vat-report',
+  documents: '/menu/documents',
   /** 가맹점 정보 첫 화면(1곳이면 웹이 바로 상세, 여러 곳이면 가맹점 목록). */
   merchantInfo: '/menu/merchant-info',
   merchantInfoDetail: (mid: string) => `/menu/merchant-info/${encodeURIComponent(mid)}`,
