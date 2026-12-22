@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import { View } from 'react-native';
 
 import { useTranslation } from '@/shared/i18n';
@@ -9,12 +8,10 @@ import { AppText } from '@/shared/ui/app-text';
 import { icons } from '@/shared/ui/icons';
 import { DISCLOSURE_SIZE } from '@/shared/ui/list-row-metrics';
 
-import { CardTitle, HomeCard, ROW_PADDING, RowDivider } from './home-card';
+import { CARD_INSET, IconBadge, ROW_PADDING } from './home-card';
 
 export type NoticeRowView = {
-  /** 공지 범주: `installment` 카드사 무이자 할부 안내, `general` 최근 공지. */
-  key: 'installment' | 'general';
-  /** 제목 위 범주 글자("카드사 무이자"). */
+  /** 위 범주 글자("카드사 무이자"). */
   label: string;
   /** 공지 제목, 빈 상태 문구 또는 "-". 없으면 불러오는 중(같은 높이의 막대). */
   text?: string;
@@ -25,42 +22,41 @@ export type NoticeRowView = {
 };
 
 /**
- * 홈 "공지" 카드: 카드사 무이자 할부 안내와 최근 공지를 한 행씩(위에 작은 범주 글자, 아래 제목, 끝에 쉐브론).
- * 범주를 제목 앞 이름표로 두면 이름표 폭이 범주마다 달라 제목 시작점이 어긋났고 큰 글꼴에서 제목 폭을 크게 빼앗았다:
- * 위아래로 쌓아 두 행의 제목이 같은 선에서 시작한다(목록 행의 보조 줄과 같은 모양).
- * 모든 계정·데이터 상태에서 두 행이 그대로다: 로딩은 제목 자리에 막대, 실패는 "-", 공지가 없으면 짧은 빈 문구(누를 수 없음).
- * 제목은 큰 글꼴에서 줄바꿈되고 자르지 않는다.
+ * 홈 공지 배너: 공지 범주 색(amber)의 옅은 면 위에 이번 달 카드사 무이자 안내를 크게, 안쪽 흰 면에 최근 공지 한 줄(SOL 포인트 카드의 안쪽 카드).
+ * 모든 계정·데이터 상태에서 두 줄이 그대로다: 로딩은 제목 자리에 막대, 실패는 "-", 공지가 없으면 짧은 문구(누를 수 없음).
  */
-export function NoticesCard({ rows }: { rows: readonly NoticeRowView[] }) {
+export function NoticesCard({ installment, latest }: { installment: NoticeRowView; latest: NoticeRowView }) {
   const { t } = useTranslation();
+  const colors = useNativeColors();
 
   return (
-    <HomeCard shape="list" gap={0} testID="home-notices">
-      <CardTitle title={t('home.noticesTitle')} />
-      {rows.map((row) => (
-        <Fragment key={row.key}>
-          <RowDivider />
-          <NoticeRow row={row} />
-        </Fragment>
-      ))}
-    </HomeCard>
+    <View
+      testID="home-notices"
+      accessibilityLabel={t('home.noticesTitle')}
+      style={{ borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', padding: spacing.sm, gap: spacing.xs, backgroundColor: colors.categoryAmberSurface }}>
+      <NoticeRow testID="home-notice-installment" row={installment} banner />
+      <View style={{ borderRadius: radius.sm, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.card }}>
+        <NoticeRow testID="home-notice-general" row={latest} />
+      </View>
+    </View>
   );
 }
 
-function NoticeRow({ row }: { row: NoticeRowView }) {
+function NoticeRow({ row, testID, banner = false }: { row: NoticeRowView; testID: string; banner?: boolean }) {
   const { t } = useTranslation();
   const colors = useNativeColors();
   const loading = row.text === undefined;
   const label = `${row.label}, ${loading ? t('home.loading') : (row.spoken ?? row.text)}`;
   const content = (
     <>
+      {banner ? <IconBadge icon={icons.notice} tone="amberSolid" size="lg" /> : null}
       <View style={{ flex: 1, gap: spacing.xxs }}>
         <AppText variant="caption" tone="secondary">
           {row.label}
         </AppText>
         <View>
           {/* 로딩 중에도 글자 한 줄 높이를 잡아 둔다(글꼴 배율을 따름): 받은 뒤 행 높이가 그대로다. */}
-          <AppText variant="body" tone={row.onPress ? 'default' : 'secondary'} style={loading ? { opacity: 0 } : undefined}>
+          <AppText variant={banner ? 'headline' : 'subhead'} style={loading ? { opacity: 0 } : undefined}>
             {row.text ?? ' '}
           </AppText>
           {loading ? (
@@ -73,14 +69,23 @@ function NoticeRow({ row }: { row: NoticeRowView }) {
       {row.onPress ? <AppIcon name={icons.chevronRight} size={DISCLOSURE_SIZE} color={colors.secondaryText} /> : null}
     </>
   );
-  const style = { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + spacing.xs, paddingVertical: ROW_PADDING } as const;
+  // 바깥 여백 8 + 안쪽 12 = 다른 카드의 글자 세로줄(20).
+  const style = {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm + spacing.xs,
+    paddingVertical: ROW_PADDING,
+    paddingHorizontal: CARD_INSET - spacing.sm,
+    borderRadius: radius.sm,
+    overflow: 'hidden',
+  } as const;
 
   return row.onPress ? (
-    <AppPressable testID={`home-notice-${row.key}`} label={label} onPress={row.onPress} highlight style={style}>
+    <AppPressable testID={testID} label={label} onPress={row.onPress} style={style}>
       {content}
     </AppPressable>
   ) : (
-    <View testID={`home-notice-${row.key}`} accessible accessibilityLabel={label} style={style}>
+    <View testID={testID} accessible accessibilityLabel={label} style={style}>
       {content}
     </View>
   );
