@@ -21,6 +21,9 @@ import { useColorScheme } from 'react-native';
  * 위험은 danger, 상태는 warning/success를 그대로 쓴다. 바탕 위 글리프 대비(WCAG 1.4.11 비텍스트 3:1 기준, 계산값):
  * - light: violet 6.15, amber 4.70 (중립 secondaryText/tonal 5.30).
  * - dark: violet 6.99, amber 8.53 (중립 6.04).
+ * indigo·teal·green과 차트 색은 웹 `index.css`와 같은 값이다. 차트 계열은 `chart1`→`chart4` 순서로만 쓴다
+ * (색각 이상 구분·면 대비 3:1을 두 모드에서 검사함, 2026-12-23). 차트 글자는 글자 토큰을 쓴다.
+ * 대표 카드 그라데이션(`heroStart`→`heroEnd`) 위 글자는 `onAction`만 쓴다(가장 낮은 대비: 라이트 4.94, 다크 6.67).
  * 바탕은 카드 위 옅은 색조라 경계 대비는 낮다(1.1–1.3): 배지 모양은 글리프가 알린다(장식 면).
  */
 const palettes = {
@@ -70,6 +73,19 @@ const palettes = {
     categoryVioletSurface: '#F1ECFE',
     categoryAmber: '#A15C07',
     categoryAmberSurface: '#FDF3DC',
+    categoryIndigo: '#4338CA',
+    categoryIndigoSurface: '#ECEEFE',
+    categoryTeal: '#0F766E',
+    categoryTealSurface: '#E3F5F2',
+    categoryGreen: '#157A3A',
+    categoryGreenSurface: '#E7F6EC',
+    chart1: '#1B64BE',
+    chart2: '#E76624',
+    chart3: '#0D9276',
+    chart4: '#8B5CD6',
+    chartGrid: '#D3D9E2',
+    heroStart: '#E10033',
+    heroEnd: '#8E1550',
   }),
   dark: Object.freeze({
     scheme: 'dark',
@@ -109,6 +125,19 @@ const palettes = {
     categoryVioletSurface: '#352B55',
     categoryAmber: '#FCD34D',
     categoryAmberSurface: '#40331A',
+    categoryIndigo: '#A5B4FC',
+    categoryIndigoSurface: '#283062',
+    categoryTeal: '#5EEAD4',
+    categoryTealSurface: '#173F3A',
+    categoryGreen: '#86EFAC',
+    categoryGreenSurface: '#1A4029',
+    chart1: '#519CED',
+    chart2: '#E76624',
+    chart3: '#1FA588',
+    chart4: '#A07BE8',
+    chartGrid: '#3A4560',
+    heroStart: '#B5173B',
+    heroEnd: '#7A1240',
   }),
 } as const;
 
