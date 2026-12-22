@@ -86,6 +86,9 @@ const palettes = {
     chartGrid: '#D3D9E2',
     heroStart: '#E10033',
     heroEnd: '#8E1550',
+    /** 대표 카드 위 막대(강조하지 않은 날)와 버튼·알약 바탕. 바탕은 어둡게 눌러 `onAction` 글자 대비를 높인다(흰 막을 씌우면 4.5 아래로 떨어진다). */
+    heroBar: '#FFFFFF80',
+    heroScrim: '#00000033',
   }),
   dark: Object.freeze({
     scheme: 'dark',
@@ -138,6 +141,8 @@ const palettes = {
     chartGrid: '#3A4560',
     heroStart: '#B5173B',
     heroEnd: '#7A1240',
+    heroBar: '#FFFFFF80',
+    heroScrim: '#00000033',
   }),
 } as const;
 

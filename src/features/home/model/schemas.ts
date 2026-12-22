@@ -23,6 +23,14 @@ export const homeSummarySchema = z.object({
   lastMonthSalesToDate: z.number().int().nullish(),
   /** 선택. 어제 0시부터 지금 시각까지의 매출: 대표 카드의 "어제 이 시간보다 +N원". 없으면 문구를 생략한다. */
   yesterdaySalesToNow: z.number().int().nullish(),
+  /**
+   * 선택. 최근 7일 매출(오래된 순, 마지막이 오늘): 대표 카드의 막대. 취소가 더 많은 날은 음수다.
+   * 차트 하나 때문에 홈 전체가 실패하지 않게, 모양이 틀리면 없는 것으로 본다(빈 막대).
+   */
+  weeklySales: z
+    .array(z.object({ date: z.iso.date(), amount: z.number().int() }))
+    .nullish()
+    .catch(undefined),
   /** 아래 블록은 선택 사항: 서버가 보내지 않아도 카드는 그대로 두고 카드 안 빈 상태를 보인다(모든 계정 같은 틀). */
   failedCount: z.number().int().nullish(),
   /** 아직 처리되지 않은 결제 취소 요청 건수("확인할 일" 행, 0이면 숨김). */

@@ -64,8 +64,23 @@ export const icons = {
   cancelRequest: Icon.select({ ios: 'arrow.uturn.backward', android: import('@/assets/icons/undo-rounded.xml') }),
   /** 홈 확인할 일: 가맹점 상태 확인 필요. */
   storeStatus: Icon.select({ ios: 'storefront.fill', android: import('@/assets/icons/storefront-rounded-fill.xml') }),
-  /** 홈 확인할 일 빈 상태 줄: 할 일이 없음. */
-  emptyTodo: Icon.select({ ios: 'checkmark.circle', android: import('@/assets/icons/check-circle-rounded.xml') }),
+  /** 홈 확인할 일 빈 상태 배지: 할 일이 없음. */
+  emptyTodo: Icon.select({ ios: 'checkmark.circle.fill', android: import('@/assets/icons/check-circle-rounded-fill.xml') }),
+
+  /** 홈 비교 알약: 늘었음·줄었음. */
+  trendUp: Icon.select({ ios: 'arrow.up', android: import('@/assets/icons/arrow-upward-rounded-fill.xml') }),
+  trendDown: Icon.select({ ios: 'arrow.down', android: import('@/assets/icons/arrow-downward-rounded-fill.xml') }),
+  /** 홈 공지 배너. */
+  notice: Icon.select({ ios: 'megaphone.fill', android: import('@/assets/icons/campaign-rounded-fill.xml') }),
+
+  // 홈 바로가기(웹 화면 이름과 같은 뜻의 그림)
+  transactions: Icon.select({ ios: 'list.bullet.rectangle.fill', android: import('@/assets/icons/receipt-long-rounded-fill.xml') }),
+  settlementCalendar: Icon.select({ ios: 'calendar', android: import('@/assets/icons/calendar-month-rounded-fill.xml') }),
+  salesReport: Icon.select({ ios: 'chart.bar.fill', android: import('@/assets/icons/bar-chart-rounded-fill.xml') }),
+  depositReport: Icon.select({ ios: 'banknote.fill', android: import('@/assets/icons/payments-rounded-fill.xml') }),
+  vatReport: Icon.select({ ios: 'building.columns.fill', android: import('@/assets/icons/account-balance-rounded-fill.xml') }),
+  documents: Icon.select({ ios: 'folder.fill', android: import('@/assets/icons/folder-open-rounded-fill.xml') }),
+  faq: Icon.select({ ios: 'questionmark.circle.fill', android: import('@/assets/icons/help-rounded-fill.xml') }),
 
   // 세션·기기
   /** 등록 기기 변경(이 기기로 옮기기). Android M3 `send_to_mobile`(이전 `upload`는 파일 올리기로 읽혔다). */
