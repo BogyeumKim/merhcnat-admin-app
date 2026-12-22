@@ -91,7 +91,7 @@ export function CardAction({ label, onPress, testID }: { label: string; onPress:
 const BADGE_ICON = 20;
 
 /** 콘텐츠 아이콘의 범주 색(`colors.ts` `category*`). `neutral`은 도구·이동 아이콘(`tonal` 위 `secondaryText`). */
-export type Category = 'violet' | 'indigo' | 'teal' | 'amber' | 'green' | 'neutral';
+export type Category = 'violet' | 'amber' | 'neutral';
 /** 배지 색조: 범주 또는 바로 봐야 하는 일(`danger`). */
 export type IconTone = 'danger' | Category;
 
@@ -101,10 +101,7 @@ type Palette = ReturnType<typeof useNativeColors>;
 const TONE_COLORS = {
   danger: ['danger', 'dangerSurface'],
   violet: ['categoryViolet', 'categoryVioletSurface'],
-  indigo: ['categoryIndigo', 'categoryIndigoSurface'],
-  teal: ['categoryTeal', 'categoryTealSurface'],
   amber: ['categoryAmber', 'categoryAmberSurface'],
-  green: ['categoryGreen', 'categoryGreenSurface'],
   neutral: ['secondaryText', 'tonal'],
 } as const satisfies Record<IconTone, readonly [keyof Palette, keyof Palette]>;
 
@@ -116,7 +113,7 @@ function useToneColors(tone: IconTone) {
 }
 
 /**
- * 행 앞의 둥근 아이콘 배지(확인할 일·바로가기 행). 같은 크기라 여러 카드의 배지가 한 세로줄에 맞는다.
+ * 행 앞의 둥근 아이콘 배지(확인할 일 행). 같은 크기라 여러 카드의 배지가 한 세로줄에 맞는다.
  * 바탕은 색조의 옅은 면, 글리프는 색조 색(토스 홈처럼 범주마다 색). 빨강 글리프는 `danger`에만 쓴다.
  */
 export function IconBadge({ icon, tone = 'neutral' }: { icon: DecorativeIconProps['name']; tone?: IconTone }) {

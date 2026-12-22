@@ -9,7 +9,7 @@ type SkeletonSpec = { shape: HomeCardShape; minHeight: number };
 
 /**
  * 요약을 받기 전 카드 자리(같은 `HOME_CARDS` 칸). 높이는 더미 한 벌을 채운 실제 카드와 비슷하게 둬 받은 뒤 화면이 크게 뛰지 않는다.
- * 요약에 기대지 않는 카드(바로가기)는 없다: 로딩 중에도 실제 카드를 그린다.
+ * 요약에 기대지 않는 카드(공지)는 없다: 로딩 중에도 실제 카드를 그린다.
  */
 const SKELETONS: Partial<Record<HomeCardId, SkeletonSpec>> = {
   hero: { shape: 'hero', minHeight: 192 },
