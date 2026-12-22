@@ -34,6 +34,7 @@
 | T9 | 앱 안 개인정보처리방침 링크 + 스토어 개인정보 신고(2026-12-20 사용자 지시) | 출시 필수: Apple 5.1.1(i)은 앱 안 링크를 요구하고 개인정보보호법 §30은 공개를 요구한다. 방침 URL이 정해지면 설정(또는 웹 전체메뉴)에 링크를 둔다. iOS 개인정보 매니페스트(`app.config.ts` `ios.privacyManifests`)에 수집 항목(Sentry 진단·성능, Firebase 분석, 기기 ID, 푸시 토큰, 분석 사용자 ID)을 넣고 App Store 개인정보 라벨·Play 데이터 보안 양식을 같은 내용으로 채운다. | `src/features/settings`, `app.config.ts`, 스토어 콘솔 |
 | T10 | EAS Update(앱을 스토어 없이 JS 수정 배포) 도입(2026-12-20 사용자 결정: 쓴다) | 새 앱으로 출시하므로 처음부터 넣는다. `expo-updates` + `runtimeVersion` 정책(appVersion 등) + 업데이트 서명(code signing) + 채널(production/preview). 네이티브 변경은 계속 스토어 빌드로 배포한다. EAS 프로젝트 연결이 필요하다. | `app.config.ts`, 배포 문서 |
 | T11 | 푸시 탭 → 알림함 항목 경로 허용(웹 알림함 실연결 뒤) | 경로 이름은 웹과 합의함: `/menu/notifications/<id>`(id `[A-Za-z0-9_-]{1,64}`, 쿼리 없음, 웹이 단건 조회·읽음 처리 뒤 notice는 `/menu/notices/<id>`, 거래·정산은 `nav.openTab`으로 이동, 화면 없음). 서버 `GET /api/notifications/{id}`·항목 `target {type,id}`가 생기고 웹 화면이 만들어지면 `pushPathOf`(`features/web-tabs/model/web-paths.ts`) 허용 목록과 `__tests__/bridge.test.ts` 표에 추가한다. 그 전까지 거래·정산 푸시는 알림함 목록(`/menu/notifications`)으로 보낸다. | 앱 `web-paths.ts`, 웹 알림함, 서버 알림 API |
+| T12 | Android 업로드 키 만들기(2026-12-22 사용자 지시, **사용자가 할 일**) | 플레이스토어에 처음 올리기 전에 만든다(새 앱이라 기존 키는 필요 없음). 명령어 한 줄로 만들고 파일과 비밀번호를 안전한 곳에 보관한다(git 금지). 고객 폰에 설치되는 앱의 서명 키는 구글이 보관하고(Play 앱 서명), 업로드 키는 잃어버려도 구글에 요청해 바꿀 수 있다. iPhone은 Apple 개발자 계정의 인증서를 쓰므로 필요 없다. 만드는 방법 안내서는 준비 중. | 스토어 첫 배포 전 |
 
 ## 서버 계약 후보 (2026-12-06 서버 초안, 도메인 답변 대기)
 
