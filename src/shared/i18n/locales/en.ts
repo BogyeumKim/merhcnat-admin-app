@@ -250,6 +250,7 @@ export const en = {
         register: 'Register',
         later: 'Not now',
         never: 'Don’t ask again',
+        done: 'Biometric sign-in\nis on',
       },
       foreignKey: {
         title: 'A biometric key wasn’t\nregistered on this device',

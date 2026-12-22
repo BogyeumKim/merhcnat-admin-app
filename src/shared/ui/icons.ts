@@ -91,8 +91,11 @@ export const icons = {
   appUpdate: Icon.select({ ios: 'arrow.down.app.fill', android: import('@/assets/icons/system-update-rounded-fill.xml') }),
   offline: Icon.select({ ios: 'wifi.slash', android: import('@/assets/icons/wifi-off-rounded-fill.xml') }),
   notice: Icon.select({ ios: 'megaphone.fill', android: import('@/assets/icons/campaign-rounded-fill.xml') }),
-  /** 생체 인증(지문·얼굴 모두): 두 플랫폼 공통으로 알아보는 지문이 아니라 각 플랫폼의 대표 그림을 쓴다. */
-  biometric: Icon.select({ ios: 'faceid', android: import('@/assets/icons/fingerprint-rounded-fill.xml') }),
+  /**
+   * 생체 인증. iOS는 기기마다 Face ID·Touch ID가 달라(iPhone Duo는 Touch ID) 한쪽을 뜻하는 기호 대신 "사람 + 열쇠"를 쓴다.
+   * Android는 지문이 생체 인증 전체의 관례 그림이다.
+   */
+  biometric: Icon.select({ ios: 'person.badge.key.fill', android: import('@/assets/icons/fingerprint-rounded-fill.xml') }),
   language: Icon.select({ ios: 'globe', android: import('@/assets/icons/language-rounded-fill.xml') }),
   hideAmounts: Icon.select({ ios: 'eye.slash.fill', android: import('@/assets/icons/visibility-off-rounded-fill.xml') }),
   password: Icon.select({ ios: 'key.fill', android: import('@/assets/icons/key-rounded-fill.xml') }),

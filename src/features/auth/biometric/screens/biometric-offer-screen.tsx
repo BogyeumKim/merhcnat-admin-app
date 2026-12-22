@@ -65,7 +65,7 @@ export default function BiometricOfferScreen() {
               effect
               tone={offer.enrolled || offer.kind === 'offer' ? 'green' : 'warning'}
               mark={offer.enrolled ? 'done' : undefined}
-              title={offer.enrolled ? t('auth.biometricLogin.enrolled') : t(copy.title)}
+              title={offer.enrolled ? t('auth.biometricLogin.offer.done') : t(copy.title)}
               body={t(copy.body)}
             />
             <Column spacing={spacing.sm} style={{ width: '100%' }}>

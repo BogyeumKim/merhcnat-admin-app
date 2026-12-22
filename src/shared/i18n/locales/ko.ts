@@ -254,6 +254,8 @@ export const ko: typeof en = {
         register: '등록하기',
         later: '나중에',
         never: '다시 보지 않기',
+        /** 등록 직후 잠깐 보이는 제목(두 줄: 앞 제목과 높이가 같아 시트가 움직이지 않는다). */
+        done: '생체 인증을\n등록했어요',
       },
       foreignKey: {
         title: '이 기기에서 등록하지 않은\n생체 인증 키가 있어요',
