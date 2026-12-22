@@ -25,7 +25,8 @@ export function businessWeek(today: string): { days: string[]; next: boolean } {
 /** 0원도 자리가 보이게 남기는 막대의 최소 높이(전체 높이 비율). */
 const STUB = 0.04;
 
-export type WeekBars = { maxValue: number; zeroAt: number; bars: ({ base: number; value: number } | null)[] };
+/** `neutral`: 강조 없이 모두 같은 색(금액 숨김). */
+export type WeekBars = { neutral?: true; maxValue: number; zeroAt: number; bars: ({ base: number; value: number } | null)[] };
 
 /**
  * 일별 금액 → 막대. 취소가 결제보다 많은 날(음수)은 0선 아래로 내려간다: 전체 폭(최고 + 최저)을 한 축으로 두고
@@ -48,8 +49,9 @@ export function weekBars(amounts: readonly (number | null)[]): WeekBars {
   };
 }
 
-/** 금액 숨김: 높이로 매출 흐름이 드러나지 않게 모두 같은 막대. */
+/** 금액 숨김: 높이로 매출 흐름이 드러나지 않게 모두 같은 높이·같은 색 막대. */
 export const hiddenWeekBars = (count: number): WeekBars => ({
+  neutral: true,
   maxValue: 5,
   zeroAt: 0,
   bars: Array.from({ length: count }, () => ({ base: 0, value: 2 })),

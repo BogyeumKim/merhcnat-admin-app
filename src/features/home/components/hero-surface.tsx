@@ -17,7 +17,7 @@ export function HeroSurface({ testID, children }: { testID?: string; children: R
       colors={[colors.heroStart, colors.heroEnd]}
       start={START}
       end={END}
-      style={{ borderRadius: radius.hero, borderCurve: 'continuous', overflow: 'hidden', gap: spacing.md, paddingVertical: CARD_INSET, paddingHorizontal: CARD_INSET }}>
+      style={{ borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', gap: spacing.md, paddingVertical: CARD_INSET, paddingHorizontal: CARD_INSET }}>
       {children}
     </LinearGradient>
   );

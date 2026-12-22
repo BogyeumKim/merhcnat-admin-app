@@ -1,5 +1,5 @@
 // 홈 차트 계산: 막대 높이·비율·날짜 칸. 빈 값, 모두 0, 취소가 결제보다 많은 날(음수)을 포함한다.
-import { businessWeek, emptyWeek, gridColumns, mixShares, pairRatios, weekBars } from '@/features/home/model/charts';
+import { businessWeek, emptyWeek, gridColumns, hiddenWeekBars, mixShares, pairRatios, weekBars } from '@/features/home/model/charts';
 import { formatCompact } from '@/features/home/model/format';
 import { homeSummarySchema } from '@/features/home/model/schemas';
 
@@ -72,4 +72,10 @@ test('weeklySales는 없거나 모양이 틀려도 요약 전체를 실패시키
   expect(homeSummarySchema.parse({ ...summary, weeklySales: [{ date: 'x', amount: 1 }] }).weeklySales).toBeUndefined();
   const weeklySales = [{ date: '2026-12-23', amount: -1000 }];
   expect(homeSummarySchema.parse({ ...summary, weeklySales }).weeklySales).toEqual(weeklySales);
+});
+
+test('금액 숨김: 막대는 모두 같은 높이·같은 색이라 어느 날이 많은지 알 수 없다', () => {
+  const { neutral, bars } = hiddenWeekBars(7);
+  expect(neutral).toBe(true);
+  expect(new Set(bars.map((bar) => JSON.stringify(bar))).size).toBe(1);
 });

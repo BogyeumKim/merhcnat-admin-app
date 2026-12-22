@@ -45,7 +45,7 @@ export function WeekChart({ view, animate }: { view: WeekView; animate: boolean 
   const cell = width / view.days.length;
   const barWidth = Math.min(BAR_MAX, cell * BAR_RATIO);
   const last = view.days.length - 1;
-  const highlighted = view.selected ?? view.days[last]?.date;
+  const highlighted = view.bars.neutral ? null : (view.selected ?? view.days[last]?.date);
 
   return (
     <View style={{ gap: spacing.sm }}>

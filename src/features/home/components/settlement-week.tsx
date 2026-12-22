@@ -47,6 +47,8 @@ export function SettlementWeek({ view }: { view: SettlementWeekView }) {
           <View key={day.date} style={{ width: `${100 / columns}%`, paddingHorizontal: spacing.xxs }}>
             <View
               style={{
+                // 숫자만 있는 칸("-")은 Android에서 줄 높이가 낮아, 가장 높은 칸에 맞춰 늘린다.
+                flexGrow: 1,
                 flexDirection: list ? 'row' : 'column',
                 flexWrap: list ? 'wrap' : 'nowrap',
                 alignItems: 'center',

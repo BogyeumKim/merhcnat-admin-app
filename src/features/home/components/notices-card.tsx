@@ -33,9 +33,9 @@ export function NoticesCard({ installment, latest }: { installment: NoticeRowVie
     <View
       testID="home-notices"
       accessibilityLabel={t('home.noticesTitle')}
-      style={{ borderRadius: radius.xl, borderCurve: 'continuous', overflow: 'hidden', padding: spacing.sm, gap: spacing.xs, backgroundColor: colors.categoryAmberSurface }}>
+      style={{ borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', padding: spacing.sm, gap: spacing.xs, backgroundColor: colors.categoryAmberSurface }}>
       <NoticeRow testID="home-notice-installment" row={installment} banner />
-      <View style={{ borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.card }}>
+      <View style={{ borderRadius: radius.sm, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.card }}>
         <NoticeRow testID="home-notice-general" row={latest} />
       </View>
     </View>
@@ -76,7 +76,7 @@ function NoticeRow({ row, testID, banner = false }: { row: NoticeRowView; testID
     gap: spacing.sm + spacing.xs,
     paddingVertical: ROW_PADDING,
     paddingHorizontal: CARD_INSET - spacing.sm,
-    borderRadius: radius.lg,
+    borderRadius: radius.sm,
     overflow: 'hidden',
   } as const;
 

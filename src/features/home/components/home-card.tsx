@@ -8,7 +8,7 @@ import { AppText } from '@/shared/ui/app-text';
 import type { DecorativeIconProps } from '@/shared/ui/decorative-icon.types';
 
 /**
- * 카드 모양 단계: 일반 카드는 웹 탭 카드와 같은 24. 꽉 찬 색의 대표 카드는 `HeroSurface`(28).
+ * 카드 모양 단계: 모서리는 웹 탭 카드와 같은 16(대표 카드 `HeroSurface`도 같다).
  * 그림자·테두리 없이 canvas와 카드 바탕색 차이로만 나눈다(웹 `Card`와 같음).
  */
 /** 모든 카드의 안쪽 좌우 여백(20). 카드마다 같아야 글자가 한 세로줄에 맞는다(상단 이름표·약관 줄도 이 줄에 맞춘다). */
@@ -17,9 +17,9 @@ export const CARD_INSET = spacing.md + spacing.xs;
 export const ROW_PADDING = spacing.sm + spacing.xs;
 
 const SHAPES = {
-  section: { borderRadius: radius.xl, paddingVertical: CARD_INSET, paddingHorizontal: CARD_INSET },
+  section: { borderRadius: radius.lg, paddingVertical: CARD_INSET, paddingHorizontal: CARD_INSET },
   // 행 목록 카드: 행·제목 링크가 위아래 12씩 가져 카드 위아래 여백을 8로 줄인다(보이는 여백 20).
-  list: { borderRadius: radius.xl, paddingVertical: spacing.sm, paddingHorizontal: CARD_INSET },
+  list: { borderRadius: radius.lg, paddingVertical: spacing.sm, paddingHorizontal: CARD_INSET },
 } as const;
 
 export type HomeCardShape = keyof typeof SHAPES;
