@@ -146,7 +146,7 @@
 | 개발 확인 | `EXPO_PUBLIC_FORCE_INSECURE=1`(개발 빌드만, `shared/config/env.ts`) → 검사 없이 위험 판정 |
 
 - 화면 이동은 서버 차단 오류와 같은 함수(`core/navigation/route-blocking-error.ts` `showBlockingScreen`)를 쓴다: 표시 값은 메모리(`holdBlockingPayload`), 로그인 화면 위에 `push`, 뒤로가기는 앱 종료, 스와이프 없음.
-- **한계(클라이언트 검사는 우회 가능)**: Magisk DenyList·Zygisk·Shamiko는 이 앱 프로세스에서 마운트·파일·패키지를 숨기고, Magisk "앱 숨기기"는 관리 앱을 무작위 이름으로 다시 설치한다. iOS는 Shadow·xCon 같은 트윅이 파일·dyld·URL 조회 자체를 후킹한다. Frida로 네이티브 함수 반환값을 바꾸거나 앱을 다시 패키징하면 검사를 건너뛸 수 있다. 그래서 **차단 결정의 최종 기준은 서버**다: 2단계의 Play Integrity(`MEETS_DEVICE_INTEGRITY`·앱 인식·설치 출처)와 App Attest(정품 앱·정품 기기 키)는 기기 밖(Google/Apple)에서 서명되어 앱 안에서 위조할 수 없고, 서버가 `DEVICE_INSECURE`로 같은 화면을 띄운다.
+- **클라이언트 검사는 보조 수단**이고 **차단 결정의 최종 기준은 서버**다: 2단계의 Play Integrity(`MEETS_DEVICE_INTEGRITY`·앱 인식·설치 출처)와 App Attest(정품 앱·정품 기기 키)는 기기 밖(Google/Apple)에서 서명되어 앱 안에서 위조할 수 없고, 서버가 `DEVICE_INSECURE`로 같은 화면을 띄운다.
 
 ## USB·무선 디버깅 차단 (Android 릴리스, 2026-12-20)
 
