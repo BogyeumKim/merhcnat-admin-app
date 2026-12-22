@@ -144,6 +144,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       }
     ],
     './plugins/withReleaseAts',
+    './plugins/withUploadSigning',
     [
       '@sbaiahmed1/react-native-biometrics',
       {

@@ -18,6 +18,7 @@ Expo는 SDK마다 breaking change가 있으므로 기억(학습 데이터)에 �
 `package-lock.json`이 있으므로 npm 기준.
 
 ```bash
+npm ci                       # 평소 설치 (package-lock.json 그대로, 받은 뒤·브랜치를 바꾼 뒤)
 npx expo install <package>   # 항상 이것으로 설치 (SDK 호환 버전 해석)
 npx expo start               # 개발 서버
 npx expo lint                # 린트
@@ -26,6 +27,10 @@ npx tsc --noEmit             # 타입체크
 npx expo-doctor              # 의존성/설정 진단
 npx expo install --fix       # 호환되지 않는 버전 수정
 ```
+
+`.npmrc`가 공개된 지 7일이 안 된 버전의 새 설치를 막는다(npm 11.10.0 이상, `npm ci`는 나이를 보지 않음). `ETARGET … with a date before`로 멈추면 며칠 기다리거나 이전 버전을 쓴다. 급한 보안 수정만 변경 내용을 확인한 뒤 그 명령에 한해 끈다: `npx expo install <package> -- --min-release-age=0`. `.npmrc` 값은 바꾸지 않는다.
+
+Android 출시 빌드는 업로드 키가 있어야 한다: `docs/architecture/android-signing.md`.
 
 작업 완료 선언 전에 **lint + typecheck + `npm test`**를 실행한다.
 
