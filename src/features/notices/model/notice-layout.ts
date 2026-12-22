@@ -1,15 +1,19 @@
-import { spacing } from '@/shared/theme';
+import { CONTENT_WIDTHS, spacing } from '@/shared/theme';
 
 import type { NoticePopup } from './schemas';
 
 /** 이미지 옆의 제목과 본문 몇 줄, 그리고 텍스트만 있는 공지를 위한 공간(더 긴 텍스트는 안에서 스크롤). */
 const TEXT_WITH_IMAGE = 150;
-const TEXT_ONLY = 200;
+/** 그림(`StatusArt` 96 + 간격 16)을 더한 높이. */
+const TEXT_ONLY = 200 + 112;
 /**
- * 이미지 없는 페이지는 글이 시트 맨 위에서 시작하므로 다른 시트(`SheetFormScreen`)와 같은 상단 패딩을 둔다:
- * 제목이 그래버·둥근 모서리에 붙지 않게 한다. 이미지가 있으면 이미지가 맨 위라 필요 없다.
+ * 시트 페이지 위·좌우 여백. 이미지도 이 안쪽에 둥근 카드로 둔다(2026-12-23): 시트 끝까지 채우면 한쪽에 상태 띠가 있는
+ * 접힌 iPhone Duo에서 이미지가 띠 앞에서 잘려 오른쪽만 비었다.
  */
-export const TEXT_ONLY_TOP = spacing.lg;
+export const PAGE_INSET = spacing.lg;
+
+/** 이미지 폭: 시트 안쪽 여백을 빼고 폼 폭까지. 넓은 시트에서도 아래 글·버튼(폼 폭)과 양 끝이 맞는다. */
+export const imageWidthOf = (sheetWidth: number) => Math.min(sheetWidth - PAGE_INSET * 2, CONTENT_WIDTHS.form - PAGE_INSET * 2);
 
 export const hasText = (notice: NoticePopup) => notice.body.length > 0;
 
@@ -20,7 +24,6 @@ export function imageHeightOf(notice: NoticePopup, width: number, maxImageHeight
 
 /** 페이지 높이: 이미지에 더해, 공지에 텍스트가 있으면 텍스트 공간. 이미지만 있는 공지는 이미지 높이뿐이다. */
 export function pageHeightOf(notice: NoticePopup, width: number, maxImageHeight: number): number {
-  const image = imageHeightOf(notice, width, maxImageHeight);
-  if (!notice.image) return TEXT_ONLY_TOP + TEXT_ONLY;
-  return image + (hasText(notice) ? TEXT_WITH_IMAGE : 0);
+  if (!notice.image) return PAGE_INSET + TEXT_ONLY;
+  return PAGE_INSET + imageHeightOf(notice, imageWidthOf(width), maxImageHeight) + (hasText(notice) ? TEXT_WITH_IMAGE : 0);
 }

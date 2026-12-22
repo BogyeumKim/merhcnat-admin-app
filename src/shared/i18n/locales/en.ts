@@ -92,6 +92,7 @@ export const en = {
   },
   auth: {
     tagline: 'Check your sales and payouts in one place',
+    taglineWide: 'Check your sales\nand payouts in one place',
     userId: 'ID',
     password: 'Password',
     userIdPlaceholder: 'e.g. merchant-0001',
@@ -249,6 +250,7 @@ export const en = {
         register: 'Register',
         later: 'Not now',
         never: 'Don’t ask again',
+        done: 'Biometric sign-in\nis on',
       },
       foreignKey: {
         title: 'A biometric key wasn’t\nregistered on this device',
@@ -454,6 +456,7 @@ export const en = {
     appNotifications: 'App notifications',
     biometricLogin: 'Biometric sign-in',
     openDeviceSettings: 'Open device settings',
+    biometricTitle: 'Sign in with your\nfingerprint or face',
     biometricHint: 'When you sign in, confirm with your fingerprint or face instead of a code. Available for accounts verified by text, KakaoTalk or email code.',
     biometricOff: 'Biometric sign-in is off',
     biometricValue: {

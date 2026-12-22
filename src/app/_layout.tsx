@@ -24,6 +24,9 @@ initAnalytics();
 
 SplashScreen.preventAutoHideAsync();
 
+/** 스플래시가 로그인 화면으로 부드럽게 바뀐다(로고가 이어져 보이게, 시스템 페이드). */
+SplashScreen.setOptions({ fade: true, duration: 250 });
+
 /** 재설치 직후 iOS Keychain에 남은 이전 설치의 기기 값을 로그인 전에 지운다(실패해도 로그인을 막지 않는다). */
 ensureFreshInstallHandled();
 
