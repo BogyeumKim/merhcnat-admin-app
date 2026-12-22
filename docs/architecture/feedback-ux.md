@@ -88,6 +88,12 @@
 - 위치는 위쪽 중앙: 키보드와 탭바를 피한다. 닫기 버튼 포함, 오류는 6초.
 - 마운트: 루트 `GestureHandlerRootView` 안, 네비게이터 뒤 (`core/providers/app-providers.tsx`의 `ToastHost`).
 
+### 상태 그림과 움직임 (2026-12-23)
+
+- 차단·오류·안내 화면과 시트는 같은 배치다: 상태 그림(`StatusHeader`) → 제목 → 이유 한 줄 → 다음 행동. 색조는 뜻으로 고르고(`login-ui.md` 차단 화면) 빨강만으로 상태를 알리지 않는다.
+- WebView 탭의 실패 화면(`web-screen-status.tsx`)도 같은 그림이다: 네트워크 오류는 오프라인, 서버 오류는 점검 아이콘.
+- 그림은 처음 나타날 때 한 번만 움직인다(240ms, 표시는 200ms). 생체 인증은 iOS SF Symbols bounce 한 번(`effect-icon.ios.tsx`). 둘 다 "동작 줄이기"면 움직이지 않고 반복·진동은 없다.
+
 ## 4. 미확인 (기기/후속 확인)
 
 - 비밀번호 초기화 시 네이티브 `clear()`가 `onChangeText('')`를 발생시키면 RHF 재검증 오류가 잠깐 보일 수 있다 (`clear()` 후 `resetField`로 완화, 기기 확인 필요).
