@@ -1,4 +1,5 @@
 import * as AppIntegrity from '@expo/app-integrity';
+import { CodedError } from 'expo';
 
 import { STORAGE_KEYS, storage } from '@/shared/lib/storage';
 
@@ -10,6 +11,9 @@ import { attestAppKey, requestIntegrityNonce } from '../api/integrity-api';
  * 시뮬레이터·구형 기기는 `isSupported === false`라 증명을 보내지 않는다(서버 AUDIT은 허용).
  */
 export const appAttestSupported = process.env.EXPO_OS === 'ios' && AppIntegrity.isSupported;
+
+/** 이 기기에 없는 키(`DCError.invalidKey`). 백업으로 새 iPhone에 옮기면 저장한 키 ID는 복원되지만 Secure Enclave의 키는 따라오지 않는다. */
+const INVALID_KEY = 'ERR_APP_INTEGRITY_INVALID_KEY';
 
 let registering: Promise<string | null> | null = null;
 
@@ -38,11 +42,22 @@ function ensureKey(deviceId: string): Promise<string | null> {
   return registering;
 }
 
-/** 로그인 nonce에 대한 assertion. 등록된 키가 없으면(서버 검증 꺼짐) `null`(필드 생략). */
+/**
+ * 로그인 nonce에 대한 assertion. 등록된 키가 없으면(서버 검증 꺼짐) `null`(필드 생략).
+ * 키가 이 기기에 없으면 저장한 키 ID를 버리고 한 번만 새로 등록해 다시 만든다. 두 번째 실패와 그 밖의 오류는 그대로 던진다.
+ */
 export async function appAttestAssertion(deviceId: string, nonce: string): Promise<{ token: string; keyId: string } | null> {
-  const keyId = await ensureKey(deviceId);
-  if (!keyId) return null;
-  return { token: await AppIntegrity.generateAssertionAsync(keyId, nonce), keyId };
+  const sign = async () => {
+    const keyId = await ensureKey(deviceId);
+    return keyId ? { token: await AppIntegrity.generateAssertionAsync(keyId, nonce), keyId } : null;
+  };
+  try {
+    return await sign();
+  } catch (error) {
+    if (!(error instanceof CodedError) || error.code !== INVALID_KEY) throw error;
+    forgetAppAttestKey();
+    return sign();
+  }
 }
 
 /** 서버가 키를 모름(`DEVICE_ATTESTATION_REQUIRED`): 저장한 키를 버려 다음 수집이 새 키를 증명하게 한다. */

@@ -62,17 +62,20 @@ async function mockChangePassword(input: ChangePasswordInput) {
   setAccessToken('mock-access-token-rotated');
 }
 
-export type ChangeTempPasswordInput = ChangePasswordInput & { challengeToken: string };
+/** `signal`이 중단되면 응답이 와도 토큰을 적용하지 않는다(`apiTokenJson`, `temp-password-vault`). */
+export type ChangeTempPasswordInput = ChangePasswordInput & { challengeToken: string; signal: AbortSignal };
 
 /**
  * `POST /api/auth/password/temp`(Bearer 없음) `{ challengeToken, currentPassword, newPassword }`: 200 `step: SUCCESS` + `accessToken` =
  * 변경과 로그인 완료(로그인 완료와 같은 본문). 실패: 400 `CURRENT_PASSWORD_INVALID`(`remainingAttempts`, 로그인·코드 오류와 합산 5회 잠금),
  * 400 `PASSWORD_POLICY_VIOLATION`, 400 `PASSWORD_REUSED`, 401 `CHALLENGE_EXPIRED`(로그인부터 다시), 400 `ACCOUNT_LOCKED`.
  */
-export async function changeTempPassword(input: ChangeTempPasswordInput): Promise<Authenticated> {
+export async function changeTempPassword({ signal, ...input }: ChangeTempPasswordInput): Promise<Authenticated> {
   // 개발 전용 대역: 임시 비밀번호가 `wrong`이면 실패, 새 비밀번호가 같으면 재사용 오류, 아니면 로그인 완료.
   if (__DEV__ && env.apiMock) {
     await new Promise<void>((resolve) => setTimeout(resolve, 450));
+    // 실제 클라이언트처럼 호출자가 중단한 요청은 결과(토큰 적용 포함)를 남기지 않는다.
+    if (signal.aborted) throw new Error('Aborted');
     if (input.currentPassword === 'wrong') {
       throw new ApiError({ status: 400, code: 'CURRENT_PASSWORD_INVALID', extras: { remainingAttempts: 4 } });
     }
@@ -84,6 +87,7 @@ export async function changeTempPassword(input: ChangeTempPasswordInput): Promis
   const { data, adoptIssuedToken } = await apiTokenJson('/api/auth/password/temp', serverLoginSuccessSchema, {
     method: 'POST',
     body: input,
+    signal,
   });
   return completeLogin(data, adoptIssuedToken);
 }

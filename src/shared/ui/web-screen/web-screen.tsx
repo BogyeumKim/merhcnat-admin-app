@@ -10,18 +10,18 @@ import { useTabBarInset } from '@/shared/lib/use-tab-bar-inset';
 import { useNativeColors, useSidePadding, useWindowLayout } from '@/shared/theme';
 
 import { parseWebMessage, serializeAppMessage, type AppMessage, type WebMessage } from './bridge-messages';
-import { isWebDocument, isWebOrigin, originOf, WEB_ORIGIN, webUrl } from './web-origin';
+import { isExternalLink } from './external-link';
+import { isWebDocument, isWebOrigin, webUrl } from './web-origin';
 import { WebScreenStatus, type WebFailure } from './web-screen-status';
 
 /** 문서는 받았는데 웹이 첫 화면(`nav.state`)을 알리지 않으면 실패로 본다. 토큰 왕복과 lazy chunk를 받기에 충분한 시간. */
 const READY_TIMEOUT_MS = 15_000;
 
 /**
- * WebView 내장 허용 목록(밖의 주소는 WebView가 외부 앱·브라우저로 넘긴다). 기본값 `http://*`/`https://*`를 쓰지 않는다.
- * `tel:`은 문서로 열지 않고 아래 `shouldStartLoad`가 전화 앱으로 넘기도록 목록에 둔다(목록 밖이면 라이브러리가 `canOpenURL` 뒤 주소를 경고 로그에 남긴다).
+ * 모든 주소를 `shouldStartLoad`로 보낸다. 라이브러리는 이 목록에 없는 주소를 직접 `Linking.openURL`로 밖에 열어(`WebViewShared.tsx`)
+ * 우리 판단을 거치지 않으므로, 목록으로 거르지 않고 `shouldStartLoad` 한 곳에서만 정한다.
  */
-const WHITELIST = [WEB_ORIGIN, 'tel:*'];
-const TEL = /^tel:/i;
+const ORIGIN_WHITELIST = ['*'];
 /** 웹 화면 틀의 가장 좁은 최대 폭(rem, korpay-merchant-web `shared/ui/page.tsx` `max-w-2xl`)과 rem 기준 px(브라우저 기본 16). 웹이 바꾸면 같이 바꾼다. */
 const WEB_PAGE_MAX_WIDTH_REM = 42;
 const WEB_REM_PX = 16;
@@ -54,8 +54,8 @@ type Phase = 'loading' | 'ready' | WebFailure;
 
 /**
  * 모든 웹 화면이 거치는 단 하나의 `react-native-webview` 호스트(`.claude/rules/webview.md`).
- * - 허용 문서는 `EXPO_PUBLIC_WEB_BASE_URL`의 출처 하나 + 기준 경로 `/web` 아래(`isWebDocument`): `originWhitelist`(밖이면 WebView가 외부 앱·브라우저로 연다)
- *   + `onShouldStartLoadWithRequest`(같은 출처의 `/api` 등 웹 밖 경로도 막는다). 메시지 수신·`post`도 같은 검사.
+ * - 허용 문서는 `EXPO_PUBLIC_WEB_BASE_URL`의 출처 하나 + 기준 경로 `/web` 아래(`isWebDocument`): `onShouldStartLoadWithRequest`가 모든 이동을 검사한다
+ *   (같은 출처의 `/api` 등 웹 밖 경로도 막는다). 밖으로 여는 것은 전화·카카오톡 채널뿐(`isExternalLink`). 메시지 수신·`post`도 같은 검사.
  * - 로딩: 웹이 첫 `nav.state`를 보낼 때까지 네이티브 스피너가 웹 위를 덮는다(흰 화면·반쯤 그려진 화면을 보이지 않음). 배경은 웹과 같은 `canvas`.
  * - 오류: 연결 실패(`onError`), 문서 HTTP 오류(`onHttpError`), 시간 초과는 네이티브 오류 + 다시 시도(`key`로 다시 마운트).
  *   웹 프로세스 종료(iOS `onContentProcessDidTerminate`, Android `onRenderProcessGone`)는 빈 화면이 되므로 바로 다시 마운트한다.
@@ -130,18 +130,11 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
   }
 
   function shouldStartLoad(request: ShouldStartLoadRequest) {
-    // `about:blank`(라이브러리가 허용 목록에 늘 넣는다)·`data:`·`file:`·같은 출처의 `/api`는 여기서 거부된다.
     // Android는 첫 주소에 이 콜백을 부르지 않지만(Reference.md) 첫 주소는 `webUrl`이 만든 `/web` 아래 주소이고, 메시지·`post`가 다시 검사한다.
     if (isWebDocument(request.url)) return true;
-    // 웹의 전화 링크(고객센터 등): WebView에서 열지 않고 OS 전화 앱으로(`canOpenURL`을 쓰지 않아 iOS `LSApplicationQueriesSchemes`가 필요 없다). 번호는 로그에 남기지 않는다.
-    if (TEL.test(request.url)) {
-      Linking.openURL(request.url).catch(() => undefined);
-      return false;
-    }
-    // `originWhitelist`가 먼저 걸러 여기 오는 일은 드물다(출처 문자열이 패턴과만 맞는 경우). 사용자가 누른 다른 출처의 https 링크만 밖에서 연다.
-    // 같은 출처의 웹 밖 경로(`/api`)는 브라우저로도 열지 않는다.
-    const origin = originOf(request.url);
-    if (request.isTopFrame !== false && origin !== WEB_ORIGIN && origin?.startsWith('https://')) void Linking.openURL(request.url);
+    // 전화·카카오톡 채널만 OS로 넘긴다(`canOpenURL`을 쓰지 않아 iOS `LSApplicationQueriesSchemes`가 필요 없다). 주소는 로그에 남기지 않는다.
+    // 그 밖의 주소(다른 사이트·`intent:`·`data:`·같은 출처의 `/api` 등)는 열지 않는다.
+    if (isExternalLink(request.url)) Linking.openURL(request.url).catch(() => undefined);
     return false;
   }
 
@@ -162,7 +155,7 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
           key={attempt}
           ref={webViewRef}
           source={{ uri }}
-          originWhitelist={WHITELIST}
+          originWhitelist={ORIGIN_WHITELIST}
           onShouldStartLoadWithRequest={shouldStartLoad}
           // 새 창 없음: `window.open`·`target=_blank`도 같은 WebView의 이동이 되어 `shouldStartLoad`를 거친다(Android). iOS는 `onOpenWindow`가 없으면
           // 라이브러리가 같은 WebView에서 열어 역시 `shouldStartLoad`를 거친다. 사용자 동작 없는 `window.open`은 막는다(기본값과 같아도 명시).

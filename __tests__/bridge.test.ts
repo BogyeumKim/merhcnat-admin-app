@@ -1,11 +1,12 @@
 // 웹 브리지·링크 보안. 브리지 `nav.openTab` 스키마(`parseWebMessage`) + 앱 경로 검사(`tabPathOf`), 푸시 탭 경로(`pushPathOf`): 올바른 메시지, 모르는 탭, 잘못된 경로.
-// 토큰을 받는 출처 검사(`isWebOrigin`), 웹 문서 경로 검사(`isWebDocument`)와 외부 링크 허용 목록(`redirectSystemPath`)의 공격 입력 표.
+// 토큰을 받는 출처 검사(`isWebOrigin`), 웹 문서 경로 검사(`isWebDocument`)와 외부 링크 허용 목록(`redirectSystemPath`), WebView 밖으로 여는 주소(`isExternalLink`)의 공격 입력 표.
 // URL은 jest-expo가 설치하는 앱 런타임 구현(expo winter)으로 해석한다.
 import { redirectSystemPath } from '@/core/navigation/native-intent';
 import { mockDevScenarioOf } from '@/features/auth/session/model/dev-scenario';
 import { pushPathOf, tabPathOf } from '@/features/web-tabs/model/web-paths';
 import { parseWebMessage } from '@/shared/ui/web-screen/bridge-messages';
-import { isWebDocument, isWebOrigin, originOf, webUrl } from '@/shared/ui/web-screen/web-origin';
+import { isExternalLink } from '@/shared/ui/web-screen/external-link';
+import { isWebDocument, isWebOrigin, webUrl } from '@/shared/ui/web-screen/web-origin';
 
 /** 웹 경로 공격 입력(브리지 `nav.openTab`과 푸시 `data.path`가 같이 쓴다). */
 const BAD_PATHS = ['https://evil.test/menu', '//evil.test/menu', '/menu/../transactions', '/menu/%2e%2e/x', '/menu#x', '/menu/a b', 'javascript:alert(1)'];
@@ -165,19 +166,81 @@ test('isWebDocument: 경로 공격 입력 표', () => {
   expect((['/transactions', '/settlement/history', '/menu/faq?x=1'] as const).filter((path) => !isWebDocument(webUrl(path, { theme: 'dark' })))).toEqual([]);
 });
 
-// 웹 밖의 https 링크만 OS 브라우저로 연다(`web-screen.tsx`). 표준 해석이 고쳐 주는 주소는 열지 않는다
-// (이전 구현은 `:443`·사용자 정보·`%2F`·IDN 원문도 https로 보고 열었다: 더 엄격해진 차이).
-test('originOf: 외부로 여는 https 링크', () => {
-  expect(['https://other.test/x', 'HTTPS://Other.test'].filter((url) => !originOf(url)?.startsWith('https://'))).toEqual([]);
-  const notOpened = [
-    'http://other.test/x',
-    'mailto:a@example.test',
-    'tel:0000',
-    'javascript:alert(1)',
-    'https://user@other.test/',
-    'https://other.test:443/',
-  ];
-  expect(notOpened.filter((url) => originOf(url)?.startsWith('https://'))).toEqual([]);
+// WebView 밖으로 여는 주소(`web-screen.tsx`): 전화번호와 카카오톡 채널뿐. 나머지는 모두 열지 않는다.
+const EXTERNAL_LINKS = [
+  'tel:15880000',
+  'tel:+82215880000',
+  'https://pf.kakao.com/_dummyId',
+  'https://pf.kakao.com/_dummyId/chat',
+  'https://pf.kakao.com/_dummyId/friend',
+];
+const NOT_EXTERNAL_LINKS = [
+  'https://example.com/',
+  'https://example.com/?t=dummy',
+  'https://pf.kakao.com/', // 채널 없음
+  'https://pf.kakao.com/dummyId',
+  'http://pf.kakao.com/_dummyId',
+  'https://pf.kakao.com.evil.test/_dummyId', // 비슷한 호스트
+  'https://evil-pf.kakao.com/_dummyId',
+  'https://pf-kakao.com/_dummyId',
+  'https://pfxkakao.com/_dummyId',
+  'https://kakao.com/_dummyId',
+  'https://pf.kakao.com./_dummyId', // 끝 점
+  'https://pf.kakao.com:443/_dummyId',
+  'https://dummy@pf.kakao.com/_dummyId', // 사용자 정보
+  'https://pf.kakao.com@evil.test/_dummyId',
+  'https://pf.kakao.com\\@evil.test/_dummyId',
+  'https://pf.kakao.com/_dummyId?t=dummy', // 쿼리·해시
+  'https://pf.kakao.com/_dummyId?',
+  'https://pf.kakao.com/_dummyId#dummy',
+  'https://pf.kakao.com/_dummyId/chat?t=dummy',
+  'https://pf.kakao.com/_dummyId/chat#dummy',
+  'https://pf.kakao.com/_dummy%49d', // 인코딩
+  'https://pf.kakao.com/%5FdummyId',
+  'https://pf.kakao.com/_dummyId%2Fchat',
+  'https://pf.kakao.com/_dummyId/', // 정해진 모양 밖의 경로
+  'https://pf.kakao.com/_dummyId/dummy',
+  'https://pf.kakao.com/_dummyId/chat/dummy',
+  'https://pf.kakao.com/_dummyId/../_other',
+  'https://pf.kakao.com//_dummyId',
+  'https://pf.kakao.com/_dummy.Id-x',
+  `https://pf.kakao.com/_${'a'.repeat(13)}`, // 채널 ID보다 긴 값
+  'HTTPS://PF.KAKAO.COM/_dummyId', // 대문자(WebView는 정규화한 주소를 준다)
+  'https://pf.kakao.com/_dummyId/CHAT',
+  ' https://pf.kakao.com/_dummyId',
+  'https://pf.kakao.com/_dummyId\n',
+  'tel:',
+  'tel:12',
+  `tel:${'1'.repeat(16)}`,
+  'tel:dummy',
+  'tel:1588-0000',
+  'tel:15880000,123',
+  'tel:15880000;ext=1',
+  'tel:15880000?t=dummy',
+  'tel:*%2306%23',
+  'tel://15880000',
+  'TEL:15880000',
+  'tel:15880000\n',
+  'telprompt:15880000',
+  'sms:15880000',
+  'mailto:a@example.test',
+  'intent://pf.kakao.com/_dummyId#Intent;scheme=https;end',
+  'intent:15880000#Intent;scheme=tel;end',
+  'kakaotalk://inappbrowser?url=dummy',
+  'korpaymerchantadmin://settings',
+  'data:text/html,https://pf.kakao.com/_dummyId',
+  'javascript:alert(1)',
+  'file:///_dummyId',
+  'blob:https://web.example.test/dummy',
+  'about:blank',
+  'https://web.example.test/api/x', // 같은 출처의 웹 밖 경로
+  '',
+];
+test('isExternalLink: 밖으로 여는 주소', () => {
+  expect(EXTERNAL_LINKS.filter((url) => !isExternalLink(url))).toEqual([]);
+  expect(NOT_EXTERNAL_LINKS.filter((url) => isExternalLink(url))).toEqual([]);
+  // 열지 않는 주소는 WebView 안에서도 문서로 허용되지 않는다.
+  expect([...EXTERNAL_LINKS, ...NOT_EXTERNAL_LINKS].filter((url) => isWebDocument(url))).toEqual([]);
 });
 
 // 첫 주소: 경로의 쿼리 뒤에 `query`를 붙인다.

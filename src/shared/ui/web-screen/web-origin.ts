@@ -6,7 +6,7 @@ import { env } from '@/shared/config/env';
  * 원문이 그 출처 그대로 시작할 때만 인정한다: 표준 해석이 고쳐 주는 주소(앞 공백·줄바꿈, `\`, 사용자 정보 `a@`, `:443`)는
  * 거부해 이전 문자열 비교보다 느슨해지지 않게 한다(`__tests__/bridge.test.ts`의 공격 입력 표).
  */
-export function originOf(url: string): string | null {
+function originOf(url: string): string | null {
   let origin: string;
   try {
     origin = new URL(url).origin;
@@ -19,7 +19,7 @@ export function originOf(url: string): string | null {
 }
 
 /** 웹 SPA의 유일한 허용 출처. WebView 이동·메시지 수신·토큰 전송이 모두 이 값과 정확히 같을 때만 허용된다. */
-export const WEB_ORIGIN = originOf(env.webBaseUrl) ?? '';
+const WEB_ORIGIN = originOf(env.webBaseUrl) ?? '';
 
 /** 웹 기준 경로(`/web`, 끝 `/` 없음). 같은 출처가 `/api`도 서빙하므로 출처만으로는 웹 문서인지 알 수 없다. */
 const WEB_BASE_PATH = WEB_ORIGIN && new URL(env.webBaseUrl).pathname.replace(/\/$/, '');

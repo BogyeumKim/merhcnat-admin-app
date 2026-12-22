@@ -1,12 +1,13 @@
 import { useMutation } from '@tanstack/react-query';
 
-import { asApiError, ApiError } from '@/shared/api/errors';
+import { asApiError, type ApiError } from '@/shared/api/errors';
 import type { UseMutationCallback } from '@/shared/api/types';
 
 import { registerDevicePush } from '../../session/model/device-push';
 import { assertTokenIssued, completeSignIn, signOutLocally } from '../../session/model/session-store';
+import { isChallengeCancelled } from '../../shared/model/challenge-holder';
 import { changePassword, changeTempPassword, type ChangePasswordInput } from '../api/password-api';
-import { clearTempPasswordToken, getTempPasswordToken, getTempPasswordUserId } from '../model/temp-password-vault';
+import { clearTempPasswordToken, getTempPasswordUserId, requestWithTempPassword } from '../model/temp-password-vault';
 
 /**
  * `temporary`: `PASSWORD_CHANGE_REQUIRED`(임시비밀번호·90일 만료)라 로그인 전에 변경(성공하면 로그인까지 완료).
@@ -26,6 +27,8 @@ const endsSessionWhileSignedIn = (variant: PasswordChangeVariant, error: ApiErro
 /**
  * 비밀번호를 변경한다. `voluntary`는 로그인을 유지한다: 서버가 세션을 새 토큰으로 바꿔 본문 `accessToken`으로 주고
  * `changePassword`가 응답 수락 뒤 메모리 토큰을 교체한다(이전 토큰은 `SESSION_REPLACED`). `temporary`는 변경과 동시에 로그인이 완료된다.
+ * `temporary`는 응답 전에 화면을 떠나면(X·Android 뒤로가기) 요청을 중단하고 결과를 버린다: 로그인하지 않고 화면 콜백(오류 토스트 포함)에도
+ * 알리지 않는다. 서버에서는 이미 변경됐을 수 있으며 그때는 새 비밀번호로 로그인한다.
  * 비밀번호는 보관하지 않는다(`gcTime: 0`).
  */
 export function useChangePassword(variant: PasswordChangeVariant, callbacks?: UseMutationCallback) {
@@ -35,9 +38,7 @@ export function useChangePassword(variant: PasswordChangeVariant, callbacks?: Us
         await changePassword(input);
         return null;
       }
-      const challengeToken = getTempPasswordToken();
-      if (!challengeToken) throw new ApiError({ status: 0, code: 'CHALLENGE_EXPIRED' });
-      const result = await changeTempPassword({ ...input, challengeToken });
+      const result = await requestWithTempPassword((challengeToken, signal) => changeTempPassword({ ...input, challengeToken, signal }));
       assertTokenIssued();
       return result;
     },
@@ -54,6 +55,7 @@ export function useChangePassword(variant: PasswordChangeVariant, callbacks?: Us
       callbacks?.onSuccess?.();
     },
     onError: (raw) => {
+      if (isChallengeCancelled(raw)) return;
       const error = asApiError(raw);
       if (endsSessionWhileSignedIn(variant, error)) {
         // 화면은 곧 사라지고 로그인 화면의 안내가 이유를 보여주므로 화면 콜백(인라인 오류)에 알리지 않는다.
