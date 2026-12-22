@@ -30,6 +30,18 @@
 - 펼치면 카드가 늘어나는 것이 아니라 칸이 늘어난다: 홈은 두 칸, 목록은 목록+상세, 메뉴는 여러 칸 격자. 긴 글과 폼은 읽기 폭을 지킨다.
 - 두 칸의 높이가 크게 다르지 않게 카드를 나눈다. 접었다 펴도 스크롤·입력·선택을 유지한다.
 - 접힌 iPhone Duo(466pt, 한쪽 상태 띠 84pt)와 iPhone SE(375pt)에서도 그림이 잘리지 않는다.
+- 좌우 여백 24, 칸 사이 24(넓은 창). 목록+상세의 목록 칸은 360이 기본, 보조 칸은 medium 1:1·expanded 약 7:3.
+- 격자는 짝수 칸(접는 선이 칸 가운데를 지나지 않게). 버튼·시트·입력칸은 넓은 창에서 창 폭을 꽉 채우지 않는다.
+- 왼쪽·오른쪽 안전 영역은 따로 계산한다(Duo는 한쪽에만 상태 띠). 배경은 끝까지, 내용은 안쪽으로.
+- 터치 영역: iOS 44pt, Android 48dp 이상.
+- Apple은 폭 기준 숫자를 공개하지 않고 size class만 둔다. 600·840은 Google 기준이다. 접는 선 폭도 두 회사 모두 숫자가 없다.
+
+출처(2026-12-23 확인): [Apple HIG iPhone Duo](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo) ·
+[Android 창 크기 분류](https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes) ·
+[Android 표준 레이아웃](https://developer.android.com/develop/ui/compose/layouts/adaptive/canonical-layouts) ·
+[Android 적응형 품질 Tier 2](https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-2) ·
+[Samsung 큰 화면·폴더블](https://developer.samsung.com/one-ui/largescreen-and-foldable/intro.html).
+Material 3 여백 24는 검색 요약으로만 확인했다(사이트 본문을 읽지 못함).
 
 ## 만들지 않는 것
 
