@@ -91,7 +91,7 @@ export default function PasswordChangeScreen({ variant }: { variant: PasswordCha
             </Column>
           </Row>
         ) : (
-          <StatusHeader icon={icons.password} tone="violet" title={t(TITLE_KEY[copy])} body={t(BODY_KEY[copy])} />
+          <StatusHeader aboveForm icon={icons.password} tone="violet" title={t(TITLE_KEY[copy])} body={t(BODY_KEY[copy])} />
         )
       }
       footer={

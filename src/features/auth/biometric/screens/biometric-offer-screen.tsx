@@ -86,7 +86,7 @@ export default function BiometricOfferScreen() {
               {offer.kind === 'offer' ? (
                 // 드문 선택이라 버튼 무게를 주지 않는다(작은 회색 밑줄 링크).
                 <Column alignment="center" style={{ width: '100%' }}>
-                  <LinkText testID="biometric-offer-never" onPress={offer.never}>
+                  <LinkText testID="biometric-offer-never" onPress={() => { if (!offer.enrolled) offer.never(); }}>
                     {t('auth.biometricLogin.offer.never')}
                   </LinkText>
                 </Column>
