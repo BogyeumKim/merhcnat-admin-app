@@ -23,8 +23,6 @@ export const WEB_PATHS = {
   /** 처리 중인 취소 요청만(`status`: requested | processing | completed | rejected). */
   cancelRequests: '/transactions/cancel-requests?status=processing',
   cashReceipts: '/transactions/cash-receipts',
-  /** 웹에는 결제 요청을 한데 모은 경로가 없다(문자·카카오톡이 따로). 결제 요청 묶음이 있는 거래 탭 첫 화면을 연다. */
-  paymentRequests: '/transactions',
   /** 정산 탭의 정산 달력(입금 예정일별 금액). 웹 세션 확정 경로(2026-12-03). */
   settlementHistory: '/settlement/history',
   /** 미입금·지급보류 목록(홈 "확인할 일"). 웹 세션 확정 경로(2026-12-03). */

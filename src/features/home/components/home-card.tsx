@@ -116,7 +116,7 @@ function useToneColors(tone: IconTone) {
 }
 
 /**
- * 행 앞의 둥근 아이콘 배지(확인할 일·바로가기 행, 첫 결제 안내). 같은 크기라 여러 카드의 배지가 한 세로줄에 맞는다.
+ * 행 앞의 둥근 아이콘 배지(확인할 일·바로가기 행). 같은 크기라 여러 카드의 배지가 한 세로줄에 맞는다.
  * 바탕은 색조의 옅은 면, 글리프는 색조 색(토스 홈처럼 범주마다 색). 빨강 글리프는 `danger`에만 쓴다.
  */
 export function IconBadge({ icon, tone = 'neutral' }: { icon: DecorativeIconProps['name']; tone?: IconTone }) {

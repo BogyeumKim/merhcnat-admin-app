@@ -72,7 +72,6 @@ export const icons = {
   emptyTodo: Icon.select({ ios: 'checkmark.circle', android: import('@/assets/icons/check-circle-rounded.xml') }),
 
   // 홈 바로가기(웹 거래 탭 화면)
-  paymentRequest: Icon.select({ ios: 'paperplane.fill', android: import('@/assets/icons/send-rounded-fill.xml') }),
   cashReceipt: Icon.select({ ios: 'doc.text.fill', android: import('@/assets/icons/description-rounded-fill.xml') }),
 
   // 세션·기기

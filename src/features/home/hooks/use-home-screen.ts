@@ -20,7 +20,7 @@ import type { DashboardPreview } from '../model/dashboard-preview';
 import { formatAmount, formatClock, formatMonthDay, todayIsoDate } from '../model/format';
 import { dummyDashboardPreview } from '../model/home-dummy';
 import { homeScopeOf } from '../model/home-scope';
-import { awaitsFirstSale, compareSales } from '../model/sales-math';
+import { compareSales } from '../model/sales-math';
 import { nextVatDeadline } from '../model/vat-deadline';
 import { useHomeSummaryData } from '../queries/use-home-summary-data';
 
@@ -116,11 +116,23 @@ export function useHomeScreen() {
             return { shown, spoken: shown };
           })()
       : undefined;
+  /** 건수 하나: 못 불러옴 "-", 아니면 "38건". 금액이 아니라 금액 숨기기를 따르지 않는다. */
+  const count = (value: number | undefined) => {
+    if (value === undefined) return { shown: '-', spoken: t('home.notLoadedA11y') };
+    const shown = t('home.salesCount', { formatted: formatAmount(value) });
+    return { shown, spoken: shown };
+  };
+  const payments = count(summary?.approvalCount);
+  const cancellations = count(summary?.cancellationCount);
   const hero: AmountView = {
     label: t('home.todaySales'),
     ...amount(summary?.todaySales),
     sub: todayDiff?.shown,
     subSpoken: todayDiff?.spoken,
+    counts: {
+      shown: t('home.salesCounts', { payments: payments.shown, cancellations: cancellations.shown }),
+      spoken: t('home.salesCounts', { payments: payments.spoken, cancellations: cancellations.spoken }),
+    },
   };
 
   // 정산 예정: 입금일이 오늘이면 "오늘 입금 예정", 아니면 "다음 입금 12월 8일". 예정이 없으면 "예정 없음".
@@ -196,9 +208,6 @@ export function useHomeScreen() {
         ] satisfies TodoItem[]
       ).filter((item) => item.count === undefined || item.count > 0);
 
-  // 결제 요청은 바로가기와 첫 결제 안내 카드가 같은 동작을 쓴다.
-  const openPaymentRequests = () => openWebTab(WEB_PATHS.paymentRequests);
-
   // 부가세 신고 기한(개인 일반과세자 가정, `model/vat-deadline.ts`). 기준 시각이 없으면(첫 로딩 중) 이름표를 생략한다.
   const vat = asOf > 0 ? nextVatDeadline(asOf) : null;
   const vatBadge = vat
@@ -207,17 +216,9 @@ export function useHomeScreen() {
       : { shown: t('home.vatDays', { days: vat.daysLeft }), spoken: t('home.vatDaysA11y', { count: vat.daysLeft }) }
     : undefined;
 
-  // 바로가기: 모든 계정에 같은 네 줄(쓸 수 없는 메뉴는 웹이 배지·이유 시트로 알린다). 거래내역·정산내역은 하단 탭과 겹쳐 두지 않는다.
-  // 범주 색: 결제 요청 violet, 현금영수증 teal, 선지급 indigo, 세금 green.
+  // 바로가기: 모든 계정에 같은 세 줄(쓸 수 없는 메뉴는 웹이 배지·이유 시트로 알린다). 거래내역·정산내역은 하단 탭과 겹쳐 두지 않는다.
+  // 범주 색: 현금영수증 teal, 선지급 indigo, 세금 green.
   const shortcuts: Shortcut[] = [
-    {
-      key: 'payment-request',
-      icon: icons.paymentRequest,
-      category: 'violet',
-      title: t('home.quickPaymentRequest'),
-      body: t('home.shortcutPaymentRequestBody'),
-      onPress: openPaymentRequests,
-    },
     {
       key: 'cash-receipts',
       icon: icons.cashReceipt,
@@ -256,8 +257,6 @@ export function useHomeScreen() {
     notices: [noticeRow('installment'), noticeRow('general')],
     /** 대표 카드 맨 아래 상태 글자: "14:40 기준" 또는 "불러오지 못했어요"(같은 자리, 배치 그대로). */
     status: failed ? t('home.loadFailedShort') : t('home.asOf', { time: formatClock(dataUpdatedAt) }),
-    /** 아직 받은 결제가 없다: 첫 결제 안내 카드(다음 행동)를 보인다. */
-    firstSale: summary !== undefined && awaitsFirstSale(summary),
     /** ↻가 도는 동안(새로고침 진행 중). */
     refreshing: isRefetching,
     /** 당겨서 새로고침 스피너. */
@@ -269,7 +268,6 @@ export function useHomeScreen() {
     },
     amountsHidden,
     toggleAmounts: () => setAmountsHidden(!amountsHidden),
-    openPaymentRequests,
     // 홈 카드 → 웹 탭의 화면(`nav.open`, 경로는 `WEB_PATHS` 한 곳).
     openTodaySales: () => openWebTab(WEB_PATHS.todaySales),
     openSettlementHistory: () => openWebTab(WEB_PATHS.settlementHistory),
