@@ -3,9 +3,10 @@ import { useMutation } from '@tanstack/react-query';
 import { asApiError } from '@/shared/api/errors';
 import type { UseMutationCallback } from '@/shared/api/types';
 
+import { isChallengeCancelled } from '../../shared/model/challenge-holder';
 import type { ChallengeMethod, SendCodeResult } from '../../shared/model/schemas';
 import { authApi } from '../api/auth-api';
-import { isChallengeCancelled, requestWithChallenge } from '../model/challenge-vault';
+import { requestWithChallenge } from '../model/challenge-vault';
 
 /**
  * 서버에 일회용 코드 발송을 요청한다. 수신처는 앱이 아니라 서버가 정한다.

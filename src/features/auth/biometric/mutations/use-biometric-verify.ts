@@ -3,11 +3,12 @@ import { useMutation } from '@tanstack/react-query';
 import { asApiError } from '@/shared/api/errors';
 import type { UseMutationCallback } from '@/shared/api/types';
 
-import { isChallengeCancelled, requestWithChallenge } from '../../login/model/challenge-vault';
+import { requestWithChallenge } from '../../login/model/challenge-vault';
 import { holdTempPasswordToken } from '../../password/model/temp-password-vault';
 import { getAuthChallenge } from '../../session/model/auth-flow-store';
 import { registerDevicePush } from '../../session/model/device-push';
 import { assertTokenIssued, completeSignIn } from '../../session/model/session-store';
+import { isChallengeCancelled } from '../../shared/model/challenge-holder';
 import type { Authenticated, BiometricChallenge } from '../../shared/model/schemas';
 import { verifyWithBiometric, type BiometricFallbackReason } from '../model/biometric-login';
 
