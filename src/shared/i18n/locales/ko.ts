@@ -416,7 +416,7 @@ export const ko: typeof en = {
     todoTitle: '확인할 일',
     todoEmpty: '지금은 확인할 일이 없어요',
     todoEmptyHint: '결제 실패·지급보류가 생기면 보여 드릴게요',
-    todoPayoutHolds: '미입금·지급보류',
+    todoPayoutHolds: '지급보류',
     reportLink: '리포트',
   },
   menu: {

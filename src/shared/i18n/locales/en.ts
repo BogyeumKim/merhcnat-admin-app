@@ -408,7 +408,7 @@ export const en = {
     todoTitle: 'To do',
     todoEmpty: 'Nothing to check right now',
     todoEmptyHint: 'Failed payments and held payouts will show up here',
-    todoPayoutHolds: 'Unpaid or held payouts',
+    todoPayoutHolds: 'Held payouts',
     reportLink: 'Report',
   },
   menu: {

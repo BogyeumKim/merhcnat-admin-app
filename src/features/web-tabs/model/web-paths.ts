@@ -23,7 +23,7 @@ export const WEB_PATHS = {
   todayFailed: '/transactions/failed?period=today',
   /** 정산 탭의 정산 달력(입금 예정일별 금액). 웹 세션 확정 경로(2026-12-03). */
   settlementHistory: '/settlement/history',
-  /** 미입금·지급보류 목록(홈 "확인할 일"). 웹 세션 확정 경로(2026-12-03). */
+  /** 지급보류 목록(홈 "확인할 일"). 웹 세션 확정 경로(2026-12-03). */
   payoutHolds: '/settlement/payout-holds',
   /** 매출 리포트(전주 대비·시간대·요일). 웹 세션 확정 경로(2026-12-03). */
   salesReport: '/transactions/sales-report',
