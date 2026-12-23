@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** 오늘 결제 수단 묶음(서버 `paymentMix`의 키). 간편결제·계좌이체 등 신용·체크로 나눌 수 없는 것은 모두 `other`. */
+/** 오늘 결제 수단 묶음(서버 `paymentMix`의 키). 서버가 카드 구분값으로만 나눈다: 간편결제도 구분값이 있으면 신용·체크에 들어가고, 없으면 `other`. */
 export const MIX_KEYS = ['credit', 'debit', 'other'] as const;
 export type MixKey = (typeof MIX_KEYS)[number];
 
