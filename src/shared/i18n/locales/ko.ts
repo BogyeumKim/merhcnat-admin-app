@@ -369,7 +369,7 @@ export const ko: typeof en = {
       salesReport: '매출 리포트',
       depositReport: '입금 리포트',
       vatReport: '부가세 자료',
-      documents: '서류 발급',
+      failedTransactions: '거래 실패',
       merchantInfo: '가맹점 정보',
       faq: 'FAQ',
     },

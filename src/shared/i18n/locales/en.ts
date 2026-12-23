@@ -363,7 +363,7 @@ export const en = {
       salesReport: 'Sales report',
       depositReport: 'Deposit report',
       vatReport: 'VAT data',
-      documents: 'Documents',
+      failedTransactions: 'Failed payments',
       merchantInfo: 'Store info',
       faq: 'FAQ',
     },

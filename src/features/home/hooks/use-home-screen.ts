@@ -202,7 +202,7 @@ export function useHomeScreen() {
       { key: 'salesReport', icon: 'salesReport', path: WEB_PATHS.salesReport },
       { key: 'depositReport', icon: 'depositReport', path: WEB_PATHS.depositReport },
       { key: 'vatReport', icon: 'vatReport', path: WEB_PATHS.vatReport },
-      { key: 'documents', icon: 'documents', path: WEB_PATHS.documents },
+      { key: 'failedTransactions', icon: 'paymentFailed', path: WEB_PATHS.failedTransactions },
       { key: 'merchantInfo', icon: 'store', path: WEB_PATHS.merchantInfo },
       { key: 'faq', icon: 'faq', path: WEB_PATHS.faq },
     ] as const
