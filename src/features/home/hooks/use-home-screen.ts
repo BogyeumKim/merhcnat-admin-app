@@ -78,7 +78,8 @@ export function useHomeScreen() {
   /** 금액 한 칸: 못 불러옴 "-", 숨김 "••••••", 아니면 "1,250,000원". */
   const amount = (value: number | null | undefined): Amount => {
     if (value == null) return { shown: '-', spoken: t('home.notLoadedA11y') };
-    const shown = t('home.amount', { amount: formatAmount(value) });
+    // 빼기 기호는 통화 기호 앞에 온다(en: -₩14,294, 웹과 같음).
+    const shown = `${value < 0 ? '-' : ''}${t('home.amount', { amount: formatAmount(Math.abs(value)) })}`;
     // 숨김: 실제 금액 글자의 자리(높이·줄 수)를 그대로 잡아 둔다. "원"(한글 대체 글꼴)이 빠지면 줄 높이가 달라 카드가 움직였다.
     if (amountsHidden) return { shown: t('home.hiddenAmount'), spoken: t('home.hiddenAmountA11y'), reserve: shown };
     return { shown, spoken: shown };
