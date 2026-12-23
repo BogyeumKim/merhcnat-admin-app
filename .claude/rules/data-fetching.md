@@ -41,6 +41,7 @@ export type UseMutationCallback<TData = void> = {
 - 세션/사용자 값에 non-null 단언(`!`)을 쓰지 않는다. 훅 인자로 받거나 타입 있는 에러를 던진다.
 - 낙관적 업데이트: `onMutate`에서 `cancelQueries` → 이전 값 저장 → 갱신, `onError`에서 롤백.
 - 무한 목록은 `useInfiniteQuery` + `FlatList`/`FlashList`의 `onEndReached`.
+- `queryFn`은 `signal`을 요청 함수에 넘긴다(로그아웃·새로고침 때 진행 중 요청 취소). 요청에 실리는 언어처럼 결과를 바꾸는 값은 모두 쿼리 키에 넣는다.
 - `staleTime`은 쿼리별로 의도를 가지고 설정한다 (기본값에 의존하지 않는다).
 - React Native 전용: 포커스 복귀 refetch는 `focusManager`(AppState), 네트워크 상태는 `onlineManager`(NetInfo 또는 expo-network)와 연결한다. `refetchOnWindowFocus`는 RN에서 동작하지 않는다.
 - 패키지 설치: `npx expo install @tanstack/react-query`.
@@ -54,7 +55,7 @@ export type UseMutationCallback<TData = void> = {
 - 쿼리/뮤테이션 오류 타입은 `Register { defaultError: ApiError }`(`core/providers/query-provider.tsx`)로 고정돼 `error as ApiError` 캐스트가 필요 없다. 런타임 경계(`onError` 콜백 등)에서는 여전히 `asApiError`로 좁힌다.
 - 쿼리·mutation의 최종 실패는 `QueryCache`/`MutationCache` `onError`에서 차단 오류(점검 등)를 화면으로 보낸다(`routeBlockingError` 한 곳, `feedback-ux.md`).
 - `focusManager`는 `AppState`, `onlineManager`는 `expo-network`(`addNetworkStateListener`, `isConnected`)와 연결돼 있다. 기본 `networkMode`는 `always`: 오프라인에도 요청을 멈춰 두지 않고 바로 실패시켜 기존 오류 표시("-" + 다시 시도, 네트워크 오류 토스트)를 유지하고, 연결이 돌아오면 실패한 쿼리를 다시 불러온다.
-- `shared/api/client.ts`: 15초 타임아웃은 본문 읽기까지 포함(`TIMEOUT`), 오류 envelope의 `data: null` 허용(서버 `code` 유지), 성공(200)은 envelope 없는 DTO 본문을 `apiJson(path, schema)`로 검증하고(200 외 2xx·스키마 불일치는 `INVALID_RESPONSE`), 일반 응답은 토큰을 읽지 않는다. 토큰 발급 엔드포인트만 `apiTokenJson`(본문 `accessToken`, 헤더 폴백 없음)을 쓰고, 응답 수락 뒤 적용 직전에 세션 generation을 다시 확인한다(로그아웃 뒤 토큰 부활 방지).
+- `shared/api/client.ts`: 10초 타임아웃은 본문 읽기까지 포함(`TIMEOUT`), 오류 envelope의 `data: null` 허용(서버 `code` 유지), 성공(200)은 envelope 없는 DTO 본문을 `apiJson(path, schema)`로 검증하고(200 외 2xx·스키마 불일치는 `INVALID_RESPONSE`), 일반 응답은 토큰을 읽지 않는다. 토큰 발급 엔드포인트만 `apiTokenJson`(본문 `accessToken`, 헤더 폴백 없음)을 쓰고, 응답 수락 뒤 적용 직전에 세션 generation을 다시 확인한다(로그아웃 뒤 토큰 부활 방지).
 
 ## 연타(따닥) 방지 (구현됨)
 

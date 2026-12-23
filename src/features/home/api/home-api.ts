@@ -11,8 +11,8 @@ import { homeSummarySchema, type HomeSummary } from '../model/schemas';
 export const HOME_DUMMY = __DEV__;
 
 /** `GET /api/home/summary` (Bearer): 이 계정의 홈 화면 수치. 서버가 토큰으로 범위를 정한다. */
-export async function fetchHomeSummary(): Promise<HomeSummary> {
-  const fetchSummary = () => apiJson('/api/home/summary', homeSummarySchema);
+export async function fetchHomeSummary(signal?: AbortSignal): Promise<HomeSummary> {
+  const fetchSummary = () => apiJson('/api/home/summary', homeSummarySchema, { signal });
   if (!HOME_DUMMY) return fetchSummary();
   // 단일·여러 가맹점 계정이 같은 더미를 받고, 어느 필드를 보일지는 화면이 범위(`homeScopeOf`)로 정한다.
   const dummy = dummyHomeSummary(Date.now());

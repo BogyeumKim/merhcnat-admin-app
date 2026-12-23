@@ -167,6 +167,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         ios: {
           useFrameworks: 'dynamic'
+        },
+        // 릴리스에서 쓰지 않는 리소스를 뺀다(Google 권장). R8(코드 축소·난독화)은 Expo 58 기본값이 이미 켜짐이지만, 플러그인이 둘을 함께 적게 한다.
+        android: {
+          enableMinifyInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: true
         }
       }
     ]
