@@ -75,7 +75,8 @@ export function HomeHeader({ title, subtitle, reserveSubtitle = false, onOpenTit
             borderCurve: 'continuous',
             overflow: 'hidden',
           }}>
-          <IconBadge icon="store" />
+          {/* 카드가 아니라 canvas 바로 위라 회색 타일이 묻힌다: 흰 타일. */}
+          <IconBadge icon="store" onWash />
           <View style={{ flex: 1, gap: spacing.xxs }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
               <AppText variant="figure" style={{ flexShrink: 1 }}>

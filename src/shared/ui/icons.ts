@@ -28,8 +28,8 @@ export const icons = {
   close: Icon.select({ ios: 'xmark', android: import('@/assets/icons/close-rounded.xml') }),
   /** 홈 "HH:mm 기준 ↻" 새로고침(도구 아이콘, 늘 보인다). */
   refresh: Icon.select({ ios: 'arrow.clockwise', android: import('@/assets/icons/refresh-rounded.xml') }),
-  /** 홈 상단 알림(도구 아이콘): 채운 모양(iOS `.fill`, Android Rounded fill). 토스·SOL·당근 상단 바처럼 무채색으로 그린다. */
-  notifications: Icon.select({ ios: 'bell.fill', android: import('@/assets/icons/notifications-rounded-fill.xml') }),
+  /** 홈 상단 알림(도구 아이콘): 선 모양, 무채색(토스·SOL 상단 종). Android는 Fluent `alert` regular 경로(하단 탭과 같은 세트). */
+  notifications: Icon.select({ ios: 'bell', android: import('@/assets/icons/bell-regular.xml') }),
   /** 입력 지우기(채운 X 원, Android Rounded fill). */
   clear: Icon.select({ ios: 'xmark.circle.fill', android: import('@/assets/icons/cancel-rounded-fill.xml') }),
   passwordShow: Icon.select({ ios: 'eye', android: import('@/assets/icons/visibility-rounded.xml') }),
@@ -50,12 +50,10 @@ export const icons = {
   }),
   maintenance: Icon.select({ ios: 'wrench.and.screwdriver.fill', android: import('@/assets/icons/build-rounded-fill.xml') }),
 
-  // 홈 콘텐츠 아이콘(범주 색 배지 `IconBadge` 안): 채운 모양(iOS `.fill`이 있는 것, Android Rounded fill)으로 옅은 배지 위에서 또렷하게.
-
   /** 홈 비교 알약: 늘었음·줄었음. */
   trendUp: Icon.select({ ios: 'arrow.up', android: import('@/assets/icons/arrow-upward-rounded-fill.xml') }),
   trendDown: Icon.select({ ios: 'arrow.down', android: import('@/assets/icons/arrow-downward-rounded-fill.xml') }),
-  /** 공지: 홈 배너, 공지 팝업·필수 공지. */
+  /** 공지 팝업·필수 공지. */
   notice: Icon.select({ ios: 'megaphone.fill', android: import('@/assets/icons/campaign-rounded-fill.xml') }),
 
   // 세션·기기
@@ -79,7 +77,7 @@ export const icons = {
   ruleFail: Icon.select({ ios: 'xmark.circle.fill', android: import('@/assets/icons/cancel-rounded-fill.xml') }),
   ruleWait: Icon.select({ ios: 'circle', android: import('@/assets/icons/circle-rounded.xml') }),
 
-  // 상태 그림(`StatusArt`)·범주 색 배지(`IconTile`)용 채운 모양(2026-12-23)
+  // 상태 그림(`StatusArt`)·입력 화면 배지(`IconTile`)용 채운 모양(2026-12-23)
   /** 상태 그림 오른쪽 아래 주의 표시. */
   alertMark: Icon.select({ ios: 'exclamationmark', android: import('@/assets/icons/priority-high-rounded-fill.xml') }),
   appUpdate: Icon.select({ ios: 'arrow.down.app.fill', android: import('@/assets/icons/system-update-rounded-fill.xml') }),
@@ -89,17 +87,6 @@ export const icons = {
    * Android는 지문이 생체 인증 전체의 관례 그림이다.
    */
   biometric: Icon.select({ ios: 'person.badge.key.fill', android: import('@/assets/icons/fingerprint-rounded-fill.xml') }),
-  language: Icon.select({ ios: 'globe', android: import('@/assets/icons/language-rounded-fill.xml') }),
-  hideAmounts: Icon.select({ ios: 'eye.slash.fill', android: import('@/assets/icons/visibility-off-rounded-fill.xml') }),
   password: Icon.select({ ios: 'key.fill', android: import('@/assets/icons/key-rounded-fill.xml') }),
-  appInfo: Icon.select({ ios: 'info.circle.fill', android: import('@/assets/icons/info-rounded-fill.xml') }),
-  signOut: Icon.select({ ios: 'rectangle.portrait.and.arrow.right', android: import('@/assets/icons/logout-rounded-fill.xml') }),
-  userId: Icon.select({ ios: 'person.text.rectangle.fill', android: import('@/assets/icons/badge-rounded-fill.xml') }),
-  device: Icon.select({ ios: 'iphone', android: import('@/assets/icons/smartphone-rounded-fill.xml') }),
-  signUp: Icon.select({ ios: 'person.badge.plus', android: import('@/assets/icons/person-add-rounded-fill.xml') }),
-  // 인증 수단
-  sms: Icon.select({ ios: 'text.bubble.fill', android: import('@/assets/icons/sms-rounded-fill.xml') }),
   mail: Icon.select({ ios: 'envelope.fill', android: import('@/assets/icons/mail-rounded-fill.xml') }),
-  /** OTP 앱(6자리 코드). 두 플랫폼 모두 "가린 숫자 칸" 그림. 본인 확인 방패(`shieldLock`)와 다르다. */
-  totp: Icon.select({ ios: 'ellipsis.rectangle.fill', android: import('@/assets/icons/pin-rounded-fill.xml') }),
 } as const;

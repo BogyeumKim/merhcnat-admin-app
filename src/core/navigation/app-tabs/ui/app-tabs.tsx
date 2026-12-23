@@ -49,7 +49,7 @@ export default function AppTabs() {
       rippleColor={colors.pressOverlay}
       {...androidAppearance}
     >
-      {TAB_ITEMS.map(({ name, labelKey, sf, md, web }) => (
+      {TAB_ITEMS.map(({ name, labelKey, icon, web }) => (
         <NativeTabs.Trigger
           key={name}
           name={name}
@@ -57,7 +57,7 @@ export default function AppTabs() {
           disablePopToTop={web}
           disableAutomaticContentInsets={ANDROID_OWN_BOTTOM_INSET}>
           <NativeTabs.Trigger.Label>{t(labelKey)}</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf={sf} md={md} />
+          <NativeTabs.Trigger.Icon src={icon} renderingMode="template" />
         </NativeTabs.Trigger>
       ))}
     </NativeTabs>

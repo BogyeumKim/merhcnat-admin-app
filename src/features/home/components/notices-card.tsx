@@ -50,7 +50,7 @@ function NoticeRow({ row, testID, banner = false }: { row: NoticeRowView; testID
   const label = `${row.label}, ${loading ? t('home.loading') : (row.spoken ?? row.text)}`;
   const content = (
     <>
-      {banner ? <IconBadge icon="notice" size="lg" onWash /> : null}
+      {banner ? <IconBadge icon="notice" size={48} onWash /> : null}
       <View style={{ flex: 1, gap: spacing.xxs }}>
         <AppText variant="caption" tone="secondary">
           {row.label}

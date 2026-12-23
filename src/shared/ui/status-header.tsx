@@ -40,7 +40,7 @@ export function StatusHeader({ icon, title, body, children, tone = 'neutral', ma
   return (
     <Column spacing={spacing.sm} style={{ width: '100%' }}>
       {aboveForm && formPanes === 1 ? (
-        <IconTile icon={icon} tone={tone} size={FORM_TILE} solid />
+        <IconTile icon={icon} tone={tone} size={FORM_TILE} />
       ) : (
         <Column style={{ width: STATUS_ART.width, height: STATUS_ART.height + spacing.sm }}>
           <RNHostView matchContents>

@@ -1,3 +1,4 @@
+import { Column, RNHostView } from '@expo/ui';
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 
@@ -5,36 +6,44 @@ import { radius, useNativeColors } from '@/shared/theme';
 
 import { colorIcons, type ColorIconName } from './color-icons';
 
-/** 타일 크기: 목록 행 36 = 그림 24 + 사방 6, 격자·배너 48 = 28 + 10, 설정 계정 카드 52 = 32 + 10. */
-const BADGES = {
-  md: { icon: 24, tile: 36, borderRadius: radius.md },
-  lg: { icon: 28, tile: 48, borderRadius: radius.lg },
-  xl: { icon: 32, tile: 52, borderRadius: radius.lg },
-} as const;
+/** 목록 행 앞 타일(설정·할 일·상단 이름표). */
+export const ICON_BADGE = 36;
+
+type IconBadgeProps = { icon: ColorIconName; size?: number; onWash?: boolean };
 
 /**
- * 둥근 아이콘 타일(할 일 행·상단 이름표 `md`, 바로가기·배너 `lg`). 같은 크기라 여러 카드의 타일이 한 세로줄에 맞는다.
- * 여러 색 그림 + 늘 같은 무채색 바탕(토스·SOL 전체 메뉴): 색은 그림이 맡는다. `onWash`는 색 바탕(공지 배너) 위의 흰 타일.
+ * 둥근 아이콘 타일: 여러 색 그림 + 늘 같은 무채색 바탕(토스·SOL 전체 메뉴). 색은 그림이 맡는다. `onWash`는 카드 밖(공지 배너의 색 면, 홈 상단 canvas) 위의 흰 타일.
  * 장식이라 뜻은 옆 글자가 전한다(스크린 리더에서 숨긴다).
  */
-export function IconBadge({ icon, size = 'md', onWash = false }: { icon: ColorIconName; size?: keyof typeof BADGES; onWash?: boolean }) {
+export function IconBadge({ icon, size = ICON_BADGE, onWash = false }: IconBadgeProps) {
   const colors = useNativeColors();
-  const badge = BADGES[size];
+  const image = Math.round(size * 0.62);
 
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={{
-        width: badge.tile,
-        height: badge.tile,
+        width: size,
+        height: size,
         alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: badge.borderRadius,
+        borderRadius: size > ICON_BADGE ? radius.lg : radius.md,
         borderCurve: 'continuous',
         backgroundColor: onWash ? colors.card : colors.tonal,
       }}>
-      <Image source={colorIcons[icon]} contentFit="contain" style={{ width: badge.icon, height: badge.icon }} />
+      <Image source={colorIcons[icon]} contentFit="contain" style={{ width: image, height: image }} />
     </View>
+  );
+}
+
+/** `@expo/ui` 트리(설정 행, 로그인 도움말)에 넣는 `IconBadge`. 크기를 명시해야 `matchContents`가 0으로 줄지 않는다(`BrandLogoHost`와 같음). */
+export function IconBadgeHost({ size = ICON_BADGE, ...props }: IconBadgeProps) {
+  return (
+    <Column style={{ width: size, height: size }}>
+      <RNHostView matchContents>
+        <IconBadge size={size} {...props} />
+      </RNHostView>
+    </Column>
   );
 }

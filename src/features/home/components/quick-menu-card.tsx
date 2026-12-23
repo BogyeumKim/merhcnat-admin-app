@@ -47,7 +47,7 @@ export function QuickMenuCard({ items }: { items: readonly QuickMenuItem[] }) {
               borderRadius: radius.lg,
               overflow: 'hidden',
             }}>
-            <IconBadge icon={item.icon} size="lg" />
+            <IconBadge icon={item.icon} size={48} />
             <AppText variant="caption" center={!list} style={list ? { flex: 1 } : undefined}>
               {item.label}
             </AppText>

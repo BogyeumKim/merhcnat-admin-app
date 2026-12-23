@@ -5,7 +5,6 @@ import { useBiometricSettingsRow, useConfirmSignOut } from '@/features/auth';
 import { SUPPORTED_LANGUAGES, useTranslation, type Language } from '@/shared/i18n';
 import { appVersionLabel } from '@/shared/lib/app-version';
 import { spacing } from '@/shared/theme';
-import { icons } from '@/shared/ui/icons';
 import { InfoRows } from '@/shared/ui/info-rows';
 import { LIST_ROW_INSET } from '@/shared/ui/list-row-metrics';
 import { NativeText } from '@/shared/ui/native-text';
@@ -44,20 +43,20 @@ export default function SettingsScreen() {
             title={t('settings.general')}
             rows={[
               {
-                icon: { name: icons.language, tone: 'indigo' },
+                icon: 'language',
                 label: t('settings.language'),
                 value: LANGUAGE_NAMES[settings.language],
                 menu: { options: LANGUAGE_OPTIONS, selected: settings.language, onSelect: settings.changeLanguage },
                 testID: 'settings-language',
               },
               {
-                icon: { name: icons.hideAmounts, tone: 'teal' },
+                icon: 'hideAmounts',
                 label: t('settings.hideAmounts'),
                 toggle: { value: settings.amountsHidden, onValueChange: settings.setAmountsHidden },
                 testID: 'settings-hide-amounts',
               },
               {
-                icon: { name: icons.notifications, tone: 'amber' },
+                icon: 'notifications',
                 label: t('settings.appNotifications'),
                 value: settings.pushLabel,
                 onPress: settings.openSystemSettings,
@@ -76,13 +75,13 @@ export default function SettingsScreen() {
           title={t('settings.accountSecurity')}
           rows={[
             {
-              icon: { name: icons.password, tone: 'violet' },
+              icon: 'password',
               label: t('settings.changePassword'),
               onPress: settings.openChangePassword,
               testID: 'settings-change-password',
             },
             {
-              icon: { name: icons.biometric, tone: 'green' },
+              icon: 'biometric',
               label: t('settings.biometricLogin'),
               value: biometric.value,
               onPress: biometric.open,
@@ -93,13 +92,13 @@ export default function SettingsScreen() {
         <InfoRows
           variant="settings"
           title={t('settings.about')}
-          rows={[{ icon: { name: icons.appInfo, tone: 'neutral' }, label: t('settings.version'), value: appVersionLabel() }]}
+          rows={[{ icon: 'device', label: t('settings.version'), value: appVersionLabel() }]}
         />
         {/* 로그아웃은 마지막 묶음(2026-12-06 사용자 결정, 웹 전체메뉴 로그아웃도 유지). 같은 확인 대화상자(`useConfirmSignOut`). */}
         <InfoRows
           variant="settings"
           rows={[
-            { icon: { name: icons.signOut, tone: 'neutral' }, label: t('menu.signOut'), onPress: confirmSignOut, action: true, testID: 'settings-sign-out' },
+            { icon: 'signOut', label: t('menu.signOut'), onPress: confirmSignOut, action: true, testID: 'settings-sign-out' },
           ]}
         />
       </TabScreen>

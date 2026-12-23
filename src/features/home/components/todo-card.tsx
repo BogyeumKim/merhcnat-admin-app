@@ -48,7 +48,7 @@ export function TodoCard({ items, notice }: { items: readonly TodoItem[]; notice
               accessible
               accessibilityLabel={`${t('home.todoEmpty')}, ${t('home.todoEmptyHint')}`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm + spacing.xs, paddingVertical: ROW_PADDING }}>
-              <IconBadge icon="done" size="lg" />
+              <IconBadge icon="done" size={48} />
               <View style={{ flex: 1, gap: spacing.xxs }}>
                 <AppText variant="label">{t('home.todoEmpty')}</AppText>
                 <AppText variant="subhead" tone="secondary">

@@ -2,10 +2,11 @@ import { Column, Row } from '@expo/ui';
 
 import { useTranslation } from '@/shared/i18n';
 import { radius, spacing, useNativeColors } from '@/shared/theme';
+import type { ColorIconName } from '@/shared/ui/color-icons';
 import { DecorativeIcon } from '@/shared/ui/decorative-icon';
 import { Divider } from '@/shared/ui/divider';
 import { FILL_ROW } from '@/shared/ui/fill-row';
-import { IconTile } from '@/shared/ui/icon-tile';
+import { IconBadgeHost } from '@/shared/ui/icon-badge';
 import { icons } from '@/shared/ui/icons';
 import { EXPAND_SIZE } from '@/shared/ui/list-row-metrics';
 import { NativeText } from '@/shared/ui/native-text';
@@ -18,13 +19,13 @@ const TILE = 32;
 const ROW_PADDING = spacing.sm + spacing.xs;
 
 const ITEM_ICON = {
-  id: { icon: icons.userId, tone: 'indigo' },
-  pw: { icon: icons.password, tone: 'violet' },
-  lock: { icon: icons.lock, tone: 'amber' },
-  phone: { icon: icons.device, tone: 'teal' },
-  otp: { icon: icons.totp, tone: 'violet' },
-  signUp: { icon: icons.signUp, tone: 'green' },
-} as const satisfies Record<HelpItemId, unknown>;
+  id: 'userId',
+  pw: 'password',
+  lock: 'accountLock',
+  phone: 'device',
+  otp: 'code',
+  signUp: 'signUp',
+} as const satisfies Record<HelpItemId, ColorIconName>;
 
 /**
  * 도움말 시트의 질문 하나: 위쪽 헤어라인 + 쉐브론이 있는 행이며, 열린 항목은 답변과 준비물을 보여준다.
@@ -45,7 +46,7 @@ export function HelpItem({ id, open, onToggle }: { id: HelpItemId; open: boolean
         <PressableBox testID={`help-${id}`} onPress={onToggle} label={title} value={state} style={{ width: '100%', paddingVertical: ROW_PADDING }}>
           {/* 폭은 `FILL_ROW` 제목 열이 채운다(퍼센트는 iOS 버튼 라벨 안에서 풀리지 않음, `PressableBox`): 셰브런이 행 끝에 붙는다. */}
           <Row alignment="center" spacing={spacing.sm + spacing.xs}>
-            <IconTile {...ITEM_ICON[id]} size={TILE} />
+            <IconBadgeHost icon={ITEM_ICON[id]} size={TILE} />
             <Column modifiers={FILL_ROW}>
               <NativeText variant="headline">{title}</NativeText>
             </Column>
