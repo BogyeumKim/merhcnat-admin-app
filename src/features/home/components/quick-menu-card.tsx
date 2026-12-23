@@ -5,18 +5,19 @@ import { useTranslation } from '@/shared/i18n';
 import { radius, spacing, useWindowLayout } from '@/shared/theme';
 import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
-import type { DecorativeIconProps } from '@/shared/ui/decorative-icon.types';
+import type { ColorIconName } from '@/shared/ui/color-icons';
+import { IconBadge } from '@/shared/ui/icon-badge';
 
-import { CardTitle, HomeCard, IconBadge, type IconTone } from './home-card';
+import { CardTitle, HomeCard } from './home-card';
 import { gridColumns } from '../model/charts';
 
-export type QuickMenuItem = { key: string; icon: DecorativeIconProps['name']; tone: IconTone; label: string; onPress: () => void };
+export type QuickMenuItem = { key: string; icon: ColorIconName; label: string; onPress: () => void };
 
 /** 칸 하나의 최소 폭(라벨 네다섯 글자). 큰 글꼴에서는 배율만큼 넓어져 4 → 2칸, 그보다 좁으면 한 줄에 하나인 목록이 된다. */
 const MIN_CELL = 60;
 const COLUMNS = [4, 2] as const;
 
-/** 바로가기 격자(토스·SOL 전체 메뉴): 범주 색 배지 + 라벨. 모든 계정이 쓸 수 있는 웹 화면만 둔다. */
+/** 바로가기 격자(토스·SOL 전체 메뉴): 여러 색 그림 + 라벨. 모든 계정이 쓸 수 있는 웹 화면만 둔다. */
 export function QuickMenuCard({ items }: { items: readonly QuickMenuItem[] }) {
   const { t } = useTranslation();
   const { fontScale } = useWindowLayout();
@@ -46,7 +47,7 @@ export function QuickMenuCard({ items }: { items: readonly QuickMenuItem[] }) {
               borderRadius: radius.lg,
               overflow: 'hidden',
             }}>
-            <IconBadge icon={item.icon} tone={item.tone} size="lg" />
+            <IconBadge icon={item.icon} size="lg" />
             <AppText variant="caption" center={!list} style={list ? { flex: 1 } : undefined}>
               {item.label}
             </AppText>

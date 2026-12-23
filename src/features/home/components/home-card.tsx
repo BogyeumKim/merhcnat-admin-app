@@ -2,10 +2,8 @@ import type { PropsWithChildren } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { radius, spacing, useNativeColors } from '@/shared/theme';
-import { AppIcon } from '@/shared/ui/app-icon';
 import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
-import type { DecorativeIconProps } from '@/shared/ui/decorative-icon.types';
 
 /**
  * 카드 모양 단계: 모서리는 웹 탭 카드와 같은 16(대표 카드 `HeroSurface`도 같다).
@@ -82,47 +80,6 @@ export function CardAction({ label, onPress, testID, onHero = false }: { label: 
         {label}
       </AppText>
     </AppPressable>
-  );
-}
-
-/** 배지 크기: 목록 행 36 = 글리프 20 + 사방 8, 격자·배너 48 = 24 + 12. */
-const BADGES = {
-  md: { icon: 20, padding: spacing.sm, borderRadius: radius.md },
-  lg: { icon: 24, padding: spacing.sm + spacing.xs, borderRadius: radius.lg },
-} as const;
-
-/** 콘텐츠 아이콘의 범주 색(`colors.ts` `category*`). `neutral`은 도구·이동 아이콘(`tonal` 위 `secondaryText`). */
-type Category = 'violet' | 'indigo' | 'teal' | 'amber' | 'green' | 'neutral';
-/** 배지 색조: 범주, 바로 봐야 하는 일(`danger`), 같은 색 면 위에 놓는 뒤집힌 배지(`amberSolid`, 공지 배너). */
-export type IconTone = 'danger' | 'amberSolid' | Category;
-
-type Palette = ReturnType<typeof useNativeColors>;
-
-/** 색조 → [글리프, 바탕] 토큰. 범주 색은 아이콘 전용이다(링크·선택 상태·본문 글자에 쓰지 않는다). */
-const TONE_COLORS = {
-  danger: ['danger', 'dangerSurface'],
-  violet: ['categoryViolet', 'categoryVioletSurface'],
-  indigo: ['categoryIndigo', 'categoryIndigoSurface'],
-  teal: ['categoryTeal', 'categoryTealSurface'],
-  amber: ['categoryAmber', 'categoryAmberSurface'],
-  amberSolid: ['card', 'categoryAmber'],
-  green: ['categoryGreen', 'categoryGreenSurface'],
-  neutral: ['secondaryText', 'tonal'],
-} as const satisfies Record<IconTone, readonly [keyof Palette, keyof Palette]>;
-
-/**
- * 둥근 아이콘 배지(할 일 행·상단 이름표 `md`, 바로가기·배너 `lg`). 같은 크기라 여러 카드의 배지가 한 세로줄에 맞는다.
- * 바탕은 색조의 옅은 면, 글리프는 색조 색(토스 홈처럼 범주마다 색). 빨강 글리프는 `danger`에만 쓴다.
- */
-export function IconBadge({ icon, tone = 'neutral', size = 'md' }: { icon: DecorativeIconProps['name']; tone?: IconTone; size?: keyof typeof BADGES }) {
-  const colors = useNativeColors();
-  const [glyph, surface] = TONE_COLORS[tone];
-  const badge = BADGES[size];
-
-  return (
-    <View style={{ padding: badge.padding, borderRadius: badge.borderRadius, borderCurve: 'continuous', backgroundColor: colors[surface] }}>
-      <AppIcon name={icon} size={badge.icon} color={colors[glyph]} />
-    </View>
   );
 }
 

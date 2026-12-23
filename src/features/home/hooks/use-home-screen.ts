@@ -7,7 +7,6 @@ import { asApiError } from '@/shared/api/errors';
 import { useCurrentLanguage, useTranslation } from '@/shared/i18n';
 import { useRunOnce } from '@/shared/lib/use-run-once';
 import { useAmountsHidden, useSetAmountsHidden } from '@/shared/model/hide-amounts-store';
-import { icons } from '@/shared/ui/icons';
 import { showErrorToast } from '@/shared/ui/toast';
 
 import { useHomeCharts } from './use-home-charts';
@@ -183,46 +182,42 @@ export function useHomeScreen() {
   const preview = HOME_DUMMY ? dummyDashboardPreview(today) : EMPTY_PREVIEW;
   const charts = useHomeCharts({ summary, preview, today, hidden: amountsHidden, amount });
 
-  // 바로가기: 모든 계정이 쓸 수 있는 웹 화면만(결제 요청·현금영수증·선지급은 일부 계정만 써서 넣지 않는다, 2026-12-22 사용자 결정). 색은 웹 메뉴와 같은 범주.
+  // 바로가기: 모든 계정이 쓸 수 있는 웹 화면만(결제 요청·현금영수증·선지급은 일부 계정만 써서 넣지 않는다, 2026-12-22 사용자 결정). 그림은 웹 메뉴와 같다(`colorIcons`).
   const quickMenu: QuickMenuItem[] = (
     [
-      { key: 'transactions', icon: icons.transactions, tone: 'violet', path: WEB_PATHS.transactions },
-      { key: 'settlementCalendar', icon: icons.settlementCalendar, tone: 'indigo', path: WEB_PATHS.settlementHistory },
-      { key: 'salesReport', icon: icons.salesReport, tone: 'violet', path: WEB_PATHS.salesReport },
-      { key: 'depositReport', icon: icons.depositReport, tone: 'indigo', path: WEB_PATHS.depositReport },
-      { key: 'vatReport', icon: icons.vatReport, tone: 'teal', path: WEB_PATHS.vatReport },
-      { key: 'documents', icon: icons.documents, tone: 'teal', path: WEB_PATHS.documents },
-      { key: 'merchantInfo', icon: icons.storeStatus, tone: 'violet', path: WEB_PATHS.merchantInfo },
-      { key: 'faq', icon: icons.faq, tone: 'indigo', path: WEB_PATHS.faq },
+      { key: 'transactions', icon: 'transactions', path: WEB_PATHS.transactions },
+      { key: 'settlementCalendar', icon: 'settlementCalendar', path: WEB_PATHS.settlementHistory },
+      { key: 'salesReport', icon: 'salesReport', path: WEB_PATHS.salesReport },
+      { key: 'depositReport', icon: 'depositReport', path: WEB_PATHS.depositReport },
+      { key: 'vatReport', icon: 'vatReport', path: WEB_PATHS.vatReport },
+      { key: 'documents', icon: 'documents', path: WEB_PATHS.documents },
+      { key: 'merchantInfo', icon: 'store', path: WEB_PATHS.merchantInfo },
+      { key: 'faq', icon: 'faq', path: WEB_PATHS.faq },
     ] as const
   ).map(({ path, ...item }) => ({ ...item, label: t(`home.quick.${item.key}`), onPress: () => openWebTab(path) }));
 
   // "확인할 일": 0이 아닌 항목과 가맹점 상태 이상만. 첫 로딩 실패면 비운다(카드는 `todoNotice` 한 줄).
-  // 배지 색조(범주): 실패 danger, 취소 요청 violet, 지급보류 indigo(정산), 가맹점 상태 amber(`colors.ts` 범주 색).
   const todos: TodoItem[] = failed
     ? []
     : (
         [
           {
             key: 'failed',
-            icon: icons.paymentFailed,
-            category: 'danger',
+            icon: 'paymentFailed',
             label: t('home.todoFailed'),
             count: summary?.failedCount ?? 0,
             onPress: () => openWebTab(WEB_PATHS.todayFailed),
           },
           {
             key: 'cancel-requests',
-            icon: icons.cancelRequest,
-            category: 'violet',
+            icon: 'cancelRequest',
             label: t('home.todoCancelRequests'),
             count: summary?.pendingCancelRequestCount ?? 0,
             onPress: () => openWebTab(WEB_PATHS.cancelRequests),
           },
           {
             key: 'payout-holds',
-            icon: icons.payoutHold,
-            category: 'indigo',
+            icon: 'payoutHold',
             label: t('home.todoPayoutHolds'),
             count: preview.payoutHoldCount,
             onPress: () => openWebTab(WEB_PATHS.payoutHolds),
@@ -231,8 +226,7 @@ export function useHomeScreen() {
             ? [
                 {
                   key: 'store-status',
-                  icon: icons.storeStatus,
-                  category: 'amber',
+                  icon: 'store',
                   label: t('home.todoStoreCheck'),
                   onPress: () => openWebTab(WEB_PATHS.merchantInfo),
                 } satisfies TodoItem,
