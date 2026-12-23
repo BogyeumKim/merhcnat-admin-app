@@ -27,7 +27,7 @@ import { compareSales } from '../model/sales-math';
 import { useHomeSummaryData } from '../queries/use-home-summary-data';
 
 /** 릴리스 빌드의 서버 계약 전 값: 없음(할 일 행이 생기지 않고, 입금 띠·결제 수단은 같은 배치의 빈 상태). */
-const EMPTY_PREVIEW: DashboardPreview = { payoutHoldCount: 0, unreadCount: 0, deposits: [], paymentMix: null };
+const EMPTY_PREVIEW: DashboardPreview = { payoutHoldCount: 0, unreadCount: 0, deposits: [] };
 /** 차트가 처음 나타나는 움직임(280ms)이 끝난 뒤. 이후 카드가 다시 그려져도(접기·펴기) 되풀이하지 않는다. */
 const REVEAL_MS = 400;
 

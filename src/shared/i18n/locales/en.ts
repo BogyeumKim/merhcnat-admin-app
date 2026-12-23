@@ -342,8 +342,6 @@ export const en = {
       title: "Today's payment methods",
       credit: 'Credit card',
       debit: 'Debit card',
-      easyPay: 'Mobile pay',
-      transfer: 'Bank transfer',
       other: 'Other',
       preparing: 'Sales by payment method are coming soon',
       empty: 'No payments yet today',

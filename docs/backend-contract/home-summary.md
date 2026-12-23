@@ -35,6 +35,7 @@
 | `yesterdaySalesToNow` | int(원) | 오늘 매출 카드의 "어제 이 시간보다 +N원"(어제 0시부터 지금 시각까지의 매출, 2026-12-06부터 차액) | 문구 생략 |
 | `weeklySales` | `[{date, amount}]` 7개, 오래된 순, 마지막이 오늘. `amount`는 순매출이라 음수일 수 있음 | 오늘 매출 카드의 최근 7일 막대(2026-12-23부터 다시 읽음. 위 예시는 한 개로 줄임) | 막대 없이 요일 칸만, 합계 "-". 7개가 아니거나 모양이 틀려도 같다 |
 | `failedCount` | int | "확인할 일" 카드의 "오늘 결제 실패 N건"(누르면 웹 `/transactions/failed?period=today`) | 0이면 행 숨김, 없으면 "준비 중" 한 줄 |
+| `paymentMix` | `{credit, debit, other}` int | "오늘 결제 수단" 카드(합 = `todaySales`, 취소가 더 많은 묶음은 음수, 신용·체크로 나눌 수 없는 것은 모두 `other`) | 없으면 "준비 중" |
 | `pendingCancelRequestCount` | int | "확인할 일" 카드의 "처리 중인 취소 요청 N건"(누르면 웹 `/transactions/cancel-requests`) | 0이면 행 숨김, 없으면 "준비 중" 한 줄. 두 항목 모두 0이면 카드에 "확인할 일이 없어요" |
 | `store` | `{ normal: boolean }` | `normal: false`면 "확인할 일"에 "가맹점 상태 확인 필요" 행(웹 가맹점 정보로 이동) | 행 없음 |
 
@@ -51,5 +52,4 @@
 | 제안 필드 | 형식 | 쓰는 곳 |
 |---|---|---|
 | `deposits` | `[{date, amount}]` 이번 주 월–금(주말에는 다음 주)의 입금일별 금액, 없는 날은 생략 | 정산 카드의 요일 띠. 지금은 `nextDepositAmount` 하루만 실제 값 |
-| `paymentMix` | `{credit, debit, easyPay, transfer, other}` 오늘 매출의 결제 수단별 금액(원, 합 = `todaySales`) | 결제 수단 카드 |
 | `payoutHoldCount`, `unreadCount` | int | 확인할 일 "미입금·지급보류", 종의 읽지 않음 점 |

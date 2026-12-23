@@ -348,8 +348,6 @@ export const ko: typeof en = {
       title: '오늘 결제 수단',
       credit: '신용카드',
       debit: '체크카드',
-      easyPay: '간편결제',
-      transfer: '계좌이체',
       other: '그 외',
       preparing: '결제 수단별 매출은 준비 중이에요',
       empty: '오늘은 아직 결제가 없어요',

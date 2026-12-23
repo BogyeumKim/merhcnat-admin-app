@@ -8,9 +8,9 @@ import type { PaymentMixView } from '../components/payment-mix-card';
 import type { SettlementWeekView } from '../components/settlement-week';
 import type { WeekView } from '../components/week-chart';
 import { businessWeek, emptyWeek, hiddenWeekBars, mixShares, pairRatios, weekBars } from '../model/charts';
-import { MIX_KEYS, type DashboardPreview } from '../model/dashboard-preview';
+import type { DashboardPreview } from '../model/dashboard-preview';
 import { formatCompact, formatDay, formatMonth, formatWeekday } from '../model/format';
-import type { HomeSummary } from '../model/schemas';
+import { MIX_KEYS, type HomeSummary } from '../model/schemas';
 
 type Input = {
   summary: HomeSummary | undefined;
@@ -102,11 +102,11 @@ export function useHomeCharts({ summary, preview, today, hidden, amount }: Input
     summary: `${monthRows[1].label}, ${amount(lastMonth).spoken}`,
   };
 
-  // 첫 로딩이 실패하면 미리보기 값도 보이지 않는다(다른 카드와 같은 "-").
-  const mix = summary ? preview.paymentMix : null;
+  const mix = summary?.paymentMix;
   const amounts = MIX_KEYS.map((key) => mix?.[key] ?? 0);
   const shares = mixShares(amounts);
-  const paid = shares.some((share) => share > 0);
+  // 취소만 있어 음수인 날은 "결제가 없어요"가 아니다(막대만 비고 금액은 보인다).
+  const noSales = amounts.every((value) => value === 0);
   const mixRows = MIX_KEYS.map((key, index) => ({
     key,
     label: t(`home.mix.${key}`),
@@ -114,7 +114,7 @@ export function useHomeCharts({ summary, preview, today, hidden, amount }: Input
     percent: !mix ? '' : hidden ? t('home.hiddenPart') : t('home.mix.percent', { percent: shares[index] }),
     share: hidden ? 0 : (shares[index] ?? 0),
   }));
-  const mixHint = !summary || paid ? undefined : t(mix ? 'home.mix.empty' : 'home.mix.preparing');
+  const mixHint = !summary || (mix && !noSales) ? undefined : t(mix ? 'home.mix.empty' : 'home.mix.preparing');
   const paymentMix: PaymentMixView = {
     title: t('home.mix.title'),
     hint: mixHint,

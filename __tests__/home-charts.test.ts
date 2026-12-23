@@ -79,3 +79,10 @@ test('금액 숨김: 막대는 모두 같은 높이·같은 색이라 어느 날
   expect(neutral).toBe(true);
   expect(new Set(bars.map((bar) => JSON.stringify(bar))).size).toBe(1);
 });
+
+test('결제 수단: 모양이 틀리면 없는 것으로 보고 나머지 요약은 살린다', () => {
+  const summary = { storeName: '가', todaySales: 100, approvalCount: 1, cancellationCount: 0, monthSales: 100 };
+  const paymentMix = { credit: 150, debit: -50, other: 0 };
+  expect(homeSummarySchema.parse({ ...summary, paymentMix }).paymentMix).toEqual(paymentMix);
+  expect(homeSummarySchema.parse({ ...summary, paymentMix: { credit: 100 } })).toMatchObject({ todaySales: 100, paymentMix: undefined });
+});

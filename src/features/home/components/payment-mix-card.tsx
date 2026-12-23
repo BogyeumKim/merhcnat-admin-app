@@ -5,7 +5,7 @@ import { AppText } from '@/shared/ui/app-text';
 
 import { HomeCard } from './home-card';
 import { Reveal } from './reveal';
-import type { MixKey } from '../model/dashboard-preview';
+import type { MixKey } from '../model/schemas';
 
 export type PaymentMixView = {
   title: string;
@@ -16,7 +16,7 @@ export type PaymentMixView = {
 };
 
 /** 수단마다 고정 색: 금액 순서가 바뀌어도 같은 수단은 같은 색이다. */
-const MIX_COLORS = { credit: 'chart1', debit: 'chart2', easyPay: 'chart3', transfer: 'chart4', other: 'fieldBorder' } as const satisfies Record<
+const MIX_COLORS = { credit: 'chart1', debit: 'chart2', other: 'fieldBorder' } as const satisfies Record<
   MixKey,
   keyof ReturnType<typeof useNativeColors>
 >;

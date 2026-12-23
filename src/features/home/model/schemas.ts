@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+/** 오늘 결제 수단 묶음(서버 `paymentMix`의 키). 간편결제·계좌이체 등 신용·체크로 나눌 수 없는 것은 모두 `other`. */
+export const MIX_KEYS = ['credit', 'debit', 'other'] as const;
+export type MixKey = (typeof MIX_KEYS)[number];
+
 /** `GET /api/home/summary` `data` (docs/backend-contract/home-summary.md). 금액은 원 단위 정수. */
 /** 홈 공지 행이 가리키는 공지(누르면 웹 공지 상세). `date`는 계약에 있지만 앱은 쓰지 않는다. */
 const noticeRefSchema = z.object({ id: z.string(), title: z.string(), date: z.string().nullish() });
@@ -29,6 +33,11 @@ export const homeSummarySchema = z.object({
    */
   weeklySales: z
     .array(z.object({ date: z.iso.date(), amount: z.number().int() }))
+    .nullish()
+    .catch(undefined),
+  /** 선택. 오늘 매출의 결제 수단별 금액(합 = `todaySales`). 취소가 더 많은 묶음은 음수다. 모양이 틀리면 없는 것으로 본다(`weeklySales`와 같은 이유). */
+  paymentMix: z
+    .object({ credit: z.number().int(), debit: z.number().int(), other: z.number().int() })
     .nullish()
     .catch(undefined),
   /** 아래 블록은 선택 사항: 서버가 보내지 않아도 카드는 그대로 두고 카드 안 빈 상태를 보인다(모든 계정 같은 틀). */

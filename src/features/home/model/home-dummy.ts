@@ -12,6 +12,7 @@ import type { HomeSummary } from './schemas';
  * - 다음 정산 = 오늘 이후 첫 평일과 웹 정산 더미의 오늘 입금 예정액. 보류 1건은 웹 정산 더미와 같다.
  * 날짜는 기기 시간대의 오늘을 기준으로 매번 만든다(어느 날 열어도 "오늘"이 실제 달력과 맞다). 상호는 서버 콘텐츠라 번역하지 않는다.
  * 금액은 예시임을 알 수 있는 둥근 값(웹 더미와 같은 값)만 쓰고, 가맹점·사람을 가리키는 값은 넣지 않는다.
+ * 공지는 넣지 않는다: 웹 공지 상세가 실제 서버 공지만 열어서, 개발 빌드도 서버 값을 쓴다(`fetchHomeSummary`).
  * 쓰는 곳은 개발 빌드뿐이다(`api/home-api.ts`의 `HOME_DUMMY = __DEV__`). 릴리스는 서버 값, 서버 계약 전 값은 0.
  */
 
@@ -103,12 +104,10 @@ export function dummyHomeSummary(asOf: number): HomeSummary {
     lastMonthSalesToDate: lastMonth,
     yesterdaySalesToNow: 1_090_000,
     weeklySales: DAILY_SALES.slice(-7).map((amount, index) => ({ date: daysAgo(asOf, 6 - index), amount })),
+    paymentMix: { credit: 680_000, debit: 310_000, other: 260_000 },
     failedCount: 1,
     pendingCancelRequestCount: 1,
     store: { normal: true },
-    // 웹 공지 더미의 같은 글(id·제목, 웹 `notice-dummy.ts`): 가장 최근 일반 공지와 무이자 할부 안내.
-    latestNotice: { id: 'notice-1', title: '[예시] 문자 결제 요청 기능 개선 (샘플 공지 1)' },
-    installmentNotice: { id: 'notice-installment-202612', title: '[예시] 12월 카드사 무이자 할부 안내' },
   };
 }
 
@@ -118,6 +117,5 @@ export function dummyDashboardPreview(today: string): DashboardPreview {
     payoutHoldCount: 1,
     unreadCount: 3,
     deposits: DEPOSITS_BY_OFFSET.map(([offset, amount]) => ({ date: shiftDate(today, offset), amount })).filter(({ date }) => !isWeekend(date)),
-    paymentMix: { credit: 680_000, debit: 310_000, easyPay: 160_000, transfer: 60_000, other: 40_000 },
   };
 }
