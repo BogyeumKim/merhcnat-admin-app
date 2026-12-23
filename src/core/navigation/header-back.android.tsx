@@ -8,14 +8,14 @@ import { icons } from '@/shared/ui/icons';
 
 const TARGET = 48;
 const GLYPH = 24;
-/** 터치 영역은 48이지만 화살표는 툴바 시작 여백(16)에 맞춘다. */
+/** 툴바는 시작 여백(16) 밖의 터치를 받지 않아 48 영역을 모두 안쪽에 두고, 화살표만 시작 쪽에 붙인다. */
 const STYLE = {
   width: TARGET,
   height: TARGET,
-  marginStart: -(TARGET - GLYPH) / 2,
+  paddingStart: 4,
   borderRadius: TARGET / 2,
   overflow: 'hidden',
-  alignItems: 'center',
+  alignItems: 'flex-start',
   justifyContent: 'center',
 } as const;
 
