@@ -414,6 +414,7 @@ export const ko: typeof en = {
       lastMonth: '{{month}} 같은 날까지',
     },
     todoTitle: '확인할 일',
+    todoPreparing: '결제 실패·취소 요청 건수는 준비 중이에요',
     todoEmpty: '지금은 확인할 일이 없어요',
     todoEmptyHint: '결제 실패·취소 요청이 생기면 보여 드릴게요',
     todoCancelRequests: '처리 중인 취소 요청',

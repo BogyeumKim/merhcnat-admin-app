@@ -34,8 +34,8 @@
 | `lastMonthSalesToDate` | int(원) | 이번 달 매출 타일의 "지난달 같은 날보다 N% 많아요/적어요" | "M월 1일부터 오늘까지" |
 | `yesterdaySalesToNow` | int(원) | 오늘 매출 카드의 "어제 이 시간보다 +N원"(어제 0시부터 지금 시각까지의 매출, 2026-12-06부터 차액) | 문구 생략 |
 | `weeklySales` | `[{date, amount}]` 7개, 오래된 순, 마지막이 오늘. `amount`는 순매출이라 음수일 수 있음 | 오늘 매출 카드의 최근 7일 막대(2026-12-23부터 다시 읽음. 위 예시는 한 개로 줄임) | 막대 없이 요일 칸만, 합계 "-". 7개가 아니거나 모양이 틀려도 같다 |
-| `failedCount` | int | "확인할 일" 카드의 "오늘 결제 실패 N건"(누르면 웹 `/transactions/failed?period=today`) | 0 또는 없음이면 행 숨김 |
-| `pendingCancelRequestCount` | int | "확인할 일" 카드의 "처리 중인 취소 요청 N건"(누르면 웹 `/transactions/cancel-requests`) | 0 또는 없음이면 행 숨김. 두 항목 모두 0이면 카드에 "확인할 일이 없어요" |
+| `failedCount` | int | "확인할 일" 카드의 "오늘 결제 실패 N건"(누르면 웹 `/transactions/failed?period=today`) | 0이면 행 숨김, 없으면 "준비 중" 한 줄 |
+| `pendingCancelRequestCount` | int | "확인할 일" 카드의 "처리 중인 취소 요청 N건"(누르면 웹 `/transactions/cancel-requests`) | 0이면 행 숨김, 없으면 "준비 중" 한 줄. 두 항목 모두 0이면 카드에 "확인할 일이 없어요" |
 | `store` | `{ normal: boolean }` | `normal: false`면 "확인할 일"에 "가맹점 상태 확인 필요" 행(웹 가맹점 정보로 이동) | 행 없음 |
 
 - 2026-12-07 서버 계약 확정: 앱이 임시로 정했던 `notices:[{id,title,category}]`는 쓰지 않고 `latestNotice`·`installmentNotice` 두 필드로 받는다. 앱은 `date`를 쓰지 않는다.

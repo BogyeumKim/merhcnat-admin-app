@@ -406,6 +406,7 @@ export const en = {
       lastMonth: '{{month}}, same period',
     },
     todoTitle: 'To do',
+    todoPreparing: 'Failed payment and cancellation request counts are coming soon',
     todoEmpty: 'Nothing to check right now',
     todoEmptyHint: 'Failed payments and cancellation requests will show up here',
     todoCancelRequests: 'Cancellation requests in progress',

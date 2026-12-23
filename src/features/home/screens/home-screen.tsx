@@ -92,7 +92,7 @@ export default function HomeScreen() {
                   />,
                   t('home.loading'),
                 ),
-                todo: loaded('todo', <TodoCard items={home.todos} />),
+                todo: loaded('todo', <TodoCard items={home.todos} notice={home.todoNotice} />),
                 settlement: loaded(
                   'settlement',
                   <AmountCard

@@ -197,10 +197,10 @@ export function useHomeScreen() {
     ] as const
   ).map(({ path, ...item }) => ({ ...item, label: t(`home.quick.${item.key}`), onPress: () => openWebTab(path) }));
 
-  // "확인할 일": 0이 아닌 항목과 가맹점 상태 이상만. 첫 로딩 실패면 `null`(카드는 "불러오지 못했어요" 한 줄).
+  // "확인할 일": 0이 아닌 항목과 가맹점 상태 이상만. 첫 로딩 실패면 비운다(카드는 `todoNotice` 한 줄).
   // 배지 색조(범주): 실패 danger, 취소 요청 violet, 지급보류 indigo(정산), 가맹점 상태 amber(`colors.ts` 범주 색).
-  const todos: TodoItem[] | null = failed
-    ? null
+  const todos: TodoItem[] = failed
+    ? []
     : (
         [
           {
@@ -240,6 +240,9 @@ export function useHomeScreen() {
             : []),
         ] satisfies TodoItem[]
       ).filter((item) => item.count === undefined || item.count > 0);
+  // 서버가 건수를 보내지 않으면 "확인할 일이 없어요"라고 말하지 않는다(모르는 값을 0으로 단정하지 않음).
+  const countsUnknown = summary?.failedCount == null || summary.pendingCancelRequestCount == null;
+  const todoNotice = failed ? t('home.todoLoadFailed') : countsUnknown ? t('home.todoPreparing') : undefined;
 
   return {
     header,
@@ -253,6 +256,7 @@ export function useHomeScreen() {
     settlement,
     month,
     todos,
+    todoNotice,
     notices: { installment: noticeRow('installment'), latest: noticeRow('general') },
     /** 대표 카드 제목 옆 상태 글자: "14:40 기준" 또는 "불러오지 못했어요"(같은 자리, 배치 그대로). */
     status: failed ? t('home.loadFailedShort') : t('home.asOf', { time: formatClock(dataUpdatedAt) }),
