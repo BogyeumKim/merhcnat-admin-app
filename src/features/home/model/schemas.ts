@@ -8,7 +8,8 @@ const hoursSchema = z.array(z.number().int()).length(24);
 const noticeRefSchema = z.object({ id: z.string(), title: z.string(), date: z.string().nullish() });
 
 export const homeSummarySchema = z.object({
-  storeName: z.string(),
+  /** 최대 100자. 서버가 앞뒤 공백·줄바꿈을 지우지 않는다. */
+  storeName: z.string().trim(),
   /** 선택. 단일 가맹점 계정의 MID: 상단 상호를 누르면 웹 가맹점 정보 상세(`/menu/merchant-info/:mid`). 없으면 가맹점 정보 첫 화면. */
   merchantId: z.string().nullish(),
   /** 선택. 여러 가맹점 계정이 보는 가맹점 수: 홈 상단 "전체 가맹점" 옆. */
