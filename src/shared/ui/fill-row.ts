@@ -6,3 +6,6 @@ import type { FillRowModifiers } from './fill-row.types';
  * 이 기본 파일은 플랫폼 중립 폴백이다(iOS/Android는 각자 파일이 쓰인다).
  */
 export const FILL_ROW: FillRowModifiers = undefined;
+
+/** `FitRow`의 라벨 칸: 옆 값이 먼저 자기 폭을 받는다(플랫폼 파일 참고). */
+export const FILL_REST: FillRowModifiers = undefined;

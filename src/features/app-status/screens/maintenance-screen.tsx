@@ -31,6 +31,7 @@ export default function MaintenanceScreen() {
   return (
     <BlockingScreenLayout
       icon={icons.maintenance}
+      tone="indigo"
       title={t('maintenance.title')}
       description={t('maintenance.body')}
       details={rows.length > 0 ? <InfoRows rows={rows} /> : null}

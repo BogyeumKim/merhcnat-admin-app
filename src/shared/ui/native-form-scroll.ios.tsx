@@ -1,6 +1,6 @@
 import { Column } from '@expo/ui';
 import { ScrollView } from '@expo/ui/swift-ui';
-import { scrollDismissesKeyboard } from '@expo/ui/swift-ui/modifiers';
+import { scrollDismissesKeyboard, scrollEdgeEffectStyle } from '@expo/ui/swift-ui/modifiers';
 
 import { PINNED_FOOTER_MIN_HEIGHT, spacing, useWindowLayout } from '@/shared/theme';
 
@@ -8,7 +8,8 @@ import { FormColumn } from './form-column';
 import { FormFooter } from './form-footer';
 import type { NativeFormScrollProps } from './native-form-scroll.types';
 
-const SCROLL_MODIFIERS = [scrollDismissesKeyboard('interactively')];
+// 위 가장자리 `soft`: 기본값은 옆에 헤더가 놓이는 Duo에서 헤더 폭만큼 각진 밝은 네모로 보였다.
+const SCROLL_MODIFIERS = [scrollDismissesKeyboard('interactively'), scrollEdgeEffectStyle('soft', 'top')];
 
 /**
  * `Host` 안에 네이티브로 그리는 스크롤 폼 본문 (iOS).
@@ -33,7 +34,7 @@ export function NativeFormScroll({ children, layout, footer }: NativeFormScrollP
     <Column style={{ width: '100%', height: '100%' }}>
       <ScrollView modifiers={SCROLL_MODIFIERS}>
         <Column style={{ width: '100%' }}>
-          <FormColumn layout={layout} bottomPadding={inlineFooter ? 0 : spacing.md}>{children}</FormColumn>
+          <FormColumn layout={layout} bottomPadding={inlineFooter ? spacing.sm : spacing.md}>{children}</FormColumn>
           {inlineFooter ? footerBlock : null}
         </Column>
       </ScrollView>

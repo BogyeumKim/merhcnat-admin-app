@@ -8,6 +8,7 @@ import { IconButton } from '@/shared/ui/icon-button';
 import { icons } from '@/shared/ui/icons';
 import { NativeText } from '@/shared/ui/native-text';
 import { SheetFormScreen } from '@/shared/ui/sheet-form-screen';
+import { StatusHeader } from '@/shared/ui/status-header';
 import { SupportContactButtons } from '@/shared/ui/support-contact-buttons';
 
 import { TOP_BAR_GLYPH } from '../../shared/components/top-bar';
@@ -27,9 +28,8 @@ export function NoContactNotice({ onClose }: { onClose: () => void }) {
       footer={<SupportContactButtons />}>
       {/* 닫기는 제목 줄 끝 X(도움말 시트와 같음): 하단은 고객센터 두 버튼만 남겨 다음 행동을 분명히 한다. */}
       <Row alignment="start" spacing={spacing.sm} style={{ width: '100%' }}>
-        <Column spacing={spacing.sm} modifiers={FILL_ROW}>
-          <NativeText variant="title">{t('auth.noContact.title')}</NativeText>
-          <NativeText tone="secondary">{t('auth.noContact.body')}</NativeText>
+        <Column modifiers={FILL_ROW}>
+          <StatusHeader icon={icons.mail} tone="warning" title={t('auth.noContact.title')} body={t('auth.noContact.body')} />
         </Column>
         <IconButton
           icon={icons.close}

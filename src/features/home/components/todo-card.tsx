@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { View } from 'react-native';
 
 import { useTranslation } from '@/shared/i18n';
 import { spacing, useNativeColors } from '@/shared/theme';
@@ -9,7 +10,7 @@ import type { DecorativeIconProps } from '@/shared/ui/decorative-icon.types';
 import { icons } from '@/shared/ui/icons';
 import { DISCLOSURE_SIZE } from '@/shared/ui/list-row-metrics';
 
-import { CardTitle, EmptyLine, HomeCard, IconBadge, ROW_PADDING, RowDivider, type IconTone } from './home-card';
+import { CardTitle, HomeCard, IconBadge, ROW_PADDING, RowDivider, type IconTone } from './home-card';
 
 export type TodoItem = {
   key: string;
@@ -24,30 +25,42 @@ export type TodoItem = {
 
 /**
  * "확인할 일" 카드(Shopify·Stripe 홈의 할 일 목록): 0이 아닌 항목만 한 행씩(배지 + 문구 + 건수 + 쉐브론), 누르면 웹의 그 목록.
- * 항목을 고르는 것은 화면 훅이다(`useHomeScreen().todos`). 모두 0이거나 서버가 보내지 않아도 카드는 그대로 두고
- * 조용한 한 줄 "확인할 일이 없어요"를 보인다(토스·Stripe 할 일 목록의 빈 상태: 행동 버튼 없음). 뜻은 색만이 아니라 문구로 전한다.
- * `items`가 `null`이면 불러오지 못한 것: 같은 자리에 "확인할 일을 불러오지 못했어요"(다시 시도는 대표 카드의 ↻ 하나).
+ * 항목을 고르는 것은 화면 훅이다(`useHomeScreen().todos`). 모두 0이면 카드는 그대로 두고
+ * 초록 체크 배지와 두 줄 안내를 보인다(여기에 무엇이 나타나는지 알려 준다). 뜻은 색만이 아니라 문구로 전한다.
+ * `notice`는 할 일이 없다고 말할 수 없을 때의 한 줄이다(불러오지 못함, 서버가 건수를 아직 보내지 않음). 다시 시도는 대표 카드의 ↻ 하나.
  */
-export function TodoCard({ items }: { items: readonly TodoItem[] | null }) {
+export function TodoCard({ items, notice }: { items: readonly TodoItem[]; notice?: string }) {
   const { t } = useTranslation();
   const colors = useNativeColors();
 
   return (
     <HomeCard shape="list" gap={0}>
       <CardTitle title={t('home.todoTitle')} />
-      {items === null || items.length === 0 ? (
+      {items.length === 0 ? (
         <>
           <RowDivider />
-          {items === null ? (
-            <AppText testID="home-todo-failed" variant="subhead" tone="secondary" style={{ paddingVertical: ROW_PADDING }}>
-              {t('home.todoLoadFailed')}
+          {notice ? (
+            <AppText testID="home-todo-notice" variant="subhead" tone="secondary" style={{ paddingVertical: ROW_PADDING }}>
+              {notice}
             </AppText>
           ) : (
-            <EmptyLine testID="home-todo-empty" icon={icons.emptyTodo} text={t('home.todoEmpty')} style={{ paddingVertical: ROW_PADDING }} />
+            <View
+              testID="home-todo-empty"
+              accessible
+              accessibilityLabel={`${t('home.todoEmpty')}, ${t('home.todoEmptyHint')}`}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm + spacing.xs, paddingVertical: ROW_PADDING }}>
+              <IconBadge icon={icons.emptyTodo} tone="green" size="lg" />
+              <View style={{ flex: 1, gap: spacing.xxs }}>
+                <AppText variant="label">{t('home.todoEmpty')}</AppText>
+                <AppText variant="subhead" tone="secondary">
+                  {t('home.todoEmptyHint')}
+                </AppText>
+              </View>
+            </View>
           )}
         </>
       ) : null}
-      {items?.map((item) => {
+      {items.map((item) => {
         const count = item.count === undefined ? undefined : t('home.todoCount', { count: item.count });
         return (
           <Fragment key={item.key}>

@@ -3,6 +3,8 @@ import { ScrollView } from 'react-native';
 
 import { spacing } from '@/shared/theme';
 import { AppText } from '@/shared/ui/app-text';
+import { icons } from '@/shared/ui/icons';
+import { StatusArt } from '@/shared/ui/status-art';
 
 import { NoticeImage } from './notice-image';
 import { hasText, imageHeightOf } from '../model/notice-layout';
@@ -30,9 +32,10 @@ export function RequiredNoticeBody({ notice, width, maxImageHeight }: { notice: 
       {hasText(notice) || !image ? (
         <ScrollView
           style={{ flexGrow: 0, flexShrink: 1 }}
-          contentContainerStyle={{ gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.md }}>
+          contentContainerStyle={{ gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: image ? spacing.md : spacing.lg }}>
+          {image ? null : <StatusArt icon={icons.notice} tone="indigo" />}
           <AppText variant="title">{notice.title}</AppText>
-          <AppText>{notice.body}</AppText>
+          {notice.body ? <AppText tone="secondary">{notice.body}</AppText> : null}
         </ScrollView>
       ) : null}
     </>

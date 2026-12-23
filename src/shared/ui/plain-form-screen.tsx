@@ -1,4 +1,5 @@
 import { Column, Spacer } from '@expo/ui';
+import { LinearGradient } from 'expo-linear-gradient';
 import { HeaderShownContext } from 'expo-router/react-navigation';
 import { Children, use, type PropsWithChildren, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -23,6 +24,11 @@ type PlainFormScreenProps = PropsWithChildren<{
   aside?: ReactNode;
   /** `aside` 위·아래 여백. 기본 0. */
   asideInset?: AsideInset;
+  /**
+   * 안내 쪽 배경에 까는 옅은 색(브랜드·상태 색조의 옅은 면). 한 컬럼은 화면 위에서 아래로 사라지는 띠, 두 칸은 왼쪽 절반 전체다.
+   * 배경은 안전 영역을 넘어 창 끝까지 칠하고(Duo 상태 띠 포함) 내용만 안쪽에 둔다.
+   */
+  wash?: string;
 }>;
 
 export const NO_ASIDE_INSET: AsideInset = { top: 0, bottom: 0 };
@@ -36,7 +42,7 @@ export const NO_ASIDE_INSET: AsideInset = { top: 0, bottom: 0 };
  *  네이티브 스크롤이라 세로 가운데에 둘 수 없고, 왼쪽만 가운데면 두 칸의 시작 높이가 어긋난다.
  *  폼 칸의 네이티브 Host는 칸 수와 상관없이 같은 트리 위치에 있다: 접기·펼치기로 칸 수가 바뀌어도 입력란이 다시 마운트되지 않아 입력값이 남는다.
  */
-export function PlainFormScreen({ children, footer, aside, asideInset = NO_ASIDE_INSET }: PlainFormScreenProps) {
+export function PlainFormScreen({ children, footer, aside, asideInset = NO_ASIDE_INSET, wash }: PlainFormScreenProps) {
   const insets = useSafeAreaInsets();
   const topInset = useScreenTopInset();
   // 네이티브 헤더가 보이면(설정 > 비밀번호 변경) 내용이 이미 헤더 아래에서 시작한다(`TabScreen`과 같음).
@@ -53,6 +59,12 @@ export function PlainFormScreen({ children, footer, aside, asideInset = NO_ASIDE
 
   return (
     <View style={{ flex: 1, backgroundColor: native.background, paddingTop: headerShown ? 0 : topInset, ...sidePadding }}>
+      {wash ? (
+        <View pointerEvents="none" style={WASH}>
+          <LinearGradient colors={[wash, split ? native.infoSurface : native.background]} locations={split ? undefined : WASH_FADE} style={{ flex: 1 }} />
+          {split ? <View style={{ flex: 1 }} /> : null}
+        </View>
+      ) : null}
       <View style={[{ flex: 1, flexDirection: 'row' }, split ? SPLIT_ROW : null]}>
         {split ? (
           <View style={{ flex: 1 }}>
@@ -77,6 +89,14 @@ export function PlainFormScreen({ children, footer, aside, asideInset = NO_ASIDE
 
 /** 두 칸 전체 최대 폭: `FORM_PANES_MAX_WIDTH`(한 칸 ≈ 한 컬럼 폼 폭). 칸 사이는 각 칸의 좌우 여백(lg)이 만든다. */
 const SPLIT_ROW = { width: '100%', maxWidth: FORM_PANES_MAX_WIDTH, alignSelf: 'center' } as const;
+
+/**
+ * 배경 층: 창 전체를 덮는다. 두 칸은 왼쪽 반(접는 선까지)만 칠하고, 한 컬럼은 위에서 아래로 페이지 색까지 사라진다.
+ * 폭 `'50%'`는 부모의 좌우 패딩(안전 영역)을 뺀 폭 기준이라 접는 선보다 왼쪽에서 끝났다(펼친 Duo): 두 칸을 `flex`로 나눈다.
+ */
+const WASH = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, flexDirection: 'row' } as const;
+/** 한 컬럼: 화면 위 45%에서 끝난다(입력란은 거의 페이지 색 위에 온다). */
+const WASH_FADE = [0, 0.45] as const;
 
 /** 폼 스크롤 안(한 컬럼) 또는 왼쪽 칸 스크롤 안(두 칸)의 `aside`: 위·아래 여백만 더한다. */
 function InlineAside({ children, inset }: PropsWithChildren<{ inset: AsideInset }>) {

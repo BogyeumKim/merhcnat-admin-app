@@ -25,6 +25,7 @@ export function SessionEndedNotice({ onContinue }: { onContinue: () => void }) {
     return (
       <BlockingScreenLayout
         icon={icons.accountSuspended}
+        tone="warning"
         title={t('sessionExpired.notAllowedTitle')}
         description={t('sessionExpired.notAllowedBody')}
         showSupport
@@ -42,5 +43,5 @@ export function SessionEndedNotice({ onContinue }: { onContinue: () => void }) {
       ? { icon: icons.sessionReplaced, title: t('sessionExpired.replacedTitle'), body: t('sessionExpired.replacedBody') }
       : { icon: icons.sessionExpired, title: t('sessionExpired.title'), body: expiredBody };
 
-  return <BlockingScreenLayout icon={header.icon} title={header.title} description={header.body} primaryAction={action} />;
+  return <BlockingScreenLayout icon={header.icon} tone="indigo" title={header.title} description={header.body} primaryAction={action} />;
 }

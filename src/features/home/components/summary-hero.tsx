@@ -9,7 +9,12 @@ import { AppText } from '@/shared/ui/app-text';
 import { ICON_BUTTON_TARGET } from '@/shared/ui/icon-button.types';
 import { icons } from '@/shared/ui/icons';
 
-import { AmountCard, type AmountView } from './amount-card';
+import type { AmountView } from './amount-card';
+import { AmountText } from './amount-text';
+import { DeltaPill } from './delta-pill';
+import { HeroSurface } from './hero-surface';
+import { CardAction } from './home-card';
+import { WeekChart, type WeekView } from './week-chart';
 
 /** ↻ 한 바퀴 시간. 새로고침 중에만 돈다(SOL "12월 소비 ↻", 당근페이 잔액 ↻). */
 const SPIN = {
@@ -19,48 +24,78 @@ const SPIN = {
   animationTimingFunction: 'linear',
 } as const;
 
+export type HeroView = AmountView & {
+  /** "결제 38건 · 취소 2건". 금액이 아니라 금액 숨기기와 상관없다. */
+  counts: { shown: string; spoken: string };
+};
+
 type Props = {
-  view: AmountView;
-  /** 오른쪽 아래 상태 글자: "14:40 기준" 또는 "불러오지 못했어요". */
+  view: HeroView;
+  week: WeekView;
+  /** "14:40 기준" 또는 "불러오지 못했어요". */
   status: string;
   refreshing: boolean;
+  /** 차트가 처음 나타나는 움직임을 보인다. */
+  animate: boolean;
   onRefresh: () => void;
   /** "내역" → 웹 거래 탭의 오늘 거래내역. */
   onOpen: () => void;
 };
 
 /**
- * 대표 카드 "오늘 매출": 큰 금액, "어제 이 시간보다 +N원", "결제 N건 · 취소 N건", 오른쪽 회색 "내역". 맨 아래 줄은 늘 보이는 "HH:mm 기준 ↻".
- * 불러오지 못하면 금액과 건수가 "-"이고 같은 자리 글자가 "불러오지 못했어요"로 바뀔 뿐 배치는 그대로다(오류 카드·별도 버튼 없음, 2026-12-06).
+ * 대표 카드 "오늘 매출": 큰 금액, 어제 이 시간 비교 알약, 결제·취소 건수, 최근 7일 막대. 제목 옆은 늘 보이는 "HH:mm 기준 ↻".
+ * 불러오지 못하면 값이 "-", 막대가 비고 같은 자리 글자가 "불러오지 못했어요"로 바뀔 뿐 배치는 그대로다(오류 카드·별도 버튼 없음).
  */
-export function SummaryHero({ view, status, refreshing, onRefresh, onOpen }: Props) {
+export function SummaryHero({ view, week, status, refreshing, animate, onRefresh, onOpen }: Props) {
   const { t } = useTranslation();
   const colors = useNativeColors();
   const reduceMotion = useReducedMotion();
 
   return (
-    <AmountCard hero testID="home-hero" view={view} action={{ label: t('home.history'), onPress: onOpen, testID: 'home-sales-detail' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.xxs }}>
-        <AppText testID="home-status" variant="caption" tone="secondary" tabular style={{ flexShrink: 1 }}>
-          {status}
-        </AppText>
-        <AppPressable
-          testID="home-refresh"
-          label={t('home.refresh')}
-          onPress={onRefresh}
-          style={{
-            width: ICON_BUTTON_TARGET,
-            height: ICON_BUTTON_TARGET,
-            borderRadius: ICON_BUTTON_TARGET / 2,
-            overflow: 'hidden',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-          <Animated.View style={refreshing && !reduceMotion ? SPIN : null}>
-            <AppIcon name={icons.refresh} size={18} color={colors.secondaryText} />
-          </Animated.View>
-        </AppPressable>
+    <HeroSurface testID="home-hero">
+      <View style={{ gap: spacing.xs }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.sm }}>
+          <AppText variant="label" tone="onAction">
+            {view.label}
+          </AppText>
+          <View style={{ flexGrow: 1, flexDirection: 'row', alignItems: 'center' }}>
+            <AppText testID="home-status" variant="caption" tone="onAction" tabular style={{ flexShrink: 1 }}>
+              {status}
+            </AppText>
+            <AppPressable
+              testID="home-refresh"
+              label={t('home.refresh')}
+              onPress={onRefresh}
+              hitSlop={spacing.xxs}
+              style={{
+                width: ICON_BUTTON_TARGET,
+                height: ICON_BUTTON_TARGET,
+                borderRadius: ICON_BUTTON_TARGET / 2,
+                overflow: 'hidden',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              <Animated.View style={refreshing && !reduceMotion ? SPIN : null}>
+                <AppIcon name={icons.refresh} size={18} color={colors.onAction} />
+              </Animated.View>
+            </AppPressable>
+          </View>
+          <CardAction label={t('home.history')} onPress={onOpen} testID="home-sales-detail" onHero />
+        </View>
+        <View
+          testID="home-hero-amount"
+          accessible
+          accessibilityLabel={[view.label, view.spoken, view.delta?.spoken, view.counts.spoken].filter(Boolean).join(', ')}
+          style={{ gap: spacing.sm }}>
+          <AmountText amount={view} variant="display" tone="onAction" />
+          {/* 건수는 늘 다음 줄: 금액을 숨기면 알약이 짧아져 같은 줄로 올라오며 카드 높이가 바뀌는 것을 막는다. */}
+          {view.delta ? <DeltaPill delta={view.delta} onHero /> : null}
+          <AppText variant="fieldLabel" tone="onAction" tabular>
+            {view.counts.shown}
+          </AppText>
+        </View>
       </View>
-    </AmountCard>
+      <WeekChart view={week} animate={animate} />
+    </HeroSurface>
   );
 }

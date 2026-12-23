@@ -27,7 +27,8 @@ export default function UpdateRequiredScreen() {
 
   return (
     <BlockingScreenLayout
-      icon={icons.download}
+      icon={icons.appUpdate}
+      tone="teal"
       title={t('updateRequired.title')}
       description={t('updateRequired.body')}
       details={<VersionCompare current={current} required={required} />}

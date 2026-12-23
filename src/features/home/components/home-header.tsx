@@ -10,8 +10,7 @@ import { ICON_BUTTON_TARGET } from '@/shared/ui/icon-button.types';
 import { icons } from '@/shared/ui/icons';
 import { DISCLOSURE_SIZE } from '@/shared/ui/list-row-metrics';
 
-import { CARD_INSET } from './home-card';
-
+import { CARD_INSET, IconBadge } from './home-card';
 
 type Props = {
   /** 이름표(상호 또는 "전체 가맹점"). 없으면(불러오는 중) 워드마크(누를 수 없음). */
@@ -66,29 +65,33 @@ export function HomeHeader({ title, subtitle, reserveSubtitle = false, onOpenTit
           style={{
             flex: 1,
             minHeight: ICON_BUTTON_TARGET,
-            justifyContent: 'center',
-            gap: spacing.xxs,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
             marginLeft: -spacing.sm,
             paddingHorizontal: spacing.sm,
             borderRadius: radius.md,
             borderCurve: 'continuous',
             overflow: 'hidden',
           }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-            <AppText variant="figure" style={{ flexShrink: 1 }}>
-              {title}
-            </AppText>
-            <AppIcon name={icons.chevronRight} size={DISCLOSURE_SIZE} color={colors.secondaryText} />
-          </View>
-          {subtitle ? (
-            <AppText variant="subhead" tone="secondary">
-              {subtitle}
-            </AppText>
-          ) : reserveSubtitle ? (
-            <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-              <AppText variant="subhead">{' '}</AppText>
+          <IconBadge icon={icons.storeStatus} tone="violet" />
+          <View style={{ flex: 1, gap: spacing.xxs }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+              <AppText variant="figure" style={{ flexShrink: 1 }}>
+                {title}
+              </AppText>
+              <AppIcon name={icons.chevronRight} size={DISCLOSURE_SIZE} color={colors.secondaryText} />
             </View>
-          ) : null}
+            {subtitle ? (
+              <AppText variant="subhead" tone="secondary">
+                {subtitle}
+              </AppText>
+            ) : reserveSubtitle ? (
+              <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                <AppText variant="subhead">{' '}</AppText>
+              </View>
+            ) : null}
+          </View>
         </AppPressable>
       ) : (
         <View style={{ flex: 1, gap: spacing.xxs }}>

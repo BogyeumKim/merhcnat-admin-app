@@ -14,6 +14,7 @@ import { NativeButton } from '@/shared/ui/native-button';
 import { NativeText } from '@/shared/ui/native-text';
 import { SheetFormScreen } from '@/shared/ui/sheet-form-screen';
 
+import { ChannelTile } from './channel-tile';
 import { CodeExpiry } from './code-expiry';
 import { OtpCodeField } from './otp-code-field';
 import { ResendButton } from './resend-button';
@@ -138,7 +139,13 @@ export function CodeEntry({
       <CodeTopBar isTotp={isTotp} onBack={onBack} onCancel={onCancel} />
       <Column spacing={spacing.sm} style={{ width: '100%' }}>
         <NativeText variant="title">{isTotp ? t('auth.verify.codeTitleTotp') : t('auth.verify.codeTitle')}</NativeText>
-        <NativeText tone="secondary">{hint}</NativeText>
+        {/* 어디로 보냈는지 채널 그림으로 먼저 알린다. */}
+        <Row alignment="center" spacing={spacing.sm + spacing.xs} style={{ width: '100%', paddingTop: spacing.xs }}>
+          <ChannelTile method={method} size={36} />
+          <Column modifiers={FILL_ROW}>
+            <NativeText tone="secondary">{hint}</NativeText>
+          </Column>
+        </Row>
       </Column>
       <Column spacing={spacing.sm} style={{ width: '100%', paddingTop: spacing.sm }}>
         {/* 보이는 라벨 없음(제목·안내가 이미 말함, 2026-12-06). 스크린 리더 이름은 입력란의 `accessibilityLabel`.

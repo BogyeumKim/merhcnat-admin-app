@@ -38,7 +38,7 @@ export default function BiometricOfferScreen() {
   const offer = useBiometricOffer();
   const copy = COPY[offer.kind];
 
-  if (offer.stepUp) {
+  if (offer.stepUp && !offer.enrolled) {
     return (
       <StepUpFlow
         key={offer.stepUp.flowId}
@@ -60,9 +60,12 @@ export default function BiometricOfferScreen() {
           {/* 넓은 시트(펼친 폴더블)에서도 폼 폭으로 가운데 둔다. */}
           <ContentColumn spacing={spacing.lg} paddingTop={spacing.lg} paddingBottom={spacing.md}>
             <StatusHeader
-              icon={icons.shieldLock}
-              tone={offer.kind === 'offer' ? 'neutral' : 'warning'}
-              title={t(copy.title)}
+              // 등록이 끝나면 같은 자리에서 체크로 바뀐 뒤 시트가 닫힌다(`useBiometricOffer`).
+              icon={icons.biometric}
+              effect
+              tone={offer.enrolled || offer.kind === 'offer' ? 'green' : 'warning'}
+              mark={offer.enrolled ? 'done' : undefined}
+              title={offer.enrolled ? t('auth.biometricLogin.offer.done') : t(copy.title)}
               body={t(copy.body)}
             />
             <Column spacing={spacing.sm} style={{ width: '100%' }}>
@@ -70,19 +73,20 @@ export default function BiometricOfferScreen() {
                 testID="biometric-offer-register"
                 label={t(copy.register)}
                 loading={offer.pending}
+                disabled={offer.enrolled}
                 onPress={offer.register}
               />
               <NativeButton
                 testID="biometric-offer-later"
                 variant="tonal"
                 label={t('auth.biometricLogin.offer.later')}
-                disabled={offer.pending}
+                disabled={offer.pending || offer.enrolled}
                 onPress={offer.later}
               />
               {offer.kind === 'offer' ? (
                 // 드문 선택이라 버튼 무게를 주지 않는다(작은 회색 밑줄 링크).
                 <Column alignment="center" style={{ width: '100%' }}>
-                  <LinkText testID="biometric-offer-never" onPress={offer.never}>
+                  <LinkText testID="biometric-offer-never" onPress={() => { if (!offer.enrolled) offer.never(); }}>
                     {t('auth.biometricLogin.offer.never')}
                   </LinkText>
                 </Column>

@@ -1,5 +1,6 @@
 import { todayIsoDate } from '@/shared/lib/iso-date';
 
+import { shiftDate } from './charts';
 import type { DashboardPreview } from './dashboard-preview';
 import type { HomeSummary } from './schemas';
 
@@ -7,6 +8,7 @@ import type { HomeSummary } from './schemas';
  * **홈 더미 데이터 한 벌(2026-12-04, 2026-12-06 홈 개편으로 줄임).** 서버 연결 전 홈 전체(요약 수치 + 서버 계약 전 값)를 이 한 곳에서 만든다.
  * 카드끼리 숫자가 맞도록 같은 표에서 계산한다:
  * - 오늘 매출 = 최근 7일의 마지막 날(125만). 이번 달 = 1일부터 오늘까지 일별 매출의 합, 지난달 같은 날까지도 같은 표에서 계산한다.
+ * - 결제 수단별 매출의 합 = 오늘 매출(125만).
  * - 다음 정산 = 오늘 이후 첫 평일과 웹 정산 더미의 오늘 입금 예정액. 보류 1건은 웹 정산 더미와 같다.
  * 날짜는 기기 시간대의 오늘을 기준으로 매번 만든다(어느 날 열어도 "오늘"이 실제 달력과 맞다). 상호는 서버 콘텐츠라 번역하지 않는다.
  * 금액은 예시임을 알 수 있는 둥근 값(웹 더미와 같은 값)만 쓰고, 가맹점·사람을 가리키는 값은 넣지 않는다.
@@ -22,6 +24,15 @@ const TODAY_SALES = DAILY_SALES[DAILY_SALES.length - 1] ?? 0;
 /** 다음 입금액(원). 웹 정산 더미의 "오늘 입금 예정" 값(`HOME_ALIGNED_DEPOSITS`의 0일)과 같아 어느 요일에 열어도 두 화면이 맞다. */
 const NEXT_DEPOSIT_AMOUNT = 1_110_000;
 
+/** 오늘로부터 며칠 뒤(음수는 지난날) → 입금액. 웹 정산 더미와 같은 값이고, 내일은 오늘 매출에서 수수료를 뺀 값이다. */
+const DEPOSITS_BY_OFFSET: readonly (readonly [offset: number, amount: number])[] = [
+  [-4, 2_390_000],
+  [-3, 640_000],
+  [-2, 680_000],
+  [-1, 600_000],
+  [0, NEXT_DEPOSIT_AMOUNT],
+  [1, 1_221_130],
+];
 
 /** 기준 시각에서 `offset`일 전의 ISO 날짜(기기 시간대). */
 function daysAgo(asOf: number, offset: number): string {
@@ -91,6 +102,7 @@ export function dummyHomeSummary(asOf: number): HomeSummary {
     monthSales: month,
     lastMonthSalesToDate: lastMonth,
     yesterdaySalesToNow: 1_090_000,
+    weeklySales: DAILY_SALES.slice(-7).map((amount, index) => ({ date: daysAgo(asOf, 6 - index), amount })),
     failedCount: 1,
     pendingCancelRequestCount: 1,
     store: { normal: true },
@@ -100,7 +112,12 @@ export function dummyHomeSummary(asOf: number): HomeSummary {
   };
 }
 
-/** 더미 미리보기(서버 계약 전 값: 확인할 일의 지급 보류). */
-export function dummyDashboardPreview(): DashboardPreview {
-  return { payoutHoldCount: 1, unreadCount: 3 };
+/** 더미 미리보기(서버 계약 전 값). `today`는 화면의 기준 날짜. */
+export function dummyDashboardPreview(today: string): DashboardPreview {
+  return {
+    payoutHoldCount: 1,
+    unreadCount: 3,
+    deposits: DEPOSITS_BY_OFFSET.map(([offset, amount]) => ({ date: shiftDate(today, offset), amount })).filter(({ date }) => !isWeekend(date)),
+    paymentMix: { credit: 680_000, debit: 310_000, easyPay: 160_000, transfer: 60_000, other: 40_000 },
+  };
 }
