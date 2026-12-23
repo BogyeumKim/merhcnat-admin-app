@@ -4,7 +4,7 @@ import type { WindowWidthClass } from '@/shared/theme';
  * 홈 카드 배치 설정(2026-12-23 재설계). 화면은 창 크기로 분기하지 않고 이 표 하나만 따른다.
  *
  * - **배열 순서 = 한 칸(폰)의 정보 우선순위.** 오늘 매출 → 확인할 일 → 정산 → 이번 달 → 시간대별 매출 → 바로가기 → 공지.
- * - **`pane` = 두 칸(`useWindowLayout().dashboardColumns`: 넓은 창 ≥ 600, 손쉬운 사용 글꼴 아님)에서의 자리.** `main`(넓은 칸)은 매출·할 일·바로가기, `side`(좁은 칸)는 정산·이번 달·시간대별 매출·공지(두 칸 높이가 가장 비슷한 조합)
+ * - **`pane` = 두 칸(`useWindowLayout().dashboardColumns`: 넓은 창 ≥ 600, 손쉬운 사용 글꼴 아님)에서의 자리.** `main`(넓은 칸)은 매출·할 일·바로가기·공지, `side`(좁은 칸)는 정산·이번 달·시간대별 매출(두 칸 높이가 가장 비슷한 조합)
  *   (Android canonical supporting pane, Shopify 관리자 홈의 2/3 + 1/3). 칸 안 순서는 배열 순서를 그대로 따른다. 폭 비율은 아래 `HOME_PANE_FLEX`.
  * - 카드는 칸에 고정한다: 높이로 자동 분배(masonry)하지 않는다. 그래야 계정·데이터 상태와 상관없이 늘 같은 자리에 보인다.
  * - "금액 숨기기" 글자 링크는 카드가 아니라 표 아래(두 칸이면 두 칸 아래 가운데)에 둔다.
@@ -16,7 +16,7 @@ export const HOME_CARDS = [
   { id: 'month', pane: 'side' },
   { id: 'hours', pane: 'side' },
   { id: 'quick', pane: 'main' },
-  { id: 'notices', pane: 'side' },
+  { id: 'notices', pane: 'main' },
 ] as const satisfies readonly { id: string; pane: HomePane }[];
 
 export type HomePane = 'main' | 'side';

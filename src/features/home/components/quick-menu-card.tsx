@@ -30,6 +30,8 @@ export function QuickMenuCard({ items }: { items: readonly QuickMenuItem[] }) {
               alignItems: 'center',
               gap: spacing.sm,
               paddingVertical: spacing.sm,
+              // 옆 칸 라벨과 붙어 한 문장처럼 읽히지 않게.
+              paddingHorizontal: spacing.xs,
               borderRadius: radius.lg,
               overflow: 'hidden',
             }}>
