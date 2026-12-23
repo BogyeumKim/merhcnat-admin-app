@@ -23,6 +23,8 @@ export function openWebTab(path: WebPath) {
   navigateOnce(() => {
     pending.set(tab, path);
     listeners.forEach((listener) => listener(tab));
+    // 설정 등이 탭 위에 열려 있으면 먼저 닫는다. 그대로 `navigate`하면 그 위에 `(tabs)`가 하나 더 쌓여, 숨은 첫 탭이 경로를 가져간다.
+    if (router.canDismiss()) router.dismissAll();
     router.navigate(`/${tab}`);
   });
 }

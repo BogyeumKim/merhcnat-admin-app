@@ -6,6 +6,7 @@ import {
 } from 'expo-notifications';
 import { useEffect } from 'react';
 
+import { isUsbDebuggingBlocked } from '@/features/app-status';
 import { isSignedInNow, registerSignOutHandler, useIsSignedIn } from '@/features/auth';
 
 import { openWebTab } from '../model/open-web-tab';
@@ -25,7 +26,8 @@ function handleResponse(response: NotificationResponse) {
   const path = pushPathOf(response.notification.request.content.data);
   // 앱 실행마다 로그인하므로(토큰은 메모리 전용) 콜드 스타트 탭은 항상 로그인 뒤로 미룬다. 잘못된 경로는 평소 시작(로그인 뒤 홈)이다.
   if (!isSignedInNow()) afterSignIn = path;
-  else if (path) openWebTab(path);
+  // `openWebTab`은 위에 열린 화면을 닫으므로, USB 디버깅 차단 화면을 알림으로 지나치지 못하게 한다.
+  else if (path && !isUsbDebuggingBlocked()) openWebTab(path);
 }
 
 /**
