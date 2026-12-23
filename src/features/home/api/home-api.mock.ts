@@ -5,7 +5,7 @@ import type { HomeSummary } from '../model/schemas';
 
 /**
  * mock 모드(`EXPO_PUBLIC_API_MOCK=1`) 홈 요약. 서버 없이 화면을 볼 때만 쓰고 그 밖의 개발 빌드와 릴리스는 서버 값이다.
- * 카드끼리 숫자가 맞도록 같은 표에서 계산한다(오늘 매출 = 7일의 마지막 날 = 결제 수단 합, 다음 입금 = 입금 띠의 그날).
+ * 카드끼리 숫자가 맞도록 같은 표에서 계산한다(오늘 매출 = 7일의 마지막 날 = 시간대별 합, 다음 입금 = 입금 띠의 그날).
  * 금액은 예시임을 알 수 있는 둥근 값만 쓰고, 가맹점·사람을 가리키는 값은 넣지 않는다.
  */
 
@@ -14,6 +14,11 @@ const DAILY_SALES: readonly number[] = [
   900_000, 610_000, 650_000, 700_000, 640_000, 760_000, 845_000, 920_000, 680_000, 650_000, 690_000, 650_000, 1_110_000, 1_250_000,
 ];
 const TODAY_SALES = DAILY_SALES[DAILY_SALES.length - 1] ?? 0;
+
+/** 9시부터 시간마다의 매출. 합은 오늘 매출, 어제는 7일 표의 어제와 같다. */
+const fromNine = (amounts: readonly number[]) => Array.from({ length: 24 }, (_, hour) => amounts[hour - 9] ?? 0);
+const TODAY_BY_HOUR = fromNine([60_000, 90_000, 150_000, 320_000, 280_000, 160_000, 110_000, 80_000]);
+const YESTERDAY_BY_HOUR = fromNine([40_000, 70_000, 110_000, 210_000, 180_000, 90_000, 60_000, 80_000, 120_000, 100_000, 50_000]);
 
 /** 다음 입금액(원). 웹 정산 더미의 "오늘 입금 예정" 값(`HOME_ALIGNED_DEPOSITS`의 0일)과 같아 어느 요일에 열어도 두 화면이 맞다. */
 const NEXT_DEPOSIT_AMOUNT = 1_110_000;
@@ -97,10 +102,12 @@ export function mockHomeSummary(asOf: number): HomeSummary {
     lastMonthSalesToDate: lastMonth,
     yesterdaySalesToNow: 1_090_000,
     weeklySales: DAILY_SALES.slice(-7).map((amount, index) => ({ date: daysAgo(asOf, 6 - index), amount })),
-    paymentMix: { credit: 680_000, debit: 310_000, other: 260_000 },
+    salesByHour: { today: TODAY_BY_HOUR, yesterday: YESTERDAY_BY_HOUR },
+    paymentStats: { average: 34_000, largest: 180_000, canceled: 42_000 },
     deposits: DEPOSITS_BY_OFFSET.map(([offset, amount]) => ({ date: shiftDate(today, offset), amount })).filter(({ date }) => !isWeekend(date)),
     failedCount: 1,
     payoutHoldCount: 1,
+    interestFreeCount: 6,
     store: { normal: true },
   };
 }

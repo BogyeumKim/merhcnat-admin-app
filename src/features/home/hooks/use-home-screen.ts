@@ -78,7 +78,8 @@ export function useHomeScreen() {
   /** 금액 한 칸: 못 불러옴 "-", 숨김 "••••••", 아니면 "1,250,000원". */
   const amount = (value: number | null | undefined): Amount => {
     if (value == null) return { shown: '-', spoken: t('home.notLoadedA11y') };
-    const shown = t('home.amount', { amount: formatAmount(value) });
+    // 빼기 기호는 통화 기호 앞에 온다(en: -₩14,294, 웹과 같음).
+    const shown = `${value < 0 ? '-' : ''}${t('home.amount', { amount: formatAmount(Math.abs(value)) })}`;
     // 숨김: 실제 금액 글자의 자리(높이·줄 수)를 그대로 잡아 둔다. "원"(한글 대체 글꼴)이 빠지면 줄 높이가 달라 카드가 움직였다.
     if (amountsHidden) return { shown: t('home.hiddenAmount'), spoken: t('home.hiddenAmountA11y'), reserve: shown };
     return { shown, spoken: shown };
@@ -102,15 +103,29 @@ export function useHomeScreen() {
           onOpen: () => openWebTab(summary?.merchantId ? WEB_PATHS.merchantInfoDetail(summary.merchantId) : WEB_PATHS.merchantInfo),
         };
 
-  // "공지" 두 행(카드사 무이자, 최근 공지): 로딩은 막대, 첫 로딩 실패는 "-", 공지가 없으면 빈 문구(누를 수 없음). 행은 늘 두 개다.
-  const noticeRow = (key: 'installment' | 'general'): NoticeRowView => {
-    const label = t(`home.noticeLabel.${key}`);
-    if (failed) return { label, text: '-', spoken: t('home.notLoadedA11y') };
-    if (summary === undefined) return { label };
-    const notice = key === 'installment' ? summary.installmentNotice : summary.latestNotice;
-    return notice
-      ? { label, text: notice.title, onPress: () => openWebTab(WEB_PATHS.notice(notice.id)) }
-      : { label, text: t(`home.noticeEmpty.${key}`) };
+  // "공지" 두 행(카드사 무이자, 최근 공지): 로딩은 막대, 받지 못했으면 "-", 없으면 빈 문구(누를 수 없음). 행은 늘 두 개다.
+  const notLoaded = { text: '-', spoken: t('home.notLoadedA11y') };
+  const interestFreeCount = summary?.interestFreeCount;
+  const interestFree: NoticeRowView = {
+    label: t('home.noticeLabel.interestFree'),
+    ...(interestFreeCount
+      ? { text: t('home.interestFreeCards', { count: interestFreeCount }), onPress: () => openWebTab(WEB_PATHS.interestFree) }
+      : interestFreeCount === 0
+        ? { text: t('home.noticeEmpty.interestFree') }
+        : summary || failed
+          ? notLoaded
+          : {}),
+  };
+  const notice = summary?.latestNotice;
+  const latest: NoticeRowView = {
+    label: t('home.noticeLabel.general'),
+    ...(notice
+      ? { text: notice.title, onPress: () => openWebTab(WEB_PATHS.notice(notice.id)) }
+      : summary
+        ? { text: t('home.noticeEmpty.general') }
+        : failed
+          ? notLoaded
+          : {}),
   };
 
   // "어제 이 시간보다 +N원": 금액을 숨기면 차액만 "•••"로 가리고 늘었는지 줄었는지는 남긴다(웹 탭과 같은 규칙).
@@ -168,7 +183,7 @@ export function useHomeScreen() {
       return { shown, spoken: shown };
     }
     const { direction } = compare;
-    const shown = t(`home.monthCompare.${direction}`, { percent: amountsHidden ? t('home.hiddenPart') : t('home.mix.percent', { percent: compare.percent }) });
+    const shown = t(`home.monthCompare.${direction}`, { percent: amountsHidden ? t('home.hiddenPart') : t('home.percent', { percent: compare.percent }) });
     return { direction, shown, spoken: amountsHidden && direction !== 'same' ? t(`home.monthCompare.hiddenA11y.${direction}`) : shown };
   };
   const month: AmountView = {
@@ -187,7 +202,7 @@ export function useHomeScreen() {
       { key: 'salesReport', icon: 'salesReport', path: WEB_PATHS.salesReport },
       { key: 'depositReport', icon: 'depositReport', path: WEB_PATHS.depositReport },
       { key: 'vatReport', icon: 'vatReport', path: WEB_PATHS.vatReport },
-      { key: 'documents', icon: 'documents', path: WEB_PATHS.documents },
+      { key: 'failedTransactions', icon: 'paymentFailed', path: WEB_PATHS.failedTransactions },
       { key: 'merchantInfo', icon: 'store', path: WEB_PATHS.merchantInfo },
       { key: 'faq', icon: 'faq', path: WEB_PATHS.faq },
     ] as const
@@ -241,7 +256,7 @@ export function useHomeScreen() {
     month,
     todos,
     todoNotice,
-    notices: { installment: noticeRow('installment'), latest: noticeRow('general') },
+    notices: { interestFree, latest },
     /** 대표 카드 제목 옆 상태 글자: "14:40 기준" 또는 "불러오지 못했어요"(같은 자리, 배치 그대로). */
     status: failed ? t('home.loadFailedShort') : t('home.asOf', { time: formatClock(dataUpdatedAt) }),
     /** ↻가 도는 동안(새로고침 진행 중). */

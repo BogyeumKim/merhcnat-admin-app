@@ -13,9 +13,9 @@ import { AmountCard } from '../components/amount-card';
 import { HomeColumns } from '../components/home-columns';
 import { HomeHeader } from '../components/home-header';
 import { HomeSkeletonCard } from '../components/home-skeleton';
+import { HourlySalesCard } from '../components/hourly-sales-card';
 import { MonthCompare } from '../components/month-compare';
 import { NoticesCard } from '../components/notices-card';
-import { PaymentMixCard } from '../components/payment-mix-card';
 import { QuickMenuCard } from '../components/quick-menu-card';
 import { SettlementWeek } from '../components/settlement-week';
 import { SummaryHero } from '../components/summary-hero';
@@ -111,7 +111,7 @@ export default function HomeScreen() {
                     <MonthCompare view={home.monthCompare} animate={home.animate} />
                   </AmountCard>,
                 ),
-                mix: loaded('mix', <PaymentMixCard view={home.paymentMix} animate={home.animate} />),
+                hours: loaded('hours', <HourlySalesCard view={home.hourlySales} animate={home.animate} />),
                 // 요약과 무관한 이동이라 로딩·실패에도 그대로 쓴다.
                 quick: <QuickMenuCard items={home.quickMenu} />,
                 // 로딩·실패에도 같은 카드(행 안에서 막대·"-"): 스켈레톤 카드로 바꾸지 않는다.

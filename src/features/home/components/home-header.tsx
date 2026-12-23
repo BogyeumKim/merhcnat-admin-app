@@ -4,7 +4,7 @@ import { useTranslation } from '@/shared/i18n';
 import { radius, spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
 import { AppIcon } from '@/shared/ui/app-icon';
 import { AppPressable } from '@/shared/ui/app-pressable';
-import { AppText } from '@/shared/ui/app-text';
+import { AppText, NAME_LINES } from '@/shared/ui/app-text';
 import { BrandLogo } from '@/shared/ui/brand-logo';
 import { IconBadge } from '@/shared/ui/icon-badge';
 import { ICON_BUTTON_TARGET } from '@/shared/ui/icon-button.types';
@@ -57,7 +57,7 @@ export function HomeHeader({ title, subtitle, reserveSubtitle = false, onOpenTit
         minHeight: ICON_BUTTON_TARGET + spacing.sm,
       }}>
       {title ? (
-        // 이름표 + 쉐브론 = 가맹점 정보로 가는 버튼(토스·배민 사장님 홈의 가게 이름 >). 큰 글꼴이면 상호가 두 줄로 줄바꿈된다.
+        // 이름표 + 쉐브론 = 가맹점 정보로 가는 버튼(토스·배민 사장님 홈의 가게 이름 >). 긴 상호는 두 줄까지 보이고, 전체 이름은 눌러서 여는 가맹점 정보에 있다.
         // 누름 표시가 글자에 붙지 않게 왼쪽 여백만큼 바깥으로 넓히고 같은 만큼 안쪽 여백을 준다(글자 위치 그대로).
         <AppPressable
           testID="home-merchant-info"
@@ -79,7 +79,7 @@ export function HomeHeader({ title, subtitle, reserveSubtitle = false, onOpenTit
           <IconBadge icon="store" onWash />
           <View style={{ flex: 1, gap: spacing.xxs }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-              <AppText variant="figure" style={{ flexShrink: 1 }}>
+              <AppText variant="figure" numberOfLines={NAME_LINES} style={{ flexShrink: 1 }}>
                 {title}
               </AppText>
               <AppIcon name={icons.chevronRight} size={DISCLOSURE_SIZE} color={colors.secondaryText} />

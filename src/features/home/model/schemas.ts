@@ -1,15 +1,15 @@
 import { z } from 'zod';
 
-/** 오늘 결제 수단 묶음(서버 `paymentMix`의 키). 서버가 카드 구분값으로만 나눈다: 간편결제도 구분값이 있으면 신용·체크에 들어가고, 없으면 `other`. */
-export const MIX_KEYS = ['credit', 'debit', 'other'] as const;
-export type MixKey = (typeof MIX_KEYS)[number];
+/** 0시부터 23시까지의 금액(한국 시간). */
+const hoursSchema = z.array(z.number().int()).length(24);
 
 /** `GET /api/home/summary` `data` (docs/backend-contract/home-summary.md). 금액은 원 단위 정수. */
 /** 홈 공지 행이 가리키는 공지(누르면 웹 공지 상세). `date`는 계약에 있지만 앱은 쓰지 않는다. */
 const noticeRefSchema = z.object({ id: z.string(), title: z.string(), date: z.string().nullish() });
 
 export const homeSummarySchema = z.object({
-  storeName: z.string(),
+  /** 최대 100자. 서버가 앞뒤 공백·줄바꿈을 지우지 않는다. */
+  storeName: z.string().trim(),
   /** 선택. 단일 가맹점 계정의 MID: 상단 상호를 누르면 웹 가맹점 정보 상세(`/menu/merchant-info/:mid`). 없으면 가맹점 정보 첫 화면. */
   merchantId: z.string().nullish(),
   /** 선택. 여러 가맹점 계정이 보는 가맹점 수: 홈 상단 "전체 가맹점" 옆. */
@@ -35,9 +35,11 @@ export const homeSummarySchema = z.object({
     .array(z.object({ date: z.iso.date(), amount: z.number().int() }))
     .nullish()
     .catch(undefined),
-  /** 선택. 오늘 매출의 결제 수단별 금액(합 = `todaySales`). 취소가 더 많은 묶음은 음수다. 모양이 틀리면 없는 것으로 본다(`weeklySales`와 같은 이유). */
-  paymentMix: z
-    .object({ credit: z.number().int(), debit: z.number().int(), other: z.number().int() })
+  /** 선택. 시간대별 매출: 오늘(합 = `todaySales`)과 어제 하루. 취소는 취소한 시각에 빠져 음수일 수 있다. 모양이 틀리면 없는 것으로 본다(`weeklySales`와 같은 이유). */
+  salesByHour: z.object({ today: hoursSchema, yesterday: hoursSchema }).nullish().catch(undefined),
+  /** 선택. 오늘 승인의 평균·최대 금액(승인이 없으면 필드 생략)과 취소한 금액(양수, 없으면 0). */
+  paymentStats: z
+    .object({ average: z.number().int().nullish(), largest: z.number().int().nullish(), canceled: z.number().int() })
     .nullish()
     .catch(undefined),
   /** 이번 주 월요일부터 다음 주 금요일까지 입금이 있는 날만. 빈 배열은 입금 없음, 필드 없음은 조회 실패다. */
@@ -53,8 +55,8 @@ export const homeSummarySchema = z.object({
   store: z.object({ normal: z.boolean() }).nullish(),
   /** 선택. 보이는 일반 공지 중 가장 최근 글(홈 "공지" 카드의 최근 공지 행). 없으면 보내지 않는다. */
   latestNotice: noticeRefSchema.nullish(),
-  /** 선택. 보이는 카드사 무이자 할부 안내 중 가장 최근 글(홈 "공지" 카드의 무이자 행). 없으면 보내지 않는다. */
-  installmentNotice: noticeRefSchema.nullish(),
+  /** 오늘 무이자 할부가 되는 카드사 수(홈 "공지" 카드의 무이자 행). 0은 없음, 필드 없음은 모르는 값이다. */
+  interestFreeCount: z.number().int().nonnegative().nullish(),
 });
 
 export type HomeSummary = z.infer<typeof homeSummarySchema>;

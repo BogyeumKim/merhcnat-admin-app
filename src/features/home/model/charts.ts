@@ -57,18 +57,22 @@ export const hiddenWeekBars = (count: number): WeekBars => ({
   bars: Array.from({ length: count }, () => ({ base: 0, value: 2 })),
 });
 
-/** 금액들의 비율(정수 %, 합 100). 취소가 더 많아 음수인 항목은 0으로 본다. 모두 0이면 모두 0. */
-export function mixShares(amounts: readonly number[]): number[] {
-  const values = amounts.map((amount) => Math.max(0, amount));
-  const total = values.reduce((sum, value) => sum + value, 0);
-  if (total === 0) return values;
-  const exact = values.map((value) => (value / total) * 100);
-  const shares = exact.map(Math.floor);
-  const left = 100 - shares.reduce((sum, share) => sum + share, 0);
-  // 반올림 합이 99·101이 되지 않게 소수점이 큰 순서로 1씩 나눠 준다.
-  const byRemainder = exact.map((value, index) => ({ index, rest: value % 1 })).sort((a, b) => b.rest - a.rest);
-  const extra = new Set(byRemainder.slice(0, left).map(({ index }) => index));
-  return shares.map((share, index) => (extra.has(index) ? share + 1 : share));
+/** 하루를 나눈 3시간 칸의 시작 시각. */
+export const HOUR_SLOTS = [0, 3, 6, 9, 12, 15, 18, 21] as const;
+const SLOT_HOURS = 3;
+
+/** 0시–23시의 금액 24개 → 3시간 칸 여덟 개의 합. */
+export const slotSums = (hours: readonly number[]): number[] =>
+  HOUR_SLOTS.map((start) => hours.slice(start, start + SLOT_HOURS).reduce((sum, amount) => sum + amount, 0));
+
+/** 칸마다 어제, 오늘 막대를 나란히(한 축). 0원은 막대를 그리지 않는다: 아직 오지 않은 시간과 구분되지 않는 최소 막대를 남기지 않는다. */
+export const hourBars = (yesterday: readonly number[], today: readonly number[]): WeekBars =>
+  weekBars(HOUR_SLOTS.flatMap((_, index) => [yesterday[index] || null, today[index] || null]));
+
+/** 매출이 가장 많은 칸의 시작 시각. 매출이 있는 칸이 없으면 `undefined`. */
+export function peakSlot(slots: readonly number[]) {
+  const max = Math.max(...slots);
+  return max > 0 ? HOUR_SLOTS[slots.indexOf(max)] : undefined;
 }
 
 /** 두 금액의 막대 길이(0–1). 큰 쪽이 1이고 음수는 0. */

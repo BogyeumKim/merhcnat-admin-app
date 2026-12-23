@@ -1,5 +1,5 @@
 // 홈 차트 계산: 막대 높이·비율·날짜 칸. 빈 값, 모두 0, 취소가 결제보다 많은 날(음수)을 포함한다.
-import { businessWeek, emptyWeek, hiddenWeekBars, mixShares, pairRatios, weekBars } from '@/features/home/model/charts';
+import { businessWeek, emptyWeek, hiddenWeekBars, hourBars, pairRatios, peakSlot, slotSums, weekBars } from '@/features/home/model/charts';
 import { formatCompact } from '@/features/home/model/format';
 import { homeSummarySchema, nextDepositOf } from '@/features/home/model/schemas';
 
@@ -28,12 +28,23 @@ test('막대: 모두 0이거나 모두 음수·없음이어도 축이 0이 되�
   }
 });
 
-test('비율: 합은 늘 100, 음수는 0, 모두 0이면 0', () => {
-  expect(mixShares([1, 1, 1])).toEqual([34, 33, 33]);
-  expect(mixShares([680, 310, 160, 60, 40]).reduce((sum, share) => sum + share, 0)).toBe(100);
-  expect(mixShares([300, -100, 100])).toEqual([75, 0, 25]);
-  expect(mixShares([0, 0])).toEqual([0, 0]);
-  expect(mixShares([])).toEqual([]);
+test('시간대: 3시간씩 합치고 합계가 그대로다', () => {
+  const hours = Array.from({ length: 24 }, (_, hour) => hour);
+  const slots = slotSums(hours);
+  expect(slots).toEqual([3, 12, 21, 30, 39, 48, 57, 66]);
+  expect(slots.reduce((sum, amount) => sum + amount, 0)).toBe(276);
+});
+
+test('시간대: 어제와 오늘이 한 축을 쓰고, 0원은 막대가 없고, 음수는 0선 아래로 간다', () => {
+  const { maxValue, zeroAt, bars } = hourBars([100, 0, 0, 0, 0, 0, 0, 0], [50, -20, 0, 0, 0, 0, 0, 0]);
+  expect({ maxValue, zeroAt, count: bars.length }).toEqual({ maxValue: 120, zeroAt: 20, count: 16 });
+  expect(bars.slice(0, 5)).toEqual([{ base: 20, value: 100 }, { base: 20, value: 50 }, null, { base: 0, value: 20 }, null]);
+});
+
+test('가장 많이 팔린 시간: 매출이 없거나 취소뿐이면 없다', () => {
+  expect(peakSlot([0, 0, 0, 5, 9, 9, 0, 0])).toBe(12);
+  expect(peakSlot([0, 0, 0, 0, 0, 0, 0, 0])).toBeUndefined();
+  expect(peakSlot([0, 0, 0, -5, 0, 0, 0, 0])).toBeUndefined();
 });
 
 test('두 막대: 큰 쪽이 1, 음수·없음은 0', () => {
@@ -74,11 +85,11 @@ test('금액 숨김: 막대는 모두 같은 높이·같은 색이라 어느 날
   expect(new Set(bars.map((bar) => JSON.stringify(bar))).size).toBe(1);
 });
 
-test('결제 수단: 모양이 틀리면 없는 것으로 보고 나머지 요약은 살린다', () => {
+test('시간대별 매출·결제 숫자: 모양이 틀리면 없는 것으로 보고 나머지 요약은 살린다', () => {
   const summary = { storeName: '가', todaySales: 100, approvalCount: 1, cancellationCount: 0, monthSales: 100 };
-  const paymentMix = { credit: 150, debit: -50, other: 0 };
-  expect(homeSummarySchema.parse({ ...summary, paymentMix }).paymentMix).toEqual(paymentMix);
-  expect(homeSummarySchema.parse({ ...summary, paymentMix: { credit: 100 } })).toMatchObject({ todaySales: 100, paymentMix: undefined });
+  const day = Array.from({ length: 24 }, () => 0);
+  expect(homeSummarySchema.parse({ ...summary, salesByHour: { today: day, yesterday: day }, paymentStats: { canceled: 0 } })).toMatchObject({ salesByHour: { today: day }, paymentStats: { canceled: 0 } });
+  expect(homeSummarySchema.parse({ ...summary, salesByHour: { today: [1], yesterday: day }, paymentStats: {} })).toMatchObject({ todaySales: 100, salesByHour: undefined, paymentStats: undefined });
 });
 
 test('다음 입금: 예정 없음(null)과 조회 실패(undefined)를 구분하고 음수는 그대로 둔다', () => {

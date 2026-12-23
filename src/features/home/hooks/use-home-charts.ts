@@ -3,13 +3,13 @@ import { useState } from 'react';
 import { useCurrentLanguage, useTranslation } from '@/shared/i18n';
 
 import type { Amount } from '../components/amount-text';
+import type { HourlySalesView } from '../components/hourly-sales-card';
 import type { MonthCompareView } from '../components/month-compare';
-import type { PaymentMixView } from '../components/payment-mix-card';
 import type { SettlementWeekView } from '../components/settlement-week';
 import type { WeekView } from '../components/week-chart';
-import { businessWeek, emptyWeek, hiddenWeekBars, mixShares, pairRatios, weekBars } from '../model/charts';
+import { businessWeek, emptyWeek, hiddenWeekBars, HOUR_SLOTS, hourBars, pairRatios, peakSlot, slotSums, weekBars } from '../model/charts';
 import { formatCompact, formatDay, formatMonth, formatWeekday } from '../model/format';
-import { MIX_KEYS, nextDepositOf, type HomeSummary } from '../model/schemas';
+import { nextDepositOf, type HomeSummary } from '../model/schemas';
 
 type Input = {
   summary: HomeSummary | undefined;
@@ -23,7 +23,7 @@ type Input = {
 const WEEK_LENGTH = 7;
 
 /**
- * 홈 그림 네 개(7일 막대, 입금 띠, 월 비교, 결제 수단)의 표시 값. 금액을 숨기면 글자뿐 아니라 길이·비율과 스크린 리더 문장도 숨긴다.
+ * 홈 그림 네 개(7일 막대, 입금 띠, 월 비교, 시간대별 매출)의 표시 값. 금액을 숨기면 글자뿐 아니라 길이·비율과 스크린 리더 문장도 숨긴다.
  * 고른 날짜는 여기서 가진다: 접었다 펴서 카드가 다시 그려져도 선택이 남는다.
  */
 export function useHomeCharts({ summary, today, hidden, amount }: Input) {
@@ -100,31 +100,30 @@ export function useHomeCharts({ summary, today, hidden, amount }: Input) {
     summary: `${monthRows[1].label}, ${amount(lastMonth).spoken}`,
   };
 
-  const mix = summary?.paymentMix;
-  const shares = mixShares(MIX_KEYS.map((key) => mix?.[key] ?? 0));
-  // 금액이 아니라 건수로 본다: 결제와 취소가 상쇄돼 0원인 날은 "결제가 없어요"가 아니다.
-  const noSales = !!summary && summary.approvalCount + summary.cancellationCount === 0;
-  const mixRows = MIX_KEYS.map((key, index) => ({
-    key,
-    label: t(`home.mix.${key}`),
-    amount: amount(mix?.[key]).shown,
-    percent: !mix ? '' : hidden ? t('home.hiddenPart') : t('home.mix.percent', { percent: shares[index] }),
-    share: hidden ? 0 : (shares[index] ?? 0),
-  }));
-  // 숨긴 상태에서는 "결제가 없어요"도 보이지 않는다(0원이 드러난다).
-  const emptyHint = noSales && !hidden ? t('home.mix.empty') : undefined;
-  const mixHint = summary && !mix ? t('home.mix.preparing') : emptyHint;
-  const paymentMix: PaymentMixView = {
-    title: t('home.mix.title'),
-    hint: mixHint,
-    rows: mixRows,
-    summary: !summary
-      ? t('home.notLoadedA11y')
-      : (mixHint ??
-        (hidden
-          ? t('home.mix.hiddenA11y')
-          : t('home.mix.a11y', { items: mixRows.map((row) => `${row.label} ${row.percent} ${row.amount}`).join(', ') }))),
+  const byHour = summary?.salesByHour;
+  const todaySlots = slotSums(byHour?.today ?? []);
+  const yesterdaySlots = slotSums(byHour?.yesterday ?? []);
+  const peak = peakSlot(todaySlots);
+  const peakName = peak === undefined ? undefined : t(`home.hours.slots.h${peak}`);
+  // 숨긴 상태에서는 언제 많이 팔렸는지도, 매출이 없다는 것도 드러내지 않는다.
+  const shownPeak = hidden ? t('home.hiddenPart') : peakName;
+  const headline = !byHour ? t('home.hours.failed') : shownPeak ? t('home.hours.peak', { slot: shownPeak }) : t('home.hours.empty');
+  const stats = summary?.paymentStats;
+  // 오늘 승인이 없으면 평균과 최대 금액이 없다: 못 불러온 것과 다르게 읽는다.
+  const statAmount = (value: number | null | undefined): Amount => (stats && value == null ? { shown: '-', spoken: t('home.hours.noPayment') } : amount(value));
+  const hourlySales: HourlySalesView = {
+    title: t('home.hours.title'),
+    headline,
+    summary: byHour && hidden ? t('home.hours.hiddenA11y') : headline,
+    bars: byHour && hidden ? hiddenWeekBars(HOUR_SLOTS.length * 2) : hourBars(yesterdaySlots, todaySlots),
+    legend: { yesterday: t('home.hours.yesterday'), today: t('home.hours.today') },
+    ticks: HOUR_SLOTS.filter((_, index) => index % 2 === 0).map((hour) => t('home.hours.tick', { hour })),
+    stats: [
+      { key: 'average', icon: 'averagePayment', label: t('home.hours.average'), amount: statAmount(stats?.average) },
+      { key: 'largest', icon: 'largestPayment', label: t('home.hours.largest'), amount: statAmount(stats?.largest) },
+      { key: 'canceled', icon: 'canceledAmount', label: t('home.hours.canceled'), amount: statAmount(stats?.canceled) },
+    ],
   };
 
-  return { week, settlementWeek, monthCompare, paymentMix };
+  return { week, settlementWeek, monthCompare, hourlySales };
 }
