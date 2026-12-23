@@ -54,6 +54,8 @@ cd android && ./gradlew :app:bundleRelease
 
 "출시(release) 빌드에 필요한 업로드 키 설정이 없습니다"로 멈추면 3번의 네 줄 중 빠진 것이 메시지에 나온다. 디버그 키로 서명된 출시 파일이 만들어지지 않게 일부러 멈추는 것이다. 개발 빌드(`npx expo run:android`)는 키가 없어도 된다. 릴리스 모드로 기기에서 확인하는 빌드(`--variant release`)는 키가 필요하다.
 
+난독화(R8)는 Expo 58 기본값으로 켜져 있고, 안 쓰는 리소스 빼기는 `app.config.ts`(`expo-build-properties`)에서 켠다. 난독화된 Java/Kotlin 오류를 읽게 해 주는 해독 파일(`proguard.map`)은 AAB 안에 자동으로 들어간다(2026-12-23 확인: `unzip -l <aab 파일> | grep proguard.map`). 그래서 Play Console에는 따로 올리지 않는다. Sentry에는 올라가지 않으므로 Sentry의 Android 네이티브 오류는 난독화된 이름으로 보인다(JS 오류는 소스맵으로 읽힌다). Sentry 자동 업로드 설정은 아직 실험 기능이라 쓰지 않는다.
+
 구현: `plugins/withUploadSigning.js`. EAS Build를 도입하면 서명 값을 넣는 방식이 달라지므로 이 플러그인과 함께 다시 확인한다.
 
 ## 5. Play Console에 처음 올릴 때
