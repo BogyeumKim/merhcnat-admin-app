@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 
@@ -29,7 +30,7 @@ export function useRequiredNotice() {
 
   // 보여줄 공지가 없으면(오래된 링크, 캐시 없음) 바로 닫는다.
   useEffect(() => {
-    if (notices.length === 0) closeScreen();
+    if (notices.length === 0 && router.canGoBack()) router.back();
   }, [notices.length]);
 
   const width = Math.min(windowWidth - sidePadding.paddingLeft - sidePadding.paddingRight - spacing.lg * 2, REQUIRED_DIALOG.maxWidth);

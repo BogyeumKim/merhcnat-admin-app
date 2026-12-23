@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
@@ -35,10 +36,10 @@ export function useBiometricStepUpScreen() {
     },
   });
 
-  // 본인 확인 상태 없이 열림(직접 열림 등): 그릴 것이 없으니 닫는다.
+  // 본인 확인 상태 없이 열림(직접 열림 등): 그릴 것이 없으니 닫는다. 방금 연 이동의 연타 잠금에 막히지 않게 바로 닫는다.
   const missing = flow === null;
   useEffect(() => {
-    if (missing) closeScreen();
+    if (missing && router.canGoBack()) router.back();
   }, [missing]);
 
   useEffect(() => clearStepUpFlow, []);
