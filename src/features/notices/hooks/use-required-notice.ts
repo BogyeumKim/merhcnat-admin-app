@@ -1,9 +1,8 @@
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 import { getAccountKey } from '@/features/auth';
-import { navigateOnce } from '@/shared/lib/navigation-lock';
+import { closeScreen } from '@/shared/lib/close-screen';
 import { useBlockBackButton } from '@/shared/lib/use-block-back-button';
 import { spacing, useSidePadding } from '@/shared/theme';
 
@@ -30,7 +29,7 @@ export function useRequiredNotice() {
 
   // 보여줄 공지가 없으면(오래된 링크, 캐시 없음) 바로 닫는다.
   useEffect(() => {
-    if (notices.length === 0 && router.canGoBack()) router.back();
+    if (notices.length === 0) closeScreen();
   }, [notices.length]);
 
   const width = Math.min(windowWidth - sidePadding.paddingLeft - sidePadding.paddingRight - spacing.lg * 2, REQUIRED_DIALOG.maxWidth);
@@ -51,7 +50,7 @@ export function useRequiredNotice() {
       if (index < notices.length - 1) setIndex(index + 1);
       else {
         markNoticeShown('/notice-required');
-        navigateOnce(() => router.back());
+        closeScreen();
       }
     },
   };

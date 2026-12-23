@@ -7,6 +7,7 @@ import { z } from 'zod';
 import type { ApiError, ErrorCode } from '@/shared/api/errors';
 import { useValidationMessage } from '@/shared/forms/validation';
 import { useTranslation } from '@/shared/i18n';
+import { closeScreen } from '@/shared/lib/close-screen';
 import { dismissKeyboard } from '@/shared/lib/focused-field';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
 import { useRunOnce } from '@/shared/lib/use-run-once';
@@ -19,13 +20,6 @@ import { passwordChangeSchema, type PasswordChangeValues } from '../../shared/mo
 import { evaluatePasswordRules, passwordLooksValid, rulesSatisfied } from '../model/password-rules';
 import { clearTempPasswordToken, getTempPasswordReason, getTempPasswordToken, getTempPasswordUserId } from '../model/temp-password-vault';
 import { useChangePassword, type PasswordChangeVariant } from '../mutations/use-change-password';
-
-/** 설정에서 연 변경 화면을 닫고 설정으로 돌아간다. */
-function backToSettings() {
-  navigateOnce(() => {
-    if (router.canGoBack()) router.back();
-  });
-}
 
 /** 로그인 화면으로 돌아간다(임시비밀번호 변경을 취소). 변경 토큰은 폐기한다. */
 function leaveToSignIn() {
@@ -147,7 +141,7 @@ export function usePasswordChange(variant: PasswordChangeVariant) {
     onSuccess: () => {
       // 임시비밀번호는 로그인 완료로 `Stack.Protected`가 홈으로 보낸다. 설정에서 연 변경은 직접 돌아간다.
       showSuccessToast({ id: 'password-changed', title: t('auth.passwordChange.done') });
-      if (!temporary) backToSettings();
+      if (!temporary) closeScreen();
     },
     onError: presentError,
   });
@@ -197,6 +191,6 @@ export function usePasswordChange(variant: PasswordChangeVariant) {
     focusConfirm: () => setFocus('confirmPassword'),
     blurConfirm: () => setConfirmBlurred(true),
     /** 임시비밀번호는 변경을 취소하고 로그인으로, 설정에서 연 변경은 설정으로 돌아간다. */
-    leave: temporary ? leaveToSignIn : backToSettings,
+    leave: temporary ? leaveToSignIn : closeScreen,
   };
 }

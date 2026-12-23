@@ -1,8 +1,7 @@
-import { router } from 'expo-router';
 import { useEffect } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { navigateOnce } from '@/shared/lib/navigation-lock';
+import { closeScreen } from '@/shared/lib/close-screen';
 import { useErrorPresenter } from '@/shared/lib/use-error-presenter';
 import { useRunOnce } from '@/shared/lib/use-run-once';
 import { showErrorToast, showSuccessToast } from '@/shared/ui/toast';
@@ -21,7 +20,6 @@ export function useBiometricStepUpScreen() {
   // 이 로그인 세션에서 시작한 본인 확인만 쓴다(이전 세션의 늦은 응답이 보이지 않게).
   const flow = stored && isStepUpCurrent(stored) ? stored : null;
   const runOnce = useRunOnce();
-  const close = () => navigateOnce(() => router.back());
   const failed = () => showErrorToast({ id: 'biometric-enroll', title: t('auth.biometricLogin.enrollFailed') });
   const presentError = useErrorPresenter({ onInline: failed });
 
@@ -29,18 +27,18 @@ export function useBiometricStepUpScreen() {
     onSuccess: (result) => {
       if (result === 'enrolled') showSuccessToast({ id: 'biometric-enrolled', title: t('auth.biometricLogin.enrolled') });
       else if (result !== 'cancelled') failed();
-      close();
+      closeScreen();
     },
     onError: (error) => {
       presentError(error);
-      close();
+      closeScreen();
     },
   });
 
   // 본인 확인 상태 없이 열림(직접 열림 등): 그릴 것이 없으니 닫는다.
   const missing = flow === null;
   useEffect(() => {
-    if (missing) navigateOnce(() => router.back());
+    if (missing) closeScreen();
   }, [missing]);
 
   useEffect(() => clearStepUpFlow, []);
@@ -51,6 +49,6 @@ export function useBiometricStepUpScreen() {
     onVerified: () => {
       if (flow) runOnce((done) => enroll.mutate(undefined, { onSettled: done }));
     },
-    cancel: close,
+    cancel: closeScreen,
   };
 }
