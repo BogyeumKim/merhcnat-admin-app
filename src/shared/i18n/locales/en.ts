@@ -353,7 +353,7 @@ export const en = {
       slots: { h0: '12–3 AM', h3: '3–6 AM', h6: '6–9 AM', h9: '9 AM–12 PM', h12: '12–3 PM', h15: '3–6 PM', h18: '6–9 PM', h21: '9 PM–12 AM' },
       average: 'Average payment',
       largest: 'Largest payment',
-      cancelled: 'Cancelled',
+      canceled: 'Cancelled',
       noPayment: 'no payments today',
     },
     quick: {

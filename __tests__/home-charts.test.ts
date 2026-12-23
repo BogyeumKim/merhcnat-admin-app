@@ -88,7 +88,7 @@ test('금액 숨김: 막대는 모두 같은 높이·같은 색이라 어느 날
 test('시간대별 매출·결제 숫자: 모양이 틀리면 없는 것으로 보고 나머지 요약은 살린다', () => {
   const summary = { storeName: '가', todaySales: 100, approvalCount: 1, cancellationCount: 0, monthSales: 100 };
   const day = Array.from({ length: 24 }, () => 0);
-  expect(homeSummarySchema.parse({ ...summary, salesByHour: { today: day, yesterday: day }, paymentStats: { cancelled: 0 } })).toMatchObject({ salesByHour: { today: day }, paymentStats: { cancelled: 0 } });
+  expect(homeSummarySchema.parse({ ...summary, salesByHour: { today: day, yesterday: day }, paymentStats: { canceled: 0 } })).toMatchObject({ salesByHour: { today: day }, paymentStats: { canceled: 0 } });
   expect(homeSummarySchema.parse({ ...summary, salesByHour: { today: [1], yesterday: day }, paymentStats: {} })).toMatchObject({ todaySales: 100, salesByHour: undefined, paymentStats: undefined });
 });
 

@@ -121,7 +121,7 @@ export function useHomeCharts({ summary, today, hidden, amount }: Input) {
     stats: [
       { key: 'average', icon: 'averagePayment', label: t('home.hours.average'), amount: statAmount(stats?.average) },
       { key: 'largest', icon: 'largestPayment', label: t('home.hours.largest'), amount: statAmount(stats?.largest) },
-      { key: 'cancelled', icon: 'cancelledAmount', label: t('home.hours.cancelled'), amount: statAmount(stats?.cancelled) },
+      { key: 'canceled', icon: 'canceledAmount', label: t('home.hours.canceled'), amount: statAmount(stats?.canceled) },
     ],
   };
 

@@ -36,7 +36,7 @@
 | `weeklySales` | `[{date, amount}]` 7개, 오래된 순, 마지막이 오늘. `amount`는 순매출이라 음수일 수 있음 | 오늘 매출 카드의 최근 7일 막대(2026-12-23부터 다시 읽음. 위 예시는 한 개로 줄임) | 막대 없이 요일 칸만, 합계 "-". 7개가 아니거나 모양이 틀려도 같다 |
 | `failedCount` | int | "확인할 일" 카드의 "오늘 결제 실패 N건"(누르면 웹 `/transactions/failed?period=today`) | 0이면 행 숨김, 없으면 "불러오지 못했어요" 한 줄(다른 할 일이 있으면 그 행만) |
 | `salesByHour` | `{today: int[24], yesterday: int[24]}` 0시–23시(한국 시간). 승인에서 취소를 뺀 금액이고 취소는 취소한 시각에 빠져 음수일 수 있음. `today`의 합 = `todaySales`, `yesterday`는 어제 하루 전체 | "오늘 시간대별 매출" 카드의 막대와 한 문장 | "시간대별 매출을 불러오지 못했어요", 막대 없음 |
-| `paymentStats` | `{average?, largest?, cancelled}` int. 오늘 승인의 평균과 최대, 오늘 취소한 금액(양수). 승인이 없으면 앞의 둘은 생략, `cancelled`는 0도 보냄 | 같은 카드의 숫자 세 줄 | "-" |
+| `paymentStats` | `{average?, largest?, canceled}` int. 오늘 승인의 평균과 최대(승인 때 금액이라 나중에 취소된 결제도 포함), 오늘 취소한 금액(양수, 어제 이전 결제의 취소와 부분 취소 포함). 승인이 없으면 앞의 둘은 생략, `canceled`는 0도 보냄 | 같은 카드의 숫자 세 줄 | "-" |
 | `store` | `{ normal: boolean }` | `normal: false`면 "확인할 일"에 "가맹점 상태 확인 필요" 행(웹 가맹점 정보로 이동) | 행 없음 |
 
 - 2026-12-07 서버 계약 확정: 앱이 임시로 정했던 `notices:[{id,title,category}]`는 쓰지 않고 `latestNotice`로 받는다(무이자는 2026-12-23부터 공지가 아니라 `interestFreeCount`). 앱은 `date`를 쓰지 않는다.

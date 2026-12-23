@@ -359,7 +359,7 @@ export const ko: typeof en = {
       slots: { h0: '밤 12~3시', h3: '새벽 3~6시', h6: '아침 6~9시', h9: '오전 9~12시', h12: '낮 12~3시', h15: '오후 3~6시', h18: '저녁 6~9시', h21: '밤 9~12시' },
       average: '평균 결제 금액',
       largest: '가장 큰 결제',
-      cancelled: '취소한 금액',
+      canceled: '취소한 금액',
       noPayment: '오늘 결제 없음',
     },
     quick: {

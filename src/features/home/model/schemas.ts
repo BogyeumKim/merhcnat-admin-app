@@ -38,7 +38,7 @@ export const homeSummarySchema = z.object({
   salesByHour: z.object({ today: hoursSchema, yesterday: hoursSchema }).nullish().catch(undefined),
   /** 선택. 오늘 승인의 평균·최대 금액(승인이 없으면 필드 생략)과 취소한 금액(양수, 없으면 0). */
   paymentStats: z
-    .object({ average: z.number().int().nullish(), largest: z.number().int().nullish(), cancelled: z.number().int() })
+    .object({ average: z.number().int().nullish(), largest: z.number().int().nullish(), canceled: z.number().int() })
     .nullish()
     .catch(undefined),
   /** 이번 주 월요일부터 다음 주 금요일까지 입금이 있는 날만. 빈 배열은 입금 없음, 필드 없음은 조회 실패다. */

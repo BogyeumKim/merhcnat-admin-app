@@ -103,7 +103,7 @@ export function mockHomeSummary(asOf: number): HomeSummary {
     yesterdaySalesToNow: 1_090_000,
     weeklySales: DAILY_SALES.slice(-7).map((amount, index) => ({ date: daysAgo(asOf, 6 - index), amount })),
     salesByHour: { today: TODAY_BY_HOUR, yesterday: YESTERDAY_BY_HOUR },
-    paymentStats: { average: 34_000, largest: 180_000, cancelled: 42_000 },
+    paymentStats: { average: 34_000, largest: 180_000, canceled: 42_000 },
     deposits: DEPOSITS_BY_OFFSET.map(([offset, amount]) => ({ date: shiftDate(today, offset), amount })).filter(({ date }) => !isWeekend(date)),
     failedCount: 1,
     payoutHoldCount: 1,
