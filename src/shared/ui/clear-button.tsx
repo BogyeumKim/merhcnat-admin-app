@@ -1,4 +1,4 @@
-import { useNativeColors } from '@/shared/theme';
+import { useInlineIconSize, useNativeColors } from '@/shared/theme';
 
 import { IconButton } from './icon-button';
 import { icons } from './icons';
@@ -10,6 +10,7 @@ type ClearButtonProps = { label: string; onPress: () => void; testID?: string };
  */
 export function ClearButton({ label, onPress, testID }: ClearButtonProps) {
   const colors = useNativeColors();
+  const size = useInlineIconSize(20);
 
-  return <IconButton icon={icons.clear} label={label} onPress={onPress} testID={testID} size={20} color={colors.fieldBorder} />;
+  return <IconButton icon={icons.clear} label={label} onPress={onPress} testID={testID} size={size} color={colors.fieldBorder} />;
 }

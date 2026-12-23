@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { radius, useNativeColors } from '@/shared/theme';
 
-import { colorIcons, type ColorIconName } from './color-icons';
+import { colorIcons, MONO_ICONS, type ColorIconName } from './color-icons';
 
 /** 목록 행 앞 타일(설정·할 일·상단 이름표). */
 export const ICON_BADGE = 36;
@@ -32,7 +32,12 @@ export function IconBadge({ icon, size = ICON_BADGE, onWash = false }: IconBadge
         borderCurve: 'continuous',
         backgroundColor: onWash ? colors.card : colors.tonal,
       }}>
-      <Image source={colorIcons[icon]} contentFit="contain" style={{ width: image, height: image }} />
+      <Image
+        source={colorIcons[icon]}
+        contentFit="contain"
+        tintColor={MONO_ICONS.has(icon) ? colors.secondaryText : undefined}
+        style={{ width: image, height: image }}
+      />
     </View>
   );
 }

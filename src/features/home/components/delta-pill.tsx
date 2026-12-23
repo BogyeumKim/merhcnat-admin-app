@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { radius, spacing, useNativeColors } from '@/shared/theme';
+import { radius, spacing, useInlineIconSize, useNativeColors } from '@/shared/theme';
 import { AppIcon } from '@/shared/ui/app-icon';
 import { AppText } from '@/shared/ui/app-text';
 import { icons } from '@/shared/ui/icons';
@@ -13,6 +13,7 @@ const ARROWS = { up: icons.trendUp, down: icons.trendDown } as const;
 /** 비교 알약: 화살표 + 문구. 대표 카드(`onHero`)는 어두운 막 위 흰 글자, 다른 카드는 늘었으면 초록, 그 밖은 중립(빨강은 위험·주요 버튼 전용). */
 export function DeltaPill({ delta, onHero = false }: { delta: Delta; onHero?: boolean }) {
   const colors = useNativeColors();
+  const iconSize = useInlineIconSize(14);
   const up = delta.direction === 'up';
   const glyph = onHero ? colors.onAction : up ? colors.success : colors.secondaryText;
   const surface = onHero ? colors.heroScrim : up ? colors.successSurface : colors.tonal;
@@ -30,7 +31,7 @@ export function DeltaPill({ delta, onHero = false }: { delta: Delta; onHero?: bo
         borderRadius: radius.md,
         backgroundColor: surface,
       }}>
-      {arrow ? <AppIcon name={arrow} size={14} color={glyph} /> : null}
+      {arrow ? <AppIcon name={arrow} size={iconSize} color={glyph} /> : null}
       <AppText variant="fieldLabel" tone={onHero ? 'onAction' : up ? 'success' : 'secondary'} tabular style={{ flexShrink: 1 }}>
         {delta.shown}
       </AppText>

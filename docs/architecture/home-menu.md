@@ -56,6 +56,8 @@
 - 동작은 `features/home/hooks/use-home-screen.ts`, 화면은 렌더링만. 쿼리 키는 `queries/query-keys.ts`(`homeQueryKeys.summary()`), `staleTime` 1분 + 앱 포그라운드 복귀 시 refetch.
 - 첫 로딩 중에는 카드 자리 스켈레톤(2026-12-06, 아래 "레퍼런스 기반 디자인 정리"), 캐시 없이 실패하면 "다시 시도" 카드. 캐시가 있는 상태의 새로고침(⟳) 실패는 수치를 유지하고 `presentationOf`가 `toast`인 오류만 `error:<code>` 토스트로 알린다. 새로고침 중에는 기준 시각 대신 "새로고침 중".
 - `WeekCard`는 가로 막대 목록이다(아래 "홈 표준안"). (이전 세로 막대 판 백업은 2026-12-06 삭제.)
+- 화면 모드(2026-12-23): 설정 > 일반에서 시스템 설정 / 밝은 모드 / 어두운 모드를 고른다(토스·SOL). RN `Appearance.setColorScheme` 하나로 앱·네이티브 컨트롤·웹 탭이 함께 바뀌고, 저장·시작 적용은 `shared/model/theme-preference-store.ts`. 스플래시는 앱 코드보다 먼저 떠서 휴대폰 설정을 따른다.
+- 네이티브 머리말 색은 페이지 바탕과 같고 그림자가 없다(`root-stack.tsx` `screenDefaults`).
 - 설정(2026-12-04 행 통일): 모든 항목이 같은 설정 목록 행(`InfoRows variant="settings"`: 라벨은 본문색, 현재 값은 보조색 보조 텍스트, 행 전체가 눌림)이다. Android는 설정 본문 끝에 아래 safe area(제스처 막대)를 더한다(`TabScreen`, 마지막 Version 행이 막대에 붙었다). 언어 메뉴(Android)는 행 끝 ▾에 붙어 값 쪽에서 열린다(`@expo/ui` 58.0.29 `DropdownMenu`에 offset·정렬 옵션이 없어 기준점 위치로 맞춤). 그룹은 2026-12-06부터 일반(언어 메뉴 행, "앱 알림" 한 행 = 현재 값 켜짐/꺼짐(`checking`/`granted`/`denied`/`unavailable`) + 쉐브론 → 기기 설정, 아래 안내 문구) · 계정·보안("비밀번호 변경", 생체 인증 로그인 탐색 행) · 앱 정보(버전, `expo-application` 네이티브 버전). 페이지는 홈과 같은 canvas 바탕 위 카드 색 묶음(`TabScreen canvas`, `InfoRows` settings 변형만, 상태 화면 묶음은 그대로). 목록 안에 버튼·입력란 모양을 섞지 않는다(이전: 외곽선 알약 `NativeButton` 두 개, Android에서 반 폭 분홍 `ExposedDropdownMenuBox` 언어 피커). 언어 행은 누르면 행에 붙은 네이티브 선택 메뉴(`MenuRow`: iOS SwiftUI `Menu` + inline `Picker`의 시스템 체크, Android M3 `DropdownMenu` + 체크 아이콘)가 열린다(Material 3 목록 + 메뉴, iOS HIG pop-up button). 생체 인증 화면의 스위치는 `NativeSwitch`(Android M3 `SwitchColors`에 브랜드 토큰).
 
 ## 홈 표준안 (2026-12-03, 판매자 대시보드)

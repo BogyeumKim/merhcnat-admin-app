@@ -22,6 +22,7 @@ paths:
 - 아이콘은 **`src/shared/ui/icons.ts`의 `icons.<의미 이름>`으로만** 쓴다 (한 feature만 쓰는 아이콘은 그 feature의 `model/icons.ts`에 이름으로 정의할 수 있지만, 기본은 공용 맵). 컴포넌트/화면에 `{ ios: ..., android: ... }`를 인라인으로 쓰거나 `@expo/material-symbols`·`assets/icons/*.xml`을 직접 import하지 않는다. 훅 `check-icon-map.sh`가 차단한다.
 - 두 플랫폼 모두 Microsoft Fluent System Icons(MIT)의 같은 그림을 쓴다: 선은 `regular`, 채움은 `filled`(2026-12-23 사용자 결정, 토스·SOL·당근도 자기 모양을 쓴다). SF Symbols·Material Symbols는 쓰지 않는다. 색 있는 메뉴 그림은 `color-icons.ts`.
 - `icons.ts`는 Android 벡터 XML(`assets/icons/<fluent 이름>.xml` + 같은 이름 `.xml.d.ts`), `icons.ios.ts`는 같은 이름의 96px PNG data 주소다. 이름을 더하면 두 파일에 함께 넣는다(`__tests__/icons.test.ts`). 그리는 부품은 `DecorativeIcon`(`@expo/ui` 트리), `AppIcon`(RN 화면), `IconButton`(버튼)뿐이다: `@expo/ui` iOS `Icon`은 SF Symbol만 그린다.
+- 큰 글씨: 글자 옆에서 뜻을 전하는 도구·상태 아이콘(지우기, 비밀번호 보기, 새로고침, 오류·규칙 표시)은 `useInlineIconSize(기본 크기)`로 글자와 함께 커진다(최대 1.5배). 행 끝 쉐브론, 머리 줄 버튼, 탭, 색 메뉴 타일은 고정이다.
 - 하단 탭 아이콘은 `NativeTabs` API(`sf`/`md` 이름 문자열)가 달라 `core/navigation/app-tabs/config/tabs.ts`에만 둔다.
 
 ## 성능
@@ -41,7 +42,7 @@ paths:
 - 키보드/스크롤은 네이티브가 맡는다 (`docs/architecture/responsive-ui.md`). iOS는 SwiftUI 키보드 세이프에어리어, Android는 `imePadding()` 또는 Host의 `useViewportSizeMeasurement`.
 - 플랫폼 전용 모디파이어(`@expo/ui/swift-ui/modifiers`, `@expo/ui/jetpack-compose/modifiers`)는 `*.ios.tsx`와 기본 파일 쌍으로 분리해 import한다.
 - Android 전용 Compose 모디파이어는 `*.android.tsx`에만 둔다 (기본 파일은 플랫폼 중립 폴백). `native-form-scroll`, `native-text`(iOS), `native-button`(iOS)이 이 패턴이다. 텍스트 줄바꿈은 플랫폼 기본이다: `lineBreak` preset, 줄 수 제한, 말줄임을 문구마다 주지 않는다(2026-12-07 사용자 결정, `docs/architecture/responsive-ui.md`).
-- `NativeText`의 `selectable`(길게 눌러 복사)·`tabular`(고정 폭 숫자)는 iOS `textSelection(true)`/`monospacedDigit()`. 58.1.0 Android에도 `SelectionContainer`·`fontFeatureSettings`가 노출되지 않아 무시된다(Roboto 숫자는 기본이 고정 폭).
+- `NativeText`의 `selectable`(길게 눌러 복사)·`tabular`(고정 폭 숫자)는 iOS `textSelection(true)`/`monospacedDigit()`. 58.2.0 Android에도 `SelectionContainer`·`fontFeatureSettings`가 노출되지 않아 무시된다(Roboto 숫자는 기본이 고정 폭).
 - 버튼은 `NativeButton`, 입력창은 `LabeledField`/`NativeField`, 문구는 `NativeText`를 쓴다. `@expo/ui`의 `Button`/`TextInput`/`Text`를 화면에서 직접 쓰지 않는다 (touch target, 라벨, 글꼴 크기 정책이 여기에 모여 있다).
 - **버튼 역할(한 화면에 주 버튼 하나)**: 진행·제출(주 행동)은 `filled`(action 빨강), 주가 아닌 긍정 행동(다시 시도 등)은 `secondary`(옅은 빨강 tonal: `actionSurface` 위 `actionText`, 대비 라이트 5.5·다크 7.5, Android `FilledTonalButton`, iOS borderedProminent + tint), 취소·닫기·나중에·뒤로 같은 보조 동작은 `tonal`(회색). 단 키보드 위에 고정되는 입력 폼 footer(비밀번호 변경 등)의 보조 동작은 `text`: 버튼 두 개를 꽉 찬 높이로 쌓으면 작은 화면(iPhone SE)에서 키보드가 올라올 때 입력란이 가려진다(실측). 차단 화면은 `BlockingScreenLayout`의 `primaryAction`으로만 넘긴다(기본 filled). 색 값을 직접 넘기지 않고 variant(역할 이름)로 고른다.
 - 폼 오류 UI: 필드 아래 오류는 `LabeledField error`, 폼 전체의 지속 오류는 `FormAlert`. 규칙은 `.claude/rules/feedback-ux.md`.

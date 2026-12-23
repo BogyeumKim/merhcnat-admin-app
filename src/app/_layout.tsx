@@ -12,6 +12,7 @@ import { AppProviders } from '@/core/providers/app-providers';
 import { checkDeviceSecurity } from '@/features/app-status';
 import { ensureFreshInstallHandled } from '@/features/auth';
 import { useNotificationChannels } from '@/shared/lib/notification-channels';
+import { applySavedTheme } from '@/shared/model/theme-preference-store';
 import { initAnalytics, useScreenTracking } from '@/shared/observability/analytics';
 import { initSentry, reportRenderError, useSentryNavigation } from '@/shared/observability/sentry';
 import { ErrorScreen } from '@/shared/ui/error-screen';
@@ -21,6 +22,9 @@ initSentry();
 
 /** 사용 분석(Firebase Analytics): 릴리스 빌드만 수집한다. 정책: `shared/observability/analytics.ts`. */
 initAnalytics();
+
+/** 저장된 화면 모드를 첫 렌더 전에 적용한다(밝은 화면이 번쩍이지 않게). */
+applySavedTheme();
 
 SplashScreen.preventAutoHideAsync();
 

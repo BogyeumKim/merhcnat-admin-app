@@ -77,7 +77,7 @@ export default function PasswordChangeScreen({ variant }: { variant: PasswordCha
 
   return (
     <>
-    {voluntary ? <Stack.Screen options={{ headerShown: true, title: t(TITLE_KEY[copy]) }} /> : null}
+    {voluntary ? <Stack.Screen options={{ headerShown: true, title: t(TITLE_KEY[copy]), headerStyle: { backgroundColor: colors.background } }} /> : null}
     <PlainFormScreen
       wash={voluntary ? undefined : colors.categoryVioletSurface}
       // 넓은 창은 왼쪽 칸, 폰은 스크롤 첫 요소(위 여백 lg). 헤더가 있는 설정 흐름은 제목 없이 설명만.

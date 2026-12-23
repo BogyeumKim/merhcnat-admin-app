@@ -71,8 +71,17 @@ const REQUIRED_NOTICE: NativeStackNavigationOptions = { presentation: 'transpare
  * `light`(흰 아이콘)라 밝은 화면에서 보이지 않았다. iOS는 `UIViewControllerBasedStatusBarAppearance=true`라 RN `StatusBar`가 아니라
  * 화면(뷰 컨트롤러) 옵션이 결정한다. 루트 스택의 모든 화면(시트, NativeTabs를 담은 `(tabs)` 포함)이 이 기본값을 물려받는다.
  */
-const SCREEN_DEFAULTS_LIGHT: NativeStackNavigationOptions = { headerShown: false, ...HEADER_BACK, statusBarStyle: 'dark' };
-const SCREEN_DEFAULTS_DARK: NativeStackNavigationOptions = { headerShown: false, ...HEADER_BACK, statusBarStyle: 'light' };
+function screenDefaults({ scheme, canvas, text }: ReturnType<typeof useNativeColors>): NativeStackNavigationOptions {
+  return {
+    headerShown: false,
+    ...HEADER_BACK,
+    // 머리말은 페이지와 같은 바탕, 화살표는 글자색, 경계 그림자 없음(토스·SOL·당근 설정). 바탕이 다른 화면만 `headerStyle`을 바꾼다.
+    headerStyle: { backgroundColor: canvas },
+    headerTintColor: text,
+    headerShadowVisible: false,
+    statusBarStyle: scheme === 'dark' ? 'light' : 'dark',
+  };
+}
 
 type StateLike = { routes: readonly { name: string; key?: string; params?: object; state?: StateLike }[] };
 
@@ -92,7 +101,10 @@ export function RootNavigator() {
   useTrackCurrentPath();
   usePushTapNavigation();
   const isSignedIn = useIsSignedIn();
-  const { scheme, sheet } = useNativeColors();
+  const colors = useNativeColors();
+  const { sheet } = colors;
+  // 접힌 Duo는 머리말이 창 맨 위에서 14pt 아래부터 칠해져, 화면 바탕도 페이지와 같게 둔다(흰 띠가 보였다, 2026-12-23 실측).
+  const canvasPage: NativeStackNavigationOptions = { contentStyle: { backgroundColor: colors.canvas } };
   const { prefersFullSheet, fullSheetDetent } = useWindowLayout();
   // Android: 시트 모양(폭, 위 여백)은 `SheetSurface` 카드가 그린다(`sheetOptions`). iOS는 네이티브 시트.
   const floatingSheet = process.env.EXPO_OS === 'android';
@@ -102,7 +114,7 @@ export function RootNavigator() {
   const tabsTitle = t(tabLabelKey(tabsRoute ? getFocusedRouteNameFromRoute(tabsRoute) : undefined));
 
   return (
-    <Stack screenOptions={scheme === 'dark' ? SCREEN_DEFAULTS_DARK : SCREEN_DEFAULTS_LIGHT}>
+    <Stack screenOptions={screenDefaults(colors)}>
       <Stack.Protected guard={isSignedIn}>
         {/*
           헤더는 숨기지만 제목은 필요하다: iOS 뒤로 버튼(설정, 기능 화면)과 길게 눌러 여는 뒤로 메뉴가 이전 화면 제목을 쓴다.
@@ -113,11 +125,11 @@ export function RootNavigator() {
           설정은 언어를 바꾸는 화면이다. iOS 뒤로 버튼은 기본적으로 이전 화면(헤더를 숨긴 `(tabs)`)의 제목을 쓰는데, 숨긴 헤더의 제목 변경은
           네이티브에 다시 반영되지 않아 언어를 바꿔도 이전 언어로 남았다. 보이는 화면의 `headerBackTitle`로 같은 값을 직접 넘긴다.
         */}
-        <Stack.Screen name="settings/index" options={{ headerBackTitle: tabsTitle }} />
+        <Stack.Screen name="settings/index" options={{ ...canvasPage, headerBackTitle: tabsTitle }} />
         {/* 설정 > 생체 인증 로그인. 뒤로 버튼 제목은 보이는 설정 화면의 제목이라 언어 변경도 따라간다. */}
-        <Stack.Screen name="settings/biometric" />
+        <Stack.Screen name="settings/biometric" options={canvasPage} />
         <Stack.Screen name="settings-password" />
-        <Stack.Screen name="feature/[id]" />
+        <Stack.Screen name="feature/[id]" options={canvasPage} />
         <Stack.Screen name="notice-popup" options={noticeSheetOptions(sheet, floatingSheet)} />
         <Stack.Screen name="notice-required" options={REQUIRED_NOTICE} />
         <Stack.Screen name="biometric-offer" options={noticeSheetOptions(sheet, floatingSheet)} />

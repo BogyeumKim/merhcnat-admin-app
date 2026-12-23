@@ -1,7 +1,7 @@
 import { Column, Row } from '@expo/ui';
 
 import { useTranslation } from '@/shared/i18n';
-import { spacing, useNativeColors } from '@/shared/theme';
+import { spacing, useInlineIconSize, useNativeColors } from '@/shared/theme';
 import { DecorativeIcon } from '@/shared/ui/decorative-icon';
 import { FILL_ROW } from '@/shared/ui/fill-row';
 import { icons } from '@/shared/ui/icons';
@@ -9,7 +9,7 @@ import { NativeText } from '@/shared/ui/native-text';
 
 import type { PasswordRules, RuleState } from '../model/password-rules';
 
-/** 규칙 표시 아이콘 크기. 본문(subhead) 한 줄 높이에 맞춘 고정 크기 글리프(이전 18 원 안의 글자는 큰 글꼴에서 넘쳤다). */
+/** 규칙 표시 아이콘의 기본 크기: 본문(subhead) 한 줄 높이. 글자와 함께 커진다. */
 const MARK_SIZE = 18;
 const MARK = { ok: icons.ruleOk, wait: icons.ruleWait, fail: icons.ruleFail } as const satisfies Record<RuleState, unknown>;
 /** 충족은 초록, 대기는 회색. 빨강은 서버가 거부한 줄뿐이다(입력 중에는 혼내지 않음, 디자인 1-9). */
@@ -17,11 +17,12 @@ const TONE = { ok: 'success', wait: 'secondary', fail: 'danger' } as const satis
 
 function Rule({ state, text }: { state: RuleState; text: string }) {
   const colors = useNativeColors();
+  const iconSize = useInlineIconSize(MARK_SIZE);
   const color = { ok: colors.success, wait: colors.secondaryText, fail: colors.danger }[state];
 
   return (
     <Row alignment="center" spacing={spacing.sm}>
-      <DecorativeIcon name={MARK[state]} size={MARK_SIZE} color={color} />
+      <DecorativeIcon name={MARK[state]} size={iconSize} color={color} />
       {/* 글이 남는 폭에서 줄바꿈된다(큰 글꼴). */}
       <Column modifiers={FILL_ROW}>
         <NativeText variant="subhead" tone={TONE[state]}>

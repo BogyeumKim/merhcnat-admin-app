@@ -18,7 +18,7 @@ const LANGUAGE_NAMES: Record<Language, string> = { ko: '한국어', en: 'English
 const LANGUAGE_OPTIONS = SUPPORTED_LANGUAGES.map((language) => ({ value: language, label: LANGUAGE_NAMES[language] }));
 
 /**
- * 설정: 맨 위 계정 카드(`AccountCard`, 홈이 받은 상호·범위), 그 아래 2026-12-06 순서: 일반(언어 선택 메뉴, 앱 알림 한 행 = 현재 값 + 쉐브론 → 기기 설정), 계정·보안(비밀번호 변경, 생체 인증 로그인 → `/settings/biometric`),
+ * 설정: 맨 위 계정 카드(`AccountCard`, 홈이 받은 상호·범위), 그 아래 2026-12-06 순서: 일반(언어·화면 모드 선택 메뉴, 앱 알림 한 행 = 현재 값 + 쉐브론 → 기기 설정), 계정·보안(비밀번호 변경, 생체 인증 로그인 → `/settings/biometric`),
  * 앱 정보(버전), 로그아웃(마지막 묶음). 토스·당근 설정처럼 자주 바꾸는 일반 항목이 위, 현재 값은 보조색 글자 + 쉐브론.
  * 모든 항목은 같은 설정 목록 행(`InfoRows variant="settings"`)이다: 행 전체가 눌리고 현재 값은 보조 텍스트(iOS 설정, Material 3 목록).
  * 목록 안에 버튼·입력란 모양을 섞지 않는다(2026-12-04). 페이지는 홈과 같은 canvas 바탕 위 카드 색 묶음(`TabScreen canvas`).
@@ -48,6 +48,13 @@ export default function SettingsScreen() {
                 value: LANGUAGE_NAMES[settings.language],
                 menu: { options: LANGUAGE_OPTIONS, selected: settings.language, onSelect: settings.changeLanguage },
                 testID: 'settings-language',
+              },
+              {
+                icon: 'theme',
+                label: t('settings.theme'),
+                value: t(`settings.themeValue.${settings.theme}`),
+                menu: { options: settings.themeOptions, selected: settings.theme, onSelect: settings.changeTheme },
+                testID: 'settings-theme',
               },
               {
                 icon: 'hideAmounts',

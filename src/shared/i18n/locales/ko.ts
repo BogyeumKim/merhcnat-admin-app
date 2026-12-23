@@ -458,6 +458,8 @@ export const ko: typeof en = {
     general: '일반',
     hideAmounts: '금액 숨기기',
     language: '언어',
+    theme: '화면 모드',
+    themeValue: { auto: '시스템 설정', light: '밝은 모드', dark: '어두운 모드' },
     about: '앱 정보',
     version: '버전',
     security: '보안',
