@@ -42,9 +42,10 @@ export function SettlementWeek({ view }: { view: SettlementWeekView }) {
       </AppText>
       <View
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        style={{ flexDirection: list ? 'column' : 'row', gap: spacing.xs }}>
+        style={{ flexDirection: list ? 'column' : 'row', rowGap: spacing.xs, marginHorizontal: -spacing.xs / 2 }}>
         {view.days.map((day) => (
-          <View key={day.date} style={list ? undefined : { flex: 1 }}>
+          // 폭은 비율로 준다(바로가기와 같음). `flex: 1`은 다른 화면에서 펼친 뒤 돌아오면 iOS에서 칸이 이전 폭으로 남아 카드 밖으로 나갔다(듀오).
+          <View key={day.date} style={{ width: `${100 / columns}%`, paddingHorizontal: spacing.xs / 2 }}>
             <View
               style={{
                 // 숫자만 있는 칸("-")은 Android에서 줄 높이가 낮아, 가장 높은 칸에 맞춰 늘린다.
