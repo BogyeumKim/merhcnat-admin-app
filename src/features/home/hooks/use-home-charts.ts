@@ -103,10 +103,9 @@ export function useHomeCharts({ summary, preview, today, hidden, amount }: Input
   };
 
   const mix = summary?.paymentMix;
-  const amounts = MIX_KEYS.map((key) => mix?.[key] ?? 0);
-  const shares = mixShares(amounts);
-  // 취소만 있어 음수인 날은 "결제가 없어요"가 아니다(막대만 비고 금액은 보인다).
-  const noSales = amounts.every((value) => value === 0);
+  const shares = mixShares(MIX_KEYS.map((key) => mix?.[key] ?? 0));
+  // 금액이 아니라 건수로 본다: 결제와 취소가 상쇄돼 0원인 날은 "결제가 없어요"가 아니다.
+  const noSales = !!summary && summary.approvalCount + summary.cancellationCount === 0;
   const mixRows = MIX_KEYS.map((key, index) => ({
     key,
     label: t(`home.mix.${key}`),
@@ -114,7 +113,9 @@ export function useHomeCharts({ summary, preview, today, hidden, amount }: Input
     percent: !mix ? '' : hidden ? t('home.hiddenPart') : t('home.mix.percent', { percent: shares[index] }),
     share: hidden ? 0 : (shares[index] ?? 0),
   }));
-  const mixHint = !summary || (mix && !noSales) ? undefined : t(mix ? 'home.mix.empty' : 'home.mix.preparing');
+  // 숨긴 상태에서는 "결제가 없어요"도 보이지 않는다(0원이 드러난다).
+  const emptyHint = noSales && !hidden ? t('home.mix.empty') : undefined;
+  const mixHint = summary && !mix ? t('home.mix.preparing') : emptyHint;
   const paymentMix: PaymentMixView = {
     title: t('home.mix.title'),
     hint: mixHint,
