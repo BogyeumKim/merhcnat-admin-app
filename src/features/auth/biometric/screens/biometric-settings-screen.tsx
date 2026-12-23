@@ -29,7 +29,6 @@ export default function BiometricSettingsScreen() {
         <Column style={{ width: '100%', paddingTop: spacing.sm }}>
           <StatusHeader
             icon={icons.biometric}
-            effect
             tone="green"
             mark={biometric.enabled ? 'done' : undefined}
             title={t('settings.biometricTitle')}

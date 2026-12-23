@@ -62,7 +62,6 @@ export default function BiometricOfferScreen() {
             <StatusHeader
               // 등록이 끝나면 같은 자리에서 체크로 바뀐 뒤 시트가 닫힌다(`useBiometricOffer`).
               icon={icons.biometric}
-              effect
               tone={offer.enrolled || offer.kind === 'offer' ? 'green' : 'warning'}
               mark={offer.enrolled ? 'done' : undefined}
               title={offer.enrolled ? t('auth.biometricLogin.offer.done') : t(copy.title)}

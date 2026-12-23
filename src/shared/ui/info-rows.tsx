@@ -1,14 +1,15 @@
-import { Column, Icon, Row } from '@expo/ui';
+import { Column, Row } from '@expo/ui';
 import type { PropsWithChildren } from 'react';
 
 import { radius, spacing, useNativeColors } from '@/shared/theme';
 
 import type { ColorIconName } from './color-icons';
+import { DecorativeIcon } from './decorative-icon';
 import { Divider } from './divider';
 import { FILL_REST, FILL_ROW } from './fill-row';
 import { FitRow } from './fit-row';
 import { ICON_BADGE, IconBadgeHost } from './icon-badge';
-import { icons } from './icons';
+import { icons, type IconSource } from './icons';
 import { DISCLOSURE_SIZE, LIST_ROW_GAP, LIST_ROW_INSET, LIST_ROW_PADDING } from './list-row-metrics';
 import { MenuRow } from './menu-row';
 import type { MenuRowOption } from './menu-row.types';
@@ -142,9 +143,9 @@ function WithIcon({ icon, children }: PropsWithChildren<Pick<InfoRow, 'icon'>>) 
 }
 
 /** 행 끝 표시 아이콘(쉐브론·메뉴 표시, 장식). */
-function Accessory({ icon }: { icon: typeof icons.chevronRight }) {
+function Accessory({ icon }: { icon: IconSource }) {
   const colors = useNativeColors();
-  return <Icon name={icon} size={DISCLOSURE_SIZE} color={colors.secondaryText} />;
+  return <DecorativeIcon name={icon} size={DISCLOSURE_SIZE} color={colors.secondaryText} />;
 }
 
 /** 라벨(왼쪽)과 값(오른쪽 끝). 한 줄에 들어가지 않으면 라벨 아래에 값을 쌓는다. 값이 없으면 라벨만. */

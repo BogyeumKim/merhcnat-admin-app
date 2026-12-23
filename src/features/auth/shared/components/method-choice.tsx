@@ -72,7 +72,7 @@ function RecentBadge() {
 function CloseButton({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
   const colors = useNativeColors();
-  return <IconButton icon={icons.close} size={TOP_BAR_GLYPH} weight="medium" color={colors.text} testID="verify-cancel" label={t('auth.verify.close')} onPress={onPress} />;
+  return <IconButton icon={icons.close} size={TOP_BAR_GLYPH} color={colors.text} testID="verify-cancel" label={t('auth.verify.close')} onPress={onPress} />;
 }
 
 /**

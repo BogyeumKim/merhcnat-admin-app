@@ -1,10 +1,11 @@
-import { Column, type Icon } from '@expo/ui';
-import type { ComponentProps, ReactNode } from 'react';
+import { Column } from '@expo/ui';
+import type { ReactNode } from 'react';
 
 import { spacing, useWindowLayout } from '@/shared/theme';
 
 import { useHeroAsideInset } from './brand-hero';
 import { BrandLogoHost } from './brand-logo';
+import type { IconSource } from './icons';
 import { NativeButton } from './native-button';
 import type { NativeButtonProps } from './native-button.types';
 import { NO_ASIDE_INSET, PlainFormScreen } from './plain-form-screen';
@@ -20,7 +21,7 @@ type BlockingAction = Pick<NativeButtonProps, 'label' | 'onPress' | 'testID' | '
 
 type BlockingScreenLayoutProps = {
   /** 상태 배지 아이콘(`icons.<이름>`). */
-  icon: ComponentProps<typeof Icon>['name'];
+  icon: IconSource;
   /** 그림과 배경 색조: 잠김·정지·보안 위험은 `warning`(느낌표가 붙는다), 그 밖은 범주 색. */
   tone: Tone;
   /** 이미 번역된 제목(두 줄까지 자연스럽게 줄바꿈). */

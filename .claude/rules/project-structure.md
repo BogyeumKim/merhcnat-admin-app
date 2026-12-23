@@ -4,7 +4,7 @@
 
 ```
 src/        app/ core/ features/ shared/
-assets/     # 이미지 (Android 아이콘은 @expo/material-symbols, iOS는 SF Symbols)
+assets/     # 이미지 (아이콘은 Fluent: `icons/`·`tab-icons/`·`color-icons/`)
 docs/       # SDK 58 요약, 아키텍처, 서버 계약, 마이그레이션
 .claude/    # rules, agents, skills, hooks, settings
 ```

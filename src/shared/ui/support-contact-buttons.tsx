@@ -1,10 +1,11 @@
-import { Column, Icon } from '@expo/ui';
+import { Column } from '@expo/ui';
 
 import { SUPPORT } from '@/shared/config/support';
 import { useTranslation } from '@/shared/i18n';
 import { openSupportChat, openSupportPhone } from '@/shared/lib/support-contact';
 import { spacing, useNativeColors } from '@/shared/theme';
 
+import { DecorativeIcon } from './decorative-icon';
 import { useEqualHeights } from './equal-heights';
 import { FitRow } from './fit-row';
 import { icons } from './icons';
@@ -28,7 +29,7 @@ const FULL_WIDTH = { width: '100%' } as const;
 function KakaoMark() {
   return (
     <Column style={MARK_STYLE}>
-      <Icon name={icons.kakaoTalk} size={MARK_GLYPH} color={KAKAO_BROWN} />
+      <DecorativeIcon name={icons.kakaoTalk} size={MARK_GLYPH} color={KAKAO_BROWN} />
     </Column>
   );
 }
@@ -88,7 +89,7 @@ export function SupportContactButtons({ header = false }: SupportContactButtonsP
             label={t('support.phone')}
             accessibilityLabel={t('support.phoneA11y', { phone: SUPPORT.display })}
             leading={
-              <Icon
+              <DecorativeIcon
                 name={icons.phone}
                 size={PHONE_GLYPH}
                 color={colors.text}

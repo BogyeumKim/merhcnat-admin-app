@@ -1,4 +1,4 @@
-import { Column, Icon } from '@expo/ui';
+import { Column, Icon, type IconProps } from '@expo/ui';
 
 import { ICON_BUTTON_TARGET, type IconButtonProps } from './icon-button.types';
 
@@ -10,7 +10,7 @@ import { ICON_BUTTON_TARGET, type IconButtonProps } from './icon-button.types';
 export function IconButton({ icon, label, onPress, size = 24, color, testID }: IconButtonProps) {
   return (
     <Column testID={testID} onPress={onPress} style={{ padding: (ICON_BUTTON_TARGET - size) / 2 }}>
-      <Icon name={icon} size={size} color={color} accessibilityLabel={label} />
+      <Icon name={icon as IconProps['name']} size={size} color={color} accessibilityLabel={label} />
     </Column>
   );
 }

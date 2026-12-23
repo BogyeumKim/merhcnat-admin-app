@@ -34,7 +34,6 @@ export function NoContactNotice({ onClose }: { onClose: () => void }) {
         <IconButton
           icon={icons.close}
           size={TOP_BAR_GLYPH}
-          weight="medium"
           color={colors.text}
           testID="no-contact-close"
           label={t('auth.noContact.close')}

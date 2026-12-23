@@ -1,4 +1,4 @@
-import { Icon } from '@expo/ui';
+import { Icon, type IconProps } from '@expo/ui';
 
 import type { DecorativeIconProps } from './decorative-icon.types';
 
@@ -8,5 +8,5 @@ import type { DecorativeIconProps } from './decorative-icon.types';
  *  아이콘만 있는 버튼은 `IconButton`을 쓴다.
  */
 export function DecorativeIcon({ name, size, color }: DecorativeIconProps) {
-  return <Icon name={name} size={size} color={color} />;
+  return <Icon name={name as IconProps['name']} size={size} color={color} />;
 }

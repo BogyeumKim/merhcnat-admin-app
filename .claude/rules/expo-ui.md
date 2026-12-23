@@ -20,8 +20,8 @@ paths:
 ## 아이콘 (중앙 맵)
 
 - 아이콘은 **`src/shared/ui/icons.ts`의 `icons.<의미 이름>`으로만** 쓴다 (한 feature만 쓰는 아이콘은 그 feature의 `model/icons.ts`에 이름으로 정의할 수 있지만, 기본은 공용 맵). 컴포넌트/화면에 `{ ios: ..., android: ... }`를 인라인으로 쓰거나 `@expo/material-symbols`·`assets/icons/*.xml`을 직접 import하지 않는다. 훅 `check-icon-map.sh`가 차단한다.
-- iOS SF Symbols(Apple HIG) + Android Material Symbols(Material 3)로 플랫폼별 세트가 다른 것은 의도된 선택이다. `@expo/ui` `Icon`은 두 플랫폼 공통 세트가 없다.
-- 맵 항목은 `Icon.select({ ios: '<SF Symbol>', android: import('@expo/material-symbols/<name>.xml') })` 형태(객체 리터럴 인자)를 지킨다. `@expo/ui` babel 플러그인이 플랫폼 값으로 치환해 다른 플랫폼 에셋이 번들에서 빠진다. 평범한 `{ ios, android }` 객체는 양쪽 에셋이 다 실린다.
+- 두 플랫폼 모두 Microsoft Fluent System Icons(MIT)의 같은 그림을 쓴다: 선은 `regular`, 채움은 `filled`(2026-12-23 사용자 결정, 토스·SOL·당근도 자기 모양을 쓴다). SF Symbols·Material Symbols는 쓰지 않는다. 색 있는 메뉴 그림은 `color-icons.ts`.
+- `icons.ts`는 Android 벡터 XML(`assets/icons/<fluent 이름>.xml` + 같은 이름 `.xml.d.ts`), `icons.ios.ts`는 같은 이름의 96px PNG data 주소다. 이름을 더하면 두 파일에 함께 넣는다(`__tests__/icons.test.ts`). 그리는 부품은 `DecorativeIcon`(`@expo/ui` 트리), `AppIcon`(RN 화면), `IconButton`(버튼)뿐이다: `@expo/ui` iOS `Icon`은 SF Symbol만 그린다.
 - 하단 탭 아이콘은 `NativeTabs` API(`sf`/`md` 이름 문자열)가 달라 `core/navigation/app-tabs/config/tabs.ts`에만 둔다.
 
 ## 성능
@@ -77,4 +77,4 @@ paths:
   - Host의 `seedColor`로 생성되는 Material 색 체계에서는 빨강 seed의 primary가 칙칙한 갈색이 된다. 브랜드 색 버튼은 `colors`를 명시한다 (`native-button.android.tsx`: `containerColor`/`contentColor`).
   - 고정 크기 아이콘 + 배지는 `Column`의 `padding`(아이콘 크기 + 균등 패딩)으로 만든다. 고정 크기 `Column` 안의 `Icon`은 가운데에 오지 않는다 (`step-header.tsx`).
   - form sheet에 **부분 높이 detent(0.7 등)를 쓰면 Android는 레이아웃이 전체 높이로 잡혀 하단 `footer`가 화면 밖에 있다.** Android는 `[1]`(전체 높이)로 한다 (`core/navigation/root-stack.tsx`). 위쪽 여백(M3 72/56dp)은 detent가 아니라 `SheetSurface` 카드가 그린다(`.claude/rules/adaptive-layout.md` 시트 높이). react-native-screens 4.30 Android는 detent가 1보다 작으면 키보드가 열릴 때 시트 자체를 위로 옮겨서(`SheetAnimationCoordinator.computeSheetOffsetYWithIMEPresent`) Compose `imePadding()`과 이중으로 반영될 수도 있다. 또한 Android에서는 `gestureEnabled: false`가 시트 스와이프 닫기를 막지 못했다 (취소 버튼이 아닌 스와이프로 닫히면 챌린지 토큰이 메모리에 남는다: 5분 뒤 자동 폐기).
-- **필드 끝 "지우기"**: `ClearButton`. 아이콘 하나(`icons.clear`: iOS SF Symbol `xmark.circle.fill`, Android는 채운 cancel 벡터 `assets/icons/cancel-filled.xml`)를 `IconButton`(44pt 터치 영역)으로 그린다. 도형을 겹쳐 직접 그리지 않는다. 아이콘은 에셋(SF Symbol/벡터)으로, 실무 표준. 비밀번호 칸은 값이 있을 때 `[지우기][눈]`.
+- **필드 끝 "지우기"**: `ClearButton`. 아이콘 하나(`icons.clear`, 채운 X 원)를 `IconButton`(44pt 터치 영역)으로 그린다. 도형을 겹쳐 직접 그리지 않는다. 비밀번호 칸은 값이 있을 때 `[지우기][눈]`.

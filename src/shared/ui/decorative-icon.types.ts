@@ -1,8 +1,7 @@
-import type { Icon } from '@expo/ui';
-import type { ComponentProps } from 'react';
+import type { IconSource } from './icons';
 
 export type DecorativeIconProps = {
-  name: ComponentProps<typeof Icon>['name'];
+  name: IconSource;
   size?: number;
   color?: string;
 };
