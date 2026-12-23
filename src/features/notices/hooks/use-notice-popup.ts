@@ -1,9 +1,8 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { navigateOnce } from '@/shared/lib/navigation-lock';
+import { closeScreen } from '@/shared/lib/close-screen';
 import { IOS_LARGE_DETENT_TOP, SHEET_MAX_WIDTH } from '@/shared/theme';
 
 import { getHiddenTodayIds, hideToday } from '../model/hidden-today';
@@ -54,12 +53,10 @@ export function useNoticePopup() {
     },
     /** 페이저 아래 영역(페이지 점·버튼)의 높이. 아래 safe area는 `pagerRoom`이 창 기준으로 따로 뺀다. */
     onFooterLayout: (event: LayoutChangeEvent) => setFooterHeight(Math.ceil(event.nativeEvent.layout.height)),
-    // 연타로 `back()`이 두 번 불리면 시트 아래 화면까지 닫힌다: 이동 잠금을 거친다.
-    close: () => navigateOnce(() => router.back()),
-    hideAndClose: () =>
-      navigateOnce(() => {
-        hideToday(notices.map((notice) => notice.id));
-        router.back();
-      }),
+    close: closeScreen,
+    hideAndClose: () => {
+      hideToday(notices.map((notice) => notice.id));
+      closeScreen();
+    },
   };
 }

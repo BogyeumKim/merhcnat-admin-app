@@ -1,4 +1,5 @@
 import { NativeTabs } from 'expo-router/native-tabs';
+import { Platform } from 'react-native';
 
 import { useTranslation } from '@/shared/i18n';
 import { useNativeColors } from '@/shared/theme';
@@ -21,6 +22,9 @@ import { TAB_ITEMS, TAB_LABEL_FONT_SIZE } from '../config/tabs';
  */
 const ANDROID_OWN_BOTTOM_INSET = process.env.EXPO_OS === 'android';
 
+/** 스크롤할 때 탭 바 줄이기는 iOS 26부터다. 그 아래에 넘기면 react-native-screens가 경고를 낸다. */
+const MINIMIZE_BEHAVIOR = Platform.OS === 'ios' && Number.parseInt(Platform.Version, 10) >= 26 ? 'onScrollDown' : undefined;
+
 export default function AppTabs() {
   const { t } = useTranslation();
   const colors = useNativeColors();
@@ -38,7 +42,7 @@ export default function AppTabs() {
 
   return (
     <NativeTabs
-      minimizeBehavior="onScrollDown"
+      minimizeBehavior={MINIMIZE_BEHAVIOR}
       labelVisibilityMode="labeled"
       tintColor={colors.action}
       // 선택 표시는 빨간 아이콘·라벨만(인디케이터 pill 없음, 2026-12-06 사용자 결정).

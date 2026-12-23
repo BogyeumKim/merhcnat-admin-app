@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 import { getAccountKey } from '@/features/auth';
-import { navigateOnce } from '@/shared/lib/navigation-lock';
+import { closeScreen } from '@/shared/lib/close-screen';
 import { useBlockBackButton } from '@/shared/lib/use-block-back-button';
 import { spacing, useSidePadding } from '@/shared/theme';
 
@@ -51,7 +51,7 @@ export function useRequiredNotice() {
       if (index < notices.length - 1) setIndex(index + 1);
       else {
         markNoticeShown('/notice-required');
-        navigateOnce(() => router.back());
+        closeScreen();
       }
     },
   };
