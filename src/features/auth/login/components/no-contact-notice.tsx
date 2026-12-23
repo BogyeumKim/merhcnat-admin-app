@@ -1,7 +1,7 @@
 import { Column, Row } from '@expo/ui';
 
 import { useTranslation } from '@/shared/i18n';
-import { radius, spacing, useNativeColors } from '@/shared/theme';
+import { radius, spacing, useInlineIconSize, useNativeColors } from '@/shared/theme';
 import { DecorativeIcon } from '@/shared/ui/decorative-icon';
 import { FILL_ROW } from '@/shared/ui/fill-row';
 import { IconButton } from '@/shared/ui/icon-button';
@@ -21,6 +21,7 @@ import { TOP_BAR_GLYPH } from '../../shared/components/top-bar';
 export function NoContactNotice({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const colors = useNativeColors();
+  const iconSize = useInlineIconSize(18);
 
   return (
     <SheetFormScreen
@@ -44,7 +45,7 @@ export function NoContactNotice({ onClose }: { onClose: () => void }) {
         alignment="start"
         spacing={spacing.sm}
         style={{ width: '100%', padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.warningSurface }}>
-        <DecorativeIcon name={icons.caution} size={18} color={colors.warning} />
+        <DecorativeIcon name={icons.caution} size={iconSize} color={colors.warning} />
         <NativeText variant="subhead">{t('auth.noContact.note')}</NativeText>
       </Row>
     </SheetFormScreen>

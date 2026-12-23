@@ -22,6 +22,7 @@ paths:
 - 아이콘은 **`src/shared/ui/icons.ts`의 `icons.<의미 이름>`으로만** 쓴다 (한 feature만 쓰는 아이콘은 그 feature의 `model/icons.ts`에 이름으로 정의할 수 있지만, 기본은 공용 맵). 컴포넌트/화면에 `{ ios: ..., android: ... }`를 인라인으로 쓰거나 `@expo/material-symbols`·`assets/icons/*.xml`을 직접 import하지 않는다. 훅 `check-icon-map.sh`가 차단한다.
 - 두 플랫폼 모두 Microsoft Fluent System Icons(MIT)의 같은 그림을 쓴다: 선은 `regular`, 채움은 `filled`(2026-12-23 사용자 결정, 토스·SOL·당근도 자기 모양을 쓴다). SF Symbols·Material Symbols는 쓰지 않는다. 색 있는 메뉴 그림은 `color-icons.ts`.
 - `icons.ts`는 Android 벡터 XML(`assets/icons/<fluent 이름>.xml` + 같은 이름 `.xml.d.ts`), `icons.ios.ts`는 같은 이름의 96px PNG data 주소다. 이름을 더하면 두 파일에 함께 넣는다(`__tests__/icons.test.ts`). 그리는 부품은 `DecorativeIcon`(`@expo/ui` 트리), `AppIcon`(RN 화면), `IconButton`(버튼)뿐이다: `@expo/ui` iOS `Icon`은 SF Symbol만 그린다.
+- 큰 글씨: 글자 옆에서 뜻을 전하는 도구·상태 아이콘(지우기, 비밀번호 보기, 새로고침, 오류·규칙 표시)은 `useInlineIconSize(기본 크기)`로 글자와 함께 커진다(최대 1.5배). 행 끝 쉐브론, 머리 줄 버튼, 탭, 색 메뉴 타일은 고정이다.
 - 하단 탭 아이콘은 `NativeTabs` API(`sf`/`md` 이름 문자열)가 달라 `core/navigation/app-tabs/config/tabs.ts`에만 둔다.
 
 ## 성능

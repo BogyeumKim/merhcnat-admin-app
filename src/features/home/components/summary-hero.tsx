@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { useTranslation } from '@/shared/i18n';
-import { spacing, useNativeColors } from '@/shared/theme';
+import { spacing, useInlineIconSize, useNativeColors } from '@/shared/theme';
 import { AppIcon } from '@/shared/ui/app-icon';
 import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
@@ -49,6 +49,7 @@ type Props = {
 export function SummaryHero({ view, week, status, refreshing, animate, onRefresh, onOpen }: Props) {
   const { t } = useTranslation();
   const colors = useNativeColors();
+  const iconSize = useInlineIconSize(18);
   const reduceMotion = useReducedMotion();
 
   return (
@@ -76,7 +77,7 @@ export function SummaryHero({ view, week, status, refreshing, animate, onRefresh
                 justifyContent: 'center',
               }}>
               <Animated.View style={refreshing && !reduceMotion ? SPIN : null}>
-                <AppIcon name={icons.refresh} size={18} color={colors.onAction} />
+                <AppIcon name={icons.refresh} size={iconSize} color={colors.onAction} />
               </Animated.View>
             </AppPressable>
           </View>

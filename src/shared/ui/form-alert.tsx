@@ -1,6 +1,6 @@
 import { Row } from '@expo/ui';
 
-import { radius, spacing, useNativeColors } from '@/shared/theme';
+import { radius, spacing, useInlineIconSize, useNativeColors } from '@/shared/theme';
 
 import { DecorativeIcon } from './decorative-icon';
 import { icons } from './icons';
@@ -16,6 +16,7 @@ const ICON_SIZE = 18;
  */
 export function FormAlert({ message, boxed = false }: { message: string; boxed?: boolean }) {
   const colors = useNativeColors();
+  const iconSize = useInlineIconSize(ICON_SIZE);
 
   return (
     <Row
@@ -26,7 +27,7 @@ export function FormAlert({ message, boxed = false }: { message: string; boxed?:
           ? { width: '100%', padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.dangerSurface }
           : { width: '100%', paddingVertical: spacing.xs }
       }>
-      <DecorativeIcon name={icons.error} size={ICON_SIZE} color={colors.danger} />
+      <DecorativeIcon name={icons.error} size={iconSize} color={colors.danger} />
       <NativeText variant="subhead" tone="danger">
         {message}
       </NativeText>

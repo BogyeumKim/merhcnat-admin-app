@@ -107,7 +107,7 @@ export const icons = {
    */
   kakaoTalk: kakaoBubble,
 
-  // 비밀번호 규칙 줄(글자와 함께 커지지 않는 고정 크기 아이콘, 2026-12-06)
+  // 비밀번호 규칙 줄
   ruleOk: checkmarkCircle20Filled,
   ruleFail: dismissCircle20Filled,
   ruleWait: circle20Regular,
