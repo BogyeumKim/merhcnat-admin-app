@@ -182,7 +182,7 @@ export function useHomeScreen() {
       return { shown, spoken: shown };
     }
     const { direction } = compare;
-    const shown = t(`home.monthCompare.${direction}`, { percent: amountsHidden ? t('home.hiddenPart') : t('home.mix.percent', { percent: compare.percent }) });
+    const shown = t(`home.monthCompare.${direction}`, { percent: amountsHidden ? t('home.hiddenPart') : t('home.percent', { percent: compare.percent }) });
     return { direction, shown, spoken: amountsHidden && direction !== 'same' ? t(`home.monthCompare.hiddenA11y.${direction}`) : shown };
   };
   const month: AmountView = {

@@ -15,6 +15,9 @@ export const colorIcons = {
   paymentFailed: require('@/assets/color-icons/dismiss-circle.svg'),
   payoutHold: require('@/assets/color-icons/clock.svg'),
   done: require('@/assets/color-icons/checkmark-circle.svg'),
+  averagePayment: require('@/assets/color-icons/data-trending.svg'),
+  largestPayment: require('@/assets/color-icons/trophy.svg'),
+  cancelledAmount: require('@/assets/color-icons/history.svg'),
   notice: require('@/assets/color-icons/megaphone-loud.svg'),
   // 설정
   language: require('@/assets/color-icons/globe.svg'),

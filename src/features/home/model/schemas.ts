@@ -1,8 +1,7 @@
 import { z } from 'zod';
 
-/** 오늘 결제 수단 묶음(서버 `paymentMix`의 키). 서버가 카드 구분값으로만 나눈다: 간편결제도 구분값이 있으면 신용·체크에 들어가고, 없으면 `other`. */
-export const MIX_KEYS = ['credit', 'debit', 'other'] as const;
-export type MixKey = (typeof MIX_KEYS)[number];
+/** 0시부터 23시까지의 금액(한국 시간). */
+const hoursSchema = z.array(z.number().int()).length(24);
 
 /** `GET /api/home/summary` `data` (docs/backend-contract/home-summary.md). 금액은 원 단위 정수. */
 /** 홈 공지 행이 가리키는 공지(누르면 웹 공지 상세). `date`는 계약에 있지만 앱은 쓰지 않는다. */
@@ -35,9 +34,11 @@ export const homeSummarySchema = z.object({
     .array(z.object({ date: z.iso.date(), amount: z.number().int() }))
     .nullish()
     .catch(undefined),
-  /** 선택. 오늘 매출의 결제 수단별 금액(합 = `todaySales`). 취소가 더 많은 묶음은 음수다. 모양이 틀리면 없는 것으로 본다(`weeklySales`와 같은 이유). */
-  paymentMix: z
-    .object({ credit: z.number().int(), debit: z.number().int(), other: z.number().int() })
+  /** 선택. 시간대별 매출: 오늘(합 = `todaySales`)과 어제 하루. 취소는 취소한 시각에 빠져 음수일 수 있다. 모양이 틀리면 없는 것으로 본다(`weeklySales`와 같은 이유). */
+  salesByHour: z.object({ today: hoursSchema, yesterday: hoursSchema }).nullish().catch(undefined),
+  /** 선택. 오늘 승인의 평균·최대 금액(승인이 없으면 필드 생략)과 취소한 금액(양수, 없으면 0). */
+  paymentStats: z
+    .object({ average: z.number().int().nullish(), largest: z.number().int().nullish(), cancelled: z.number().int() })
     .nullish()
     .catch(undefined),
   /** 이번 주 월요일부터 다음 주 금요일까지 입금이 있는 날만. 빈 배열은 입금 없음, 필드 없음은 조회 실패다. */
