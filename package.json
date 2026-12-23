@@ -34,7 +34,6 @@
     "expo-splash-screen": "~58.0.15",
     "expo-sqlite": "~58.0.19",
     "expo-symbols": "~58.0.5",
-    "expo-system-ui": "~58.0.7",
     "i18next": "^27.2.13",
     "intl-pluralrules": "^2.0.1",
     "react": "19.3.0",
