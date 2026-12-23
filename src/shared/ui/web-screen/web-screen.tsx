@@ -125,7 +125,8 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
     if (!isWebOrigin(event.nativeEvent.url) || !isWebDocument(currentUrlRef.current)) return;
     const message = parseWebMessage(event.nativeEvent.data);
     if (!message) return;
-    if (message.type === 'nav.state' && phase === 'loading') setPhase('ready');
+    // 준비 시간(`READY_TIMEOUT_MS`)이 지난 뒤 늦게 떠도 화면을 보인다: 이미 뜬 웹 위에 오류가 남지 않게.
+    if (message.type === 'nav.state') setPhase('ready');
     onMessage(message);
   }
 
