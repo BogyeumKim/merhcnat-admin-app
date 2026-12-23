@@ -18,7 +18,7 @@ export const homeSummarySchema = z.object({
   /** 오늘 결제·취소 건수: 대표 카드의 "결제 38건 · 취소 2건". */
   approvalCount: z.number().int(),
   cancellationCount: z.number().int(),
-  /** 예정된 정산이 아직 없음: 두 필드 모두 없거나 null. */
+  /** 오늘 포함 가장 가까운 입금(취소·수수료·부가세·선지급을 뺀 정산 금액, 지급보류는 빠지지 않는다). 예정이 없으면 두 필드 모두 없다: 조회 실패와는 `deposits`로 구분한다(`nextDepositOf`). */
   nextDepositAmount: z.number().int().nullish(),
   /** ISO 날짜(YYYY-MM-DD). */
   nextDepositDate: z.string().nullish(),
@@ -40,10 +40,15 @@ export const homeSummarySchema = z.object({
     .object({ credit: z.number().int(), debit: z.number().int(), other: z.number().int() })
     .nullish()
     .catch(undefined),
-  /** 아래 블록은 선택 사항: 서버가 보내지 않아도 카드는 그대로 두고 카드 안 빈 상태를 보인다(모든 계정 같은 틀). */
+  /** 이번 주 월요일부터 다음 주 금요일까지 입금이 있는 날만. 빈 배열은 입금 없음, 필드 없음은 조회 실패다. */
+  deposits: z
+    .array(z.object({ date: z.iso.date(), amount: z.number().int() }))
+    .nullish()
+    .catch(undefined),
+  /** 아래 건수는 조회에 실패하면 서버가 보내지 않는다(0과 다르다). */
   failedCount: z.number().int().nullish(),
-  /** 아직 처리되지 않은 결제 취소 요청 건수("확인할 일" 행, 0이면 숨김). */
-  pendingCancelRequestCount: z.number().int().nullish(),
+  /** 보류 중인 지급 건수(웹 지급보류 목록과 같은 기준). */
+  payoutHoldCount: z.number().int().nullish(),
   /** 가맹점 상태: 정상이 아니면 홈 "확인할 일"에 "가맹점 상태 확인 필요" 행. 상세 정보는 웹 전체메뉴(가맹점 정보)가 보인다. */
   store: z.object({ normal: z.boolean() }).nullish(),
   /** 선택. 보이는 일반 공지 중 가장 최근 글(홈 "공지" 카드의 최근 공지 행). 없으면 보내지 않는다. */
@@ -53,3 +58,12 @@ export const homeSummarySchema = z.object({
 });
 
 export type HomeSummary = z.infer<typeof homeSummarySchema>;
+
+/** 다음 입금: 있으면 날짜와 금액, 예정이 없으면 `null`, 서버가 입금을 조회하지 못했으면 `undefined`. */
+export function nextDepositOf({ deposits, nextDepositDate, nextDepositAmount }: HomeSummary) {
+  if (deposits == null) return undefined;
+  return nextDepositDate != null && nextDepositAmount != null ? { date: nextDepositDate, amount: nextDepositAmount } : null;
+}
+
+/** `GET /api/notifications/unread-count`: 홈 종 버튼의 빨간 점. */
+export const unreadCountSchema = z.object({ unreadCount: z.number().int().nonnegative() });

@@ -99,6 +99,7 @@
 
 사용자 결정: 서버 데이터 대신 더미로 화면을 완성하고, 실제 API 연결은 마지막 단계에 한다. 기기 캡처에서 개발 서버 값(오늘 매출·다음 정산)과 더미 카드(이번 주 정산·매출 리포트)가 섞여 숫자가 서로 맞지 않았다(최근 7일·내 가맹점은 서버가 보내지 않아 "-").
 
+- **2026-12-23부터 홈은 모두 서버 값이다.** 개발 빌드도 같다. 더미 스위치(`HOME_DUMMY`)와 `home-dummy.ts`는 없앴고, 예시 값은 mock 모드의 `api/home-api.mock.ts`에만 있다. 필드의 뜻은 `docs/backend-contract/home-summary.md` "입금과 건수". 아래 더미 설명은 이전 기록이다.
 - **스위치 하나(2026-12-06 정리)**: `features/home/api/home-api.ts`의 `HOME_DUMMY = __DEV__`. 개발 빌드는 요약(`fetchHomeSummary`)과 서버 계약 전 카드(`useHomeScreen`의 미리보기) 모두 더미 한 벌, 릴리스 빌드는 요약은 서버(`GET /api/home/summary`), 서버 계약 전 카드는 빈 값(확인할 일 보류 0, 정산 다섯 행 금액 없음, 리포트 빈 상태). 이전의 `home-data-source.ts`(`HOME_DATA_SOURCE='dummy'`, 릴리스에도 더미가 나감)와 `EXPO_PUBLIC_API_MOCK` 홈 분기는 지웠다.
 - **더미 한 벌**: `features/home/model/home-dummy.ts`(`dummyHomeSummary`, `dummyDashboardPreview`). 같은 표에서 계산해 카드끼리 맞는다. 날짜는 기기 시간대의 오늘 기준.
   - 오늘 매출 125만(승인 38·취소 2) = 최근 7일의 오늘 막대 = 결제수단별 합계. 어제 이 시간 109만(+15%, 어제 하루 111만).

@@ -21,8 +21,6 @@ export const WEB_PATHS = {
   transactions: '/transactions/history',
   todaySales: '/transactions/history?period=today',
   todayFailed: '/transactions/failed?period=today',
-  /** 처리 중인 취소 요청만(`status`: requested | processing | completed | rejected). */
-  cancelRequests: '/transactions/cancel-requests?status=processing',
   /** 정산 탭의 정산 달력(입금 예정일별 금액). 웹 세션 확정 경로(2026-12-03). */
   settlementHistory: '/settlement/history',
   /** 미입금·지급보류 목록(홈 "확인할 일"). 웹 세션 확정 경로(2026-12-03). */

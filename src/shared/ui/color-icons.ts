@@ -13,7 +13,6 @@ export const colorIcons = {
   store: require('@/assets/color-icons/building-store.svg'),
   faq: require('@/assets/color-icons/question-circle.svg'),
   paymentFailed: require('@/assets/color-icons/dismiss-circle.svg'),
-  cancelRequest: require('@/assets/color-icons/clipboard-text-edit.svg'),
   payoutHold: require('@/assets/color-icons/clock.svg'),
   done: require('@/assets/color-icons/checkmark-circle.svg'),
   notice: require('@/assets/color-icons/megaphone-loud.svg'),
