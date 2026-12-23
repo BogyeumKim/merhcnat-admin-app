@@ -8,13 +8,11 @@ import type { PaymentMixView } from '../components/payment-mix-card';
 import type { SettlementWeekView } from '../components/settlement-week';
 import type { WeekView } from '../components/week-chart';
 import { businessWeek, emptyWeek, hiddenWeekBars, mixShares, pairRatios, weekBars } from '../model/charts';
-import type { DashboardPreview } from '../model/dashboard-preview';
 import { formatCompact, formatDay, formatMonth, formatWeekday } from '../model/format';
-import { MIX_KEYS, type HomeSummary } from '../model/schemas';
+import { MIX_KEYS, nextDepositOf, type HomeSummary } from '../model/schemas';
 
 type Input = {
   summary: HomeSummary | undefined;
-  preview: DashboardPreview;
   /** 화면의 기준 날짜(수치를 가져온 날). */
   today: string;
   hidden: boolean;
@@ -28,7 +26,7 @@ const WEEK_LENGTH = 7;
  * 홈 그림 네 개(7일 막대, 입금 띠, 월 비교, 결제 수단)의 표시 값. 금액을 숨기면 글자뿐 아니라 길이·비율과 스크린 리더 문장도 숨긴다.
  * 고른 날짜는 여기서 가진다: 접었다 펴서 카드가 다시 그려져도 선택이 남는다.
  */
-export function useHomeCharts({ summary, preview, today, hidden, amount }: Input) {
+export function useHomeCharts({ summary, today, hidden, amount }: Input) {
   const { t } = useTranslation();
   const language = useCurrentLanguage();
   const [selected, setSelected] = useState<string | null>(null);
@@ -55,12 +53,11 @@ export function useHomeCharts({ summary, preview, today, hidden, amount }: Input
     onSelect: weekly ? (date) => setSelected((current) => (current === date ? null : date)) : undefined,
   };
 
-  // 다음 입금은 서버 값이라 출시 빌드에서도 띠에 보인다. 나머지 날은 서버 계약 전이라 더미(개발) 또는 "-".
-  const next = summary?.nextDepositAmount != null ? summary.nextDepositDate : undefined;
+  const next = summary && nextDepositOf(summary)?.date;
   const strip = businessWeek(today);
   const deposits = strip.days.map((date) => ({
     date,
-    amount: date === next ? summary?.nextDepositAmount : summary && preview.deposits.find((deposit) => deposit.date === date)?.amount,
+    amount: summary?.deposits?.find((deposit) => deposit.date === date)?.amount,
   }));
   const settlementTitle = t(strip.next ? 'home.settlementWeek.nextWeek' : 'home.settlementWeek.thisWeek');
   const settlementWeek: SettlementWeekView = {
@@ -69,8 +66,9 @@ export function useHomeCharts({ summary, preview, today, hidden, amount }: Input
       settlementTitle,
       ...deposits.map(({ date, amount: value }) =>
         value == null
-          ? `${formatDay(date, language)} ${t('home.settlementWeek.none')}`
-          : `${formatDay(date, language)} ${amount(value).spoken} ${t(date < today ? 'home.settlementWeek.done' : 'home.settlementWeek.due')}`,
+          ? `${formatDay(date, language)} ${t(summary?.deposits ? 'home.settlementWeek.none' : 'home.settlementWeek.unknown')}`
+          : // 지난 날은 금액만 읽는다: 이체가 끝났는지는 서버도 모른다.
+            [formatDay(date, language), amount(value).spoken, date < today ? '' : t('home.settlementWeek.due')].filter(Boolean).join(' '),
       ),
     ].join(', '),
     days: deposits.map(({ date, amount: value }) => ({

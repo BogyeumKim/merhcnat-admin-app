@@ -10,7 +10,6 @@ import { useAmountsHidden, useSetAmountsHidden } from '@/shared/model/hide-amoun
 import { showErrorToast } from '@/shared/ui/toast';
 
 import { useHomeCharts } from './use-home-charts';
-import { HOME_DUMMY } from '../api/home-api';
 import type { AmountView } from '../components/amount-card';
 import type { Amount } from '../components/amount-text';
 import type { Delta } from '../components/delta-pill';
@@ -18,15 +17,13 @@ import type { NoticeRowView } from '../components/notices-card';
 import type { QuickMenuItem } from '../components/quick-menu-card';
 import type { HeroView } from '../components/summary-hero';
 import type { TodoItem } from '../components/todo-card';
-import type { DashboardPreview } from '../model/dashboard-preview';
 import { formatAmount, formatClock, formatMonthDay, todayIsoDate } from '../model/format';
-import { dummyDashboardPreview } from '../model/home-dummy';
 import { homeScopeOf } from '../model/home-scope';
 import { compareSales } from '../model/sales-math';
+import { nextDepositOf } from '../model/schemas';
 import { useHomeSummaryData } from '../queries/use-home-summary-data';
+import { useUnreadCountData } from '../queries/use-unread-count-data';
 
-/** 릴리스 빌드의 서버 계약 전 값: 없음(할 일 행이 생기지 않고, 입금 띠·결제 수단은 같은 배치의 빈 상태). */
-const EMPTY_PREVIEW: DashboardPreview = { payoutHoldCount: 0, unreadCount: 0, deposits: [] };
 /** 차트가 처음 나타나는 움직임(280ms)이 끝난 뒤. 이후 카드가 다시 그려져도(접기·펴기) 되풀이하지 않는다. */
 const REVEAL_MS = 400;
 
@@ -38,6 +35,7 @@ export function useHomeScreen() {
   const { t } = useTranslation();
   const language = useCurrentLanguage();
   const { data: summary, isError, isRefetching, dataUpdatedAt, errorUpdatedAt, refetch } = useHomeSummaryData();
+  const { data: unreadCount = 0, refetch: refetchUnread } = useUnreadCountData();
   // 새로고침 연타 잠금. `isRefetching`은 다시 렌더링된 뒤에야 바뀌고, `refetch()`는 기본값(`cancelRefetch: true`)이
   // 진행 중 요청을 취소하고 새로 보내므로 두 번째 탭이 요청을 또 만든다.
   const runOnce = useRunOnce();
@@ -50,6 +48,7 @@ export function useHomeScreen() {
 
   const refresh = () =>
     runOnce((done) => {
+      void refetchUnread();
       void refetch()
         .then((result) => {
           // 캐시가 없는 실패는 화면 자리표시("-", "불러오지 못했어요")가 지속 표시한다. 캐시가 있는 새로고침 실패만 일시 알림으로 알린다.
@@ -145,20 +144,20 @@ export function useHomeScreen() {
     },
   };
 
-  // 정산 예정: 입금일이 오늘이면 "오늘 입금 예정", 아니면 "다음 입금 12월 8일". 서버가 `null`을 보내면 "예정 없음",
-  // 필드를 보내지 않으면(정산 자료 연결 전) "준비 중": 모르는 값을 입금이 없다고 말하지 않는다.
-  const depositDate = summary?.nextDepositDate;
-  const noDeposit = t(summary?.nextDepositAmount === undefined ? 'home.depositPreparing' : 'home.noDeposit');
+  // 다음 입금: 오늘이면 "오늘 입금 예정", 아니면 "다음 입금 12월 8일". 예정이 없으면 "예정 없음", 조회하지 못했으면 "-".
+  const deposit = summary && nextDepositOf(summary);
   const settlement: AmountView =
-    summary && (summary.nextDepositAmount == null || !depositDate)
-      ? { label: t('home.nextDeposit'), shown: noDeposit, spoken: noDeposit }
+    deposit === null
+      ? { label: t('home.nextDeposit'), shown: t('home.noDeposit'), spoken: t('home.noDeposit') }
       : {
-          label: !depositDate
+          label: !deposit
             ? t('home.nextDeposit')
-            : depositDate === today
+            : deposit.date === today
               ? t('home.depositToday')
-              : t('home.nextDepositOn', { date: formatMonthDay(depositDate, language) }),
-          ...amount(summary?.nextDepositAmount),
+              : t('home.nextDepositOn', { date: formatMonthDay(deposit.date, language) }),
+          ...amount(deposit?.amount),
+          // 정산 금액에는 지급보류가 빠져 있지 않다(서버 계약): 보류가 있으면 실제 입금액이 다를 수 있다고 알린다.
+          ...(deposit && summary?.payoutHoldCount ? { delta: { shown: t('home.depositHoldNote'), spoken: t('home.depositHoldNote') } } : {}),
         };
 
   // 이번 달 매출 + 지난달 같은 날까지와의 비교(비교 값이 없으면 "12월 1일부터 오늘까지").
@@ -178,9 +177,7 @@ export function useHomeScreen() {
     delta: summary ? monthDelta(summary.monthSales, summary.lastMonthSalesToDate) : { shown: t('home.monthCompare.unknown'), spoken: '' },
   };
 
-  // 서버 계약 전 값(지급보류·입금일별 금액·결제 수단). 개발 빌드는 홈 더미, 릴리스는 빈 값. 서버 값으로 바꿀 곳은 여기 한 곳이다.
-  const preview = HOME_DUMMY ? dummyDashboardPreview(today) : EMPTY_PREVIEW;
-  const charts = useHomeCharts({ summary, preview, today, hidden: amountsHidden, amount });
+  const charts = useHomeCharts({ summary, today, hidden: amountsHidden, amount });
 
   // 바로가기: 모든 계정이 쓸 수 있는 웹 화면만(결제 요청·현금영수증·선지급은 일부 계정만 써서 넣지 않는다, 2026-12-22 사용자 결정). 그림은 웹 메뉴와 같다(`colorIcons`).
   const quickMenu: QuickMenuItem[] = (
@@ -209,17 +206,10 @@ export function useHomeScreen() {
             onPress: () => openWebTab(WEB_PATHS.todayFailed),
           },
           {
-            key: 'cancel-requests',
-            icon: 'cancelRequest',
-            label: t('home.todoCancelRequests'),
-            count: summary?.pendingCancelRequestCount ?? 0,
-            onPress: () => openWebTab(WEB_PATHS.cancelRequests),
-          },
-          {
             key: 'payout-holds',
             icon: 'payoutHold',
             label: t('home.todoPayoutHolds'),
-            count: preview.payoutHoldCount,
+            count: summary?.payoutHoldCount ?? 0,
             onPress: () => openWebTab(WEB_PATHS.payoutHolds),
           },
           ...(summary?.store?.normal === false
@@ -234,9 +224,9 @@ export function useHomeScreen() {
             : []),
         ] satisfies TodoItem[]
       ).filter((item) => item.count === undefined || item.count > 0);
-  // 서버가 건수를 보내지 않으면 "확인할 일이 없어요"라고 말하지 않는다(모르는 값을 0으로 단정하지 않음).
-  const countsUnknown = summary?.failedCount == null || summary.pendingCancelRequestCount == null;
-  const todoNotice = failed ? t('home.todoLoadFailed') : countsUnknown ? t('home.todoPreparing') : undefined;
+  // 건수를 하나라도 받지 못하면 "확인할 일이 없어요"라고 말하지 않는다(모르는 값을 0으로 단정하지 않음).
+  const countsUnknown = summary?.failedCount == null || summary.payoutHoldCount == null;
+  const todoNotice = countsUnknown ? t('home.todoLoadFailed') : undefined;
 
   return {
     header,
@@ -272,8 +262,8 @@ export function useHomeScreen() {
     /** 종 버튼 → 알림함(웹 전체메뉴 탭, 2026-12-06 사용자 결정: 공지가 아니라 받은 알림 목록). */
     openNotifications: () => openWebTab(WEB_PATHS.notifications),
     /** 읽지 않은 알림이 있으면 종 위 빨간 점. 스크린 리더는 "알림, 읽지 않은 알림 N개". */
-    unread: preview.unreadCount > 0,
+    unread: unreadCount > 0,
     notificationsLabel:
-      preview.unreadCount > 0 ? t('home.notificationsUnread', { count: preview.unreadCount }) : t('home.notifications'),
+      unreadCount > 0 ? t('home.notificationsUnread', { count: unreadCount }) : t('home.notifications'),
   };
 }

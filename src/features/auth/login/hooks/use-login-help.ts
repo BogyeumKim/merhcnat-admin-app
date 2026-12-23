@@ -1,7 +1,7 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { navigateOnce } from '@/shared/lib/navigation-lock';
+import { closeScreen } from '@/shared/lib/close-screen';
 import { useWindowLayout } from '@/shared/theme';
 
 /** 로그인 문제 → 계정이 없는 경우(회원가입) 순. 계약 전용 서비스라 가입 화면 대신 여기서 안내한다(`docs/architecture/login-ui.md`). */
@@ -34,9 +34,6 @@ export function useLoginHelp() {
   return {
     open,
     toggle: (id: HelpItemId) => setOpen((current) => (current === id ? null : id)),
-    close: () =>
-      navigateOnce(() => {
-        if (router.canGoBack()) router.back();
-      }),
+    close: closeScreen,
   };
 }

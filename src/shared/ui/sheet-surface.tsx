@@ -1,9 +1,8 @@
-import { router } from 'expo-router';
 import { useState, type PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { navigateOnce } from '@/shared/lib/navigation-lock';
+import { closeScreen } from '@/shared/lib/close-screen';
 import { SHEET_CORNER_RADIUS, SHEET_MAX_WIDTH, useNativeColors, useWindowLayout } from '@/shared/theme';
 
 type SheetSurfaceProps = PropsWithChildren<{
@@ -42,8 +41,7 @@ export function SheetSurface({ children, fill = false, dismissible = false }: Sh
           accessible={false}
           importantForAccessibility="no"
           style={StyleSheet.absoluteFill}
-          // 연타로 `back()`이 두 번 불리면 시트 아래 화면까지 닫힌다: 이동 잠금을 거친다.
-          onPress={() => navigateOnce(() => router.back())}
+          onPress={closeScreen}
         />
       ) : null}
       <View style={[styles.card, { backgroundColor: background, marginTop: topGap }, fill ? styles.fill : undefined]}>

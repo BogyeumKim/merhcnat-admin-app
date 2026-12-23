@@ -77,8 +77,3 @@ export function pairRatios(current: number | null, previous: number | null) {
   const max = Math.max(...values) || 1;
   return { current: values[0] / max, previous: values[1] / max };
 }
-
-/** 격자 칸 수: 후보(많은 순) 가운데 칸 폭이 `minCell` 이상인 첫 값. 큰 글꼴은 `minCell`에 글꼴 배율을 곱해 넘긴다. */
-export function gridColumns(options: readonly number[], width: number, minCell: number): number {
-  return options.find((columns) => width / columns >= minCell) ?? 1;
-}

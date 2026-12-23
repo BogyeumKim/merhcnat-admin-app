@@ -1,8 +1,7 @@
-import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { navigateOnce } from '@/shared/lib/navigation-lock';
+import { closeScreen } from '@/shared/lib/close-screen';
 import { useErrorPresenter } from '@/shared/lib/use-error-presenter';
 import { useRunOnce } from '@/shared/lib/use-run-once';
 import { showErrorToast, showSuccessToast } from '@/shared/ui/toast';
@@ -39,7 +38,6 @@ export function useBiometricOffer() {
   /** 등록에 성공했거나 진행 중: 닫혀도 끄지 않는다(진행 중인 등록과 서버 해제가 겹치지 않게). */
   const keepRef = useRef(false);
   const [enrolled, setEnrolled] = useState(false);
-  const close = () => navigateOnce(() => router.back());
   const failed = () => {
     keepRef.current = false;
     showErrorToast({ id: 'biometric-enroll', title: t('auth.biometricLogin.enrollFailed') });
@@ -55,13 +53,13 @@ export function useBiometricOffer() {
         return;
       case 'cancelled':
         keepRef.current = false;
-        if (afterStepUp) close();
+        if (afterStepUp) closeScreen();
         return;
       case 'stepUpRequired':
         keepRef.current = false;
         if (afterStepUp) {
           failed();
-          close();
+          closeScreen();
           return;
         }
         // 본인 확인 상태가 store에 들어오면 이 시트가 본인 확인 화면으로 바뀐다(따로 할 화면 동작 없음).
@@ -71,7 +69,7 @@ export function useBiometricOffer() {
       case 'unavailable':
       case 'failed':
         failed();
-        close();
+        closeScreen();
         return;
     }
   };
@@ -85,7 +83,7 @@ export function useBiometricOffer() {
   // 체크 표시를 잠깐 보인 뒤 닫는다. 그 전에 사용자가 닫으면 타이머를 지운다(아래 화면까지 닫지 않게).
   useEffect(() => {
     if (!enrolled) return;
-    const timer = setTimeout(() => navigateOnce(() => router.back()), ENROLLED_HOLD_MS);
+    const timer = setTimeout(closeScreen, ENROLLED_HOLD_MS);
     return () => clearTimeout(timer);
   }, [enrolled]);
 
@@ -106,7 +104,7 @@ export function useBiometricOffer() {
         onError: (error) => {
           keepRef.current = false;
           presentError(error);
-          if (afterStepUp) close();
+          if (afterStepUp) closeScreen();
         },
         onSettled: done,
       }),
@@ -124,12 +122,12 @@ export function useBiometricOffer() {
     onStepUpVerified: () => {
       if (stepUp) register(true);
     },
-    later: close,
+    later: closeScreen,
     never: () => {
       // 링크에는 비활성 상태가 없다: 등록 중에는 무시한다.
       if (enroll.isPending || beginStepUp.pending || enrolled) return;
       declineBiometricOffer();
-      close();
+      closeScreen();
     },
   };
 }

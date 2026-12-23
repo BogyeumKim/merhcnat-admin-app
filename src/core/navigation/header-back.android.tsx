@@ -1,6 +1,7 @@
-import { useRouter, type NativeStackNavigationOptions } from 'expo-router';
+import type { NativeStackNavigationOptions } from 'expo-router';
 
 import { useTranslation } from '@/shared/i18n';
+import { closeScreen } from '@/shared/lib/close-screen';
 import { useNativeColors } from '@/shared/theme';
 import { AppIcon } from '@/shared/ui/app-icon';
 import { AppPressable } from '@/shared/ui/app-pressable';
@@ -22,10 +23,9 @@ const STYLE = {
 function HeaderBackButton() {
   const { t } = useTranslation();
   const colors = useNativeColors();
-  const router = useRouter();
 
   return (
-    <AppPressable label={t('common.back')} testID="header-back" onPress={() => router.back()} style={STYLE}>
+    <AppPressable label={t('common.back')} testID="header-back" onPress={closeScreen} style={STYLE}>
       <AppIcon name={icons.back} size={GLYPH} color={colors.text} />
     </AppPressable>
   );

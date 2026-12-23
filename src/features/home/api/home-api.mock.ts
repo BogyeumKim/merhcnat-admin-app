@@ -1,19 +1,12 @@
 import { todayIsoDate } from '@/shared/lib/iso-date';
 
-import { shiftDate } from './charts';
-import type { DashboardPreview } from './dashboard-preview';
-import type { HomeSummary } from './schemas';
+import { shiftDate } from '../model/charts';
+import type { HomeSummary } from '../model/schemas';
 
 /**
- * **홈 더미 데이터 한 벌(2026-12-04, 2026-12-06 홈 개편으로 줄임).** 서버 연결 전 홈 전체(요약 수치 + 서버 계약 전 값)를 이 한 곳에서 만든다.
- * 카드끼리 숫자가 맞도록 같은 표에서 계산한다:
- * - 오늘 매출 = 최근 7일의 마지막 날(125만). 이번 달 = 1일부터 오늘까지 일별 매출의 합, 지난달 같은 날까지도 같은 표에서 계산한다.
- * - 결제 수단별 매출의 합 = 오늘 매출(125만).
- * - 다음 정산 = 오늘 이후 첫 평일과 웹 정산 더미의 오늘 입금 예정액. 보류 1건은 웹 정산 더미와 같다.
- * 날짜는 기기 시간대의 오늘을 기준으로 매번 만든다(어느 날 열어도 "오늘"이 실제 달력과 맞다). 상호는 서버 콘텐츠라 번역하지 않는다.
- * 금액은 예시임을 알 수 있는 둥근 값(웹 더미와 같은 값)만 쓰고, 가맹점·사람을 가리키는 값은 넣지 않는다.
- * 공지는 넣지 않는다: 웹 공지 상세가 실제 서버 공지만 열어서, 개발 빌드도 서버 값을 쓴다(`fetchHomeSummary`).
- * 쓰는 곳은 개발 빌드뿐이다(`api/home-api.ts`의 `HOME_DUMMY = __DEV__`). 릴리스는 서버 값, 서버 계약 전 값은 0.
+ * mock 모드(`EXPO_PUBLIC_API_MOCK=1`) 홈 요약. 서버 없이 화면을 볼 때만 쓰고 그 밖의 개발 빌드와 릴리스는 서버 값이다.
+ * 카드끼리 숫자가 맞도록 같은 표에서 계산한다(오늘 매출 = 7일의 마지막 날 = 결제 수단 합, 다음 입금 = 입금 띠의 그날).
+ * 금액은 예시임을 알 수 있는 둥근 값만 쓰고, 가맹점·사람을 가리키는 값은 넣지 않는다.
  */
 
 /** 최근 14일 매출(원, 오래된 순, 마지막이 오늘). 웹 더미(기준일 2026-12-04 금)와 같은 값. 그보다 앞선 날은 같은 흐름을 되풀이한다. */
@@ -75,7 +68,6 @@ function monthToDate(asOf: number): { month: number; lastMonth: number } {
   };
 }
 
-
 /** 오늘 이후(오늘 포함) 첫 입금일. 주말이면 다음 월요일. */
 function nextDeposit(asOf: number): { date: string; amount: number | null } {
   for (let offset = 0; offset < 7; offset += 1) {
@@ -85,10 +77,11 @@ function nextDeposit(asOf: number): { date: string; amount: number | null } {
   return { date: todayIsoDate(new Date(asOf)), amount: null };
 }
 
-/** 더미 요약(`GET /api/home/summary`와 같은 모양). */
-export function dummyHomeSummary(asOf: number): HomeSummary {
+/** `GET /api/home/summary`와 같은 모양. */
+export function mockHomeSummary(asOf: number): HomeSummary {
   const next = nextDeposit(asOf);
   const { month, lastMonth } = monthToDate(asOf);
+  const today = todayIsoDate(new Date(asOf));
   return {
     // 웹 가맹점 더미의 첫 가맹점과 같은 상호·MID: 상단 상호를 누르면 웹 가맹점 정보 상세가 이 가맹점을 연다.
     storeName: '테스트 가맹점 1호점',
@@ -105,17 +98,9 @@ export function dummyHomeSummary(asOf: number): HomeSummary {
     yesterdaySalesToNow: 1_090_000,
     weeklySales: DAILY_SALES.slice(-7).map((amount, index) => ({ date: daysAgo(asOf, 6 - index), amount })),
     paymentMix: { credit: 680_000, debit: 310_000, other: 260_000 },
-    failedCount: 1,
-    pendingCancelRequestCount: 1,
-    store: { normal: true },
-  };
-}
-
-/** 더미 미리보기(서버 계약 전 값). `today`는 화면의 기준 날짜. */
-export function dummyDashboardPreview(today: string): DashboardPreview {
-  return {
-    payoutHoldCount: 1,
-    unreadCount: 3,
     deposits: DEPOSITS_BY_OFFSET.map(([offset, amount]) => ({ date: shiftDate(today, offset), amount })).filter(({ date }) => !isWeekend(date)),
+    failedCount: 1,
+    payoutHoldCount: 1,
+    store: { normal: true },
   };
 }

@@ -65,7 +65,7 @@
 이전 RN 홈 백업(`legacy-20261203/`)은 2026-12-06 삭제했다. 레퍼런스: 토스페이먼츠 상점관리자, KG이니시스, 카카오페이 사장님플러스, 캐시노트, Shopify·Square·Stripe 홈.
 
 - **배치는 표 하나**: `features/home/model/home-layout.ts`의 `HOME_CARDS`. 배열 순서 = 한 칸(폰)의 정보 우선순위, `pane` = 두 칸에서의 자리. `HomeColumns`는 이 표를 그대로 그린다(창 크기·데이터로 분기하지 않음, masonry 없음). 계정·데이터 상태와 상관없이 같은 자리.
-- **칸 수·폭**: `dashboardColumns`는 넓은 창(≥ 600)이고 높이 ≥ 520이면 2, 아니면 1(528 가운데)(2026-11-30 사용자 결정 "큰 화면은 여러 칸", 2026-12-06 휴대폰 가로 등 높이 < 520은 1칸, 2026-12-07 손쉬운 사용 글꼴(배율 ≥ 1.6)이면 1칸). 두 칸의 폭 비율은 배치 데이터 `HOME_PANE_FLEX`(`model/home-layout.ts`)를 `useWindowLayout().widthClass`로 고른다: expanded(≥ 840) 넓은 칸 2/3 + 좁은 칸 1/3(supporting pane: Android canonical layout 70/30, Shopify 관리자 2/3 + 1/3), medium(600–839, 펼친 Fold 816dp) 1:1(2:1·3:2면 좁은 칸이 약 220–250dp로 카드가 들어가지 않음). 카드 배치(`pane`)는 두 비율에서 같다. 전체 최대 폭 `DASHBOARD_MAX_WIDTH` 1200(로그인 두 칸은 `FORM_PANES_MAX_WIDTH` 1056 그대로).
+- **칸 수·폭**: `dashboardColumns`는 넓은 창(≥ 600)이고 높이 ≥ 520이면 2, 아니면 1(528 가운데)(2026-11-30 사용자 결정 "큰 화면은 여러 칸", 2026-12-06 휴대폰 가로 등 높이 < 520은 1칸, 글꼴 배율은 보지 않음 2026-12-23). 두 칸의 폭 비율은 배치 데이터 `HOME_PANE_FLEX`(`model/home-layout.ts`)를 `useWindowLayout().widthClass`로 고른다: expanded(≥ 840) 넓은 칸 2/3 + 좁은 칸 1/3(supporting pane: Android canonical layout 70/30, Shopify 관리자 2/3 + 1/3), medium(600–839, 펼친 Fold 816dp) 1:1(2:1·3:2면 좁은 칸이 약 220–250dp로 카드가 들어가지 않음). 카드 배치(`pane`)는 두 비율에서 같다. 전체 최대 폭 `DASHBOARD_MAX_WIDTH` 1200(로그인 두 칸은 `FORM_PANES_MAX_WIDTH` 1056 그대로).
 
 ```
 넓은 창(≥ 600, 최대 1200. expanded 2/3 + 1/3, medium 1:1)
@@ -99,6 +99,7 @@
 
 사용자 결정: 서버 데이터 대신 더미로 화면을 완성하고, 실제 API 연결은 마지막 단계에 한다. 기기 캡처에서 개발 서버 값(오늘 매출·다음 정산)과 더미 카드(이번 주 정산·매출 리포트)가 섞여 숫자가 서로 맞지 않았다(최근 7일·내 가맹점은 서버가 보내지 않아 "-").
 
+- **2026-12-23부터 홈은 모두 서버 값이다.** 개발 빌드도 같다. 더미 스위치(`HOME_DUMMY`)와 `home-dummy.ts`는 없앴고, 예시 값은 mock 모드의 `api/home-api.mock.ts`에만 있다. 필드의 뜻은 `docs/backend-contract/home-summary.md` "입금과 건수". 아래 더미 설명은 이전 기록이다.
 - **스위치 하나(2026-12-06 정리)**: `features/home/api/home-api.ts`의 `HOME_DUMMY = __DEV__`. 개발 빌드는 요약(`fetchHomeSummary`)과 서버 계약 전 카드(`useHomeScreen`의 미리보기) 모두 더미 한 벌, 릴리스 빌드는 요약은 서버(`GET /api/home/summary`), 서버 계약 전 카드는 빈 값(확인할 일 보류 0, 정산 다섯 행 금액 없음, 리포트 빈 상태). 이전의 `home-data-source.ts`(`HOME_DATA_SOURCE='dummy'`, 릴리스에도 더미가 나감)와 `EXPO_PUBLIC_API_MOCK` 홈 분기는 지웠다.
 - **더미 한 벌**: `features/home/model/home-dummy.ts`(`dummyHomeSummary`, `dummyDashboardPreview`). 같은 표에서 계산해 카드끼리 맞는다. 날짜는 기기 시간대의 오늘 기준.
   - 오늘 매출 125만(승인 38·취소 2) = 최근 7일의 오늘 막대 = 결제수단별 합계. 어제 이 시간 109만(+15%, 어제 하루 111만).
