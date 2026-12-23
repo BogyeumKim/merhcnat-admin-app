@@ -65,13 +65,15 @@ const ACCOUNT_NOTICE: NativeStackNavigationOptions = { presentation: 'card', ges
 const NO_GESTURE: NativeStackNavigationOptions = { gestureEnabled: false };
 /** 필수 공지: 뒤 화면 위에 투명하게 뜨는 가운데 다이얼로그. 스와이프로 닫히지 않고 [확인]으로만 닫힌다(뒤로가기는 화면 훅이 막음). */
 const REQUIRED_NOTICE: NativeStackNavigationOptions = { presentation: 'transparentModal', animation: 'fade', gestureEnabled: false };
+/** 네이티브 헤더의 뒤로 화살표도 앱 아이콘과 같은 Fluent 그림(`icons.back`과 같음). 색은 헤더가 입힌다. */
+const HEADER_BACK: NativeStackNavigationOptions['headerBackIcon'] = { type: 'image', source: require('@/assets/header-icons/back.png') };
 /**
  * 상태 표시줄 글자/아이콘은 색 모드를 따른다(밝은 배경에 어두운 아이콘). 지정하지 않으면 Android는 react-native-screens 기본값
  * `light`(흰 아이콘)라 밝은 화면에서 보이지 않았다. iOS는 `UIViewControllerBasedStatusBarAppearance=true`라 RN `StatusBar`가 아니라
  * 화면(뷰 컨트롤러) 옵션이 결정한다. 루트 스택의 모든 화면(시트, NativeTabs를 담은 `(tabs)` 포함)이 이 기본값을 물려받는다.
  */
-const SCREEN_DEFAULTS_LIGHT: NativeStackNavigationOptions = { headerShown: false, statusBarStyle: 'dark' };
-const SCREEN_DEFAULTS_DARK: NativeStackNavigationOptions = { headerShown: false, statusBarStyle: 'light' };
+const SCREEN_DEFAULTS_LIGHT: NativeStackNavigationOptions = { headerShown: false, headerBackIcon: HEADER_BACK, statusBarStyle: 'dark' };
+const SCREEN_DEFAULTS_DARK: NativeStackNavigationOptions = { headerShown: false, headerBackIcon: HEADER_BACK, statusBarStyle: 'light' };
 
 type StateLike = { routes: readonly { name: string; key?: string; params?: object; state?: StateLike }[] };
 

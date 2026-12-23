@@ -6,7 +6,7 @@ import arrowDown16Filled from '@/assets/icons/arrow-down-16-filled.xml';
 import arrowDownload28Filled from '@/assets/icons/arrow-download-28-filled.xml';
 import arrowRight20Regular from '@/assets/icons/arrow-right-20-regular.xml';
 import arrowUp16Filled from '@/assets/icons/arrow-up-16-filled.xml';
-import call20Regular from '@/assets/icons/call-20-regular.xml';
+import call16Filled from '@/assets/icons/call-16-filled.xml';
 import checkmark20Filled from '@/assets/icons/checkmark-20-filled.xml';
 import checkmarkCircle20Filled from '@/assets/icons/checkmark-circle-20-filled.xml';
 import chevronDown20Regular from '@/assets/icons/chevron-down-20-regular.xml';
@@ -100,8 +100,8 @@ export const icons = {
   sessionExpired: clock28Filled,
 
   // 고객센터 연락
-  /** 전화 상담. */
-  phone: call20Regular,
+  /** 전화 상담(초록 원 배지 안의 글리프, `SupportContactButtons`). */
+  phone: call16Filled,
   /**
    * 카카오톡 말풍선(노란 원 배지 안의 글리프, `SupportContactButtons`). Fluent가 아니라 Kakao 마크(`channel-kakao.svg`)의 말풍선 경로다.
    */
