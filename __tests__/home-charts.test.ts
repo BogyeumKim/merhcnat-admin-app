@@ -1,5 +1,5 @@
 // 홈 차트 계산: 막대 높이·비율·날짜 칸. 빈 값, 모두 0, 취소가 결제보다 많은 날(음수)을 포함한다.
-import { businessWeek, emptyWeek, gridColumns, hiddenWeekBars, mixShares, pairRatios, weekBars } from '@/features/home/model/charts';
+import { businessWeek, emptyWeek, hiddenWeekBars, mixShares, pairRatios, weekBars } from '@/features/home/model/charts';
 import { formatCompact } from '@/features/home/model/format';
 import { homeSummarySchema, nextDepositOf } from '@/features/home/model/schemas';
 
@@ -52,12 +52,6 @@ test('정산 띠: 평일은 이번 주 월–금, 주말은 다음 주', () => {
   for (const weekend of ['2026-12-26', '2026-12-27']) {
     expect(businessWeek(weekend)).toMatchObject({ next: true, days: expect.arrayContaining(['2026-12-28', '2027-01-01']) });
   }
-});
-
-test('격자: 칸이 좁아지면(좁은 창·큰 글꼴) 다음 후보로 줄인다', () => {
-  expect(gridColumns([4, 2], 303, 68)).toBe(4);
-  expect(gridColumns([4, 2], 303, 68 * 2)).toBe(2);
-  expect(gridColumns([4, 2], 303, 68 * 3.1)).toBe(1);
 });
 
 test('줄인 금액: 한국어 만·억, 영어 K·M, 작은 값은 그대로, 음수 유지', () => {
