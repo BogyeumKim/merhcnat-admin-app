@@ -11,11 +11,13 @@ import { FitRow } from './fit-row';
 import { icons, type IconSource } from './icons';
 import { NativeButton } from './native-button';
 import { NativeText } from './native-text';
-import { useToneColors } from './tones';
 
 /** Kakao 브랜드 고정 색(`assets/images/channel-kakao.svg`와 같은 값): 노란 원 + 진갈색 말풍선. 테마와 무관하다. */
 export const KAKAO_YELLOW = '#FAE100';
 export const KAKAO_BROWN = '#3C1E1E';
+/** 전화 마크 색(웹 고객센터 전화 버튼과 같은 값). 카카오 마크와 짝이라 테마와 무관하다. */
+const PHONE_GREEN = '#157A3A';
+const PHONE_WHITE = '#FFFFFF';
 /** 원 22pt = 글리프 12 + 위아래 5. 고정 크기 Column 안의 Icon은 Android에서 가운데 오지 않아 패딩으로 만든다. */
 const MARK_GLYPH = 12;
 const MARK_PADDING = 5;
@@ -49,7 +51,6 @@ type SupportContactButtonsProps = {
  */
 export function SupportContactButtons({ header = false }: SupportContactButtonsProps) {
   const { t } = useTranslation();
-  const phoneTone = useToneColors('green');
   const equal = useEqualHeights();
 
   return (
@@ -88,7 +89,7 @@ export function SupportContactButtons({ header = false }: SupportContactButtonsP
             variant="tonal"
             label={t('support.phone')}
             accessibilityLabel={t('support.phoneA11y', { phone: SUPPORT.display })}
-            leading={<ContactMark icon={icons.phone} fill={phoneTone.fill} glyph={phoneTone.onFill} />}
+            leading={<ContactMark icon={icons.phone} fill={PHONE_GREEN} glyph={PHONE_WHITE} />}
             equalHeight={equal.slot(1)}
             onPress={() => void openSupportPhone()}
             testID="support-phone"
