@@ -4,7 +4,7 @@ import { useTranslation } from '@/shared/i18n';
 import { radius, spacing, useNativeColors } from '@/shared/theme';
 import { AppIcon } from '@/shared/ui/app-icon';
 import { AppPressable } from '@/shared/ui/app-pressable';
-import { AppText } from '@/shared/ui/app-text';
+import { AppText, NAME_LINES } from '@/shared/ui/app-text';
 import { IconBadge } from '@/shared/ui/icon-badge';
 import { icons } from '@/shared/ui/icons';
 import { DISCLOSURE_SIZE } from '@/shared/ui/list-row-metrics';
@@ -57,7 +57,7 @@ function NoticeRow({ row, testID, banner = false }: { row: NoticeRowView; testID
         </AppText>
         <View>
           {/* 로딩 중에도 글자 한 줄 높이를 잡아 둔다(글꼴 배율을 따름): 받은 뒤 행 높이가 그대로다. */}
-          <AppText variant={banner ? 'headline' : 'subhead'} style={loading ? { opacity: 0 } : undefined}>
+          <AppText variant={banner ? 'headline' : 'subhead'} numberOfLines={banner ? undefined : NAME_LINES} style={loading ? { opacity: 0 } : undefined}>
             {row.text ?? ' '}
           </AppText>
           {loading ? (
