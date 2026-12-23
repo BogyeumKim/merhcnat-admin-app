@@ -9,7 +9,7 @@ import { loginSchema, type LoginValues } from '../../shared/model/forms';
 
 type Options = {
   pending: boolean;
-  /** 값을 올리면 비밀번호 입력란을 비우고 그 칸에 포커스한다(로그인 거부 후, 키보드가 다시 올라온다). 마운트 시점 값은 무시한다. */
+  /** 값을 올리면 비밀번호 입력란을 비운다(로그인 거부 후). 마운트 시점 값은 무시한다. */
   passwordResetKey: number;
   onSubmit: (input: LoginValues) => void;
   /** 사용자가 입력을 고치기 시작함: 이전 시도에 대한 폼 오류·네트워크 스낵바를 지운다. */
@@ -51,10 +51,8 @@ export function useLoginForm({ pending, passwordResetKey, onSubmit, onEdit }: Op
     handledResetKey.current = passwordResetKey;
     // 거부 오류는 로그인 화면이 보일 때 나므로 입력란이 구성돼 있다. 네이티브 텍스트를 먼저 지운다: 빈 값을 보고하면 아래 리셋이 그로 인한 오류도 함께 지운다.
     passwordRef.current?.clear();
+    // 포커스는 옮기지 않는다: 키보드가 다시 올라오면 칸 아래 거부 문구를 가렸다(iPhone SE 실측, 2026-12-23).
     resetField('password');
-    // 요청 중에는 입력란이 잠겨(`editable={false}`) 있다. 잠금이 풀린 값이 네이티브에 반영된 다음 프레임에 포커스해 키보드를 다시 올린다.
-    const frame = requestAnimationFrame(() => passwordRef.current?.focus());
-    return () => cancelAnimationFrame(frame);
   }, [passwordResetKey, resetField]);
 
   // 제출은 [로그인] 버튼으로만 한다(비밀번호 칸의 완료 키는 키보드만 내린다: iOS에서 완료 키로 제출하면 다음 화면 위에

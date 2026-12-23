@@ -24,7 +24,7 @@ type LoginFormProps = {
   pending: boolean;
   /** 서버가 준 폼 단위 지속 오류(예: ID 또는 비밀번호 오류). */
   formError: string | null;
-  /** 값을 올리면 비밀번호 입력란을 비우고 그 칸에 포커스한다(로그인 거부 후). 마운트 시점 값은 무시한다. */
+  /** 값을 올리면 비밀번호 입력란을 비운다(로그인 거부 후). 마운트 시점 값은 무시한다. */
   passwordResetKey: number;
   onSubmit: (input: LoginValues) => void;
   /** 사용자가 입력을 고치기 시작함(폼 오류를 지운다). */
