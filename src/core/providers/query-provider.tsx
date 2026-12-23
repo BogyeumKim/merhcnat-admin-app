@@ -64,6 +64,8 @@ const queryClient = new QueryClient({
       staleTime: 60 * 1000,
       retry: shouldRetry,
       networkMode: 'always',
+      // networkMode가 'always'면 이 기본값이 꺼진다(query-core `defaultQueryOptions`). 연결이 돌아오면 다시 불러오도록 켠다.
+      refetchOnReconnect: true,
     },
     mutations: { retry: false, networkMode: 'always' },
   },
