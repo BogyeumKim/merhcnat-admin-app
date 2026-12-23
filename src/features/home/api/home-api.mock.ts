@@ -101,6 +101,7 @@ export function mockHomeSummary(asOf: number): HomeSummary {
     deposits: DEPOSITS_BY_OFFSET.map(([offset, amount]) => ({ date: shiftDate(today, offset), amount })).filter(({ date }) => !isWeekend(date)),
     failedCount: 1,
     payoutHoldCount: 1,
+    interestFreeCount: 6,
     store: { normal: true },
   };
 }

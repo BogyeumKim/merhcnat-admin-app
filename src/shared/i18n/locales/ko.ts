@@ -370,8 +370,10 @@ export const ko: typeof en = {
     },
     nextDepositOn: '다음 입금 {{date}}',
     noticesTitle: '공지',
-    noticeLabel: { installment: '카드사 무이자', general: '최근 공지' },
-    noticeEmpty: { installment: '이번 달 무이자 안내가 없어요', general: '새 공지가 없어요' },
+    noticeLabel: { interestFree: '카드사 무이자 할부', general: '최근 공지' },
+    noticeEmpty: { interestFree: '오늘은 무이자 할부 카드사가 없어요', general: '새 공지가 없어요' },
+    interestFreeCards_one: '오늘 카드사 {{count}}곳에서 돼요',
+    interestFreeCards_other: '오늘 카드사 {{count}}곳에서 돼요',
     /** 상단 이름표(상호·"전체 가맹점")를 누르면 가는 곳: 스크린 리더가 이름 뒤에 읽는다. */
     openMerchantInfo: '가맹점 정보 보기',
     todoStoreCheck: '가맹점 상태 확인 필요',

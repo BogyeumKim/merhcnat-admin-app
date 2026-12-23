@@ -102,15 +102,29 @@ export function useHomeScreen() {
           onOpen: () => openWebTab(summary?.merchantId ? WEB_PATHS.merchantInfoDetail(summary.merchantId) : WEB_PATHS.merchantInfo),
         };
 
-  // "공지" 두 행(카드사 무이자, 최근 공지): 로딩은 막대, 첫 로딩 실패는 "-", 공지가 없으면 빈 문구(누를 수 없음). 행은 늘 두 개다.
-  const noticeRow = (key: 'installment' | 'general'): NoticeRowView => {
-    const label = t(`home.noticeLabel.${key}`);
-    if (failed) return { label, text: '-', spoken: t('home.notLoadedA11y') };
-    if (summary === undefined) return { label };
-    const notice = key === 'installment' ? summary.installmentNotice : summary.latestNotice;
-    return notice
-      ? { label, text: notice.title, onPress: () => openWebTab(WEB_PATHS.notice(notice.id)) }
-      : { label, text: t(`home.noticeEmpty.${key}`) };
+  // "공지" 두 행(카드사 무이자, 최근 공지): 로딩은 막대, 받지 못했으면 "-", 없으면 빈 문구(누를 수 없음). 행은 늘 두 개다.
+  const notLoaded = { text: '-', spoken: t('home.notLoadedA11y') };
+  const interestFreeCount = summary?.interestFreeCount;
+  const interestFree: NoticeRowView = {
+    label: t('home.noticeLabel.interestFree'),
+    ...(interestFreeCount
+      ? { text: t('home.interestFreeCards', { count: interestFreeCount }), onPress: () => openWebTab(WEB_PATHS.interestFree) }
+      : interestFreeCount === 0
+        ? { text: t('home.noticeEmpty.interestFree') }
+        : summary || failed
+          ? notLoaded
+          : {}),
+  };
+  const notice = summary?.latestNotice;
+  const latest: NoticeRowView = {
+    label: t('home.noticeLabel.general'),
+    ...(notice
+      ? { text: notice.title, onPress: () => openWebTab(WEB_PATHS.notice(notice.id)) }
+      : summary
+        ? { text: t('home.noticeEmpty.general') }
+        : failed
+          ? notLoaded
+          : {}),
   };
 
   // "어제 이 시간보다 +N원": 금액을 숨기면 차액만 "•••"로 가리고 늘었는지 줄었는지는 남긴다(웹 탭과 같은 규칙).
@@ -241,7 +255,7 @@ export function useHomeScreen() {
     month,
     todos,
     todoNotice,
-    notices: { installment: noticeRow('installment'), latest: noticeRow('general') },
+    notices: { interestFree, latest },
     /** 대표 카드 제목 옆 상태 글자: "14:40 기준" 또는 "불러오지 못했어요"(같은 자리, 배치 그대로). */
     status: failed ? t('home.loadFailedShort') : t('home.asOf', { time: formatClock(dataUpdatedAt) }),
     /** ↻가 도는 동안(새로고침 진행 중). */

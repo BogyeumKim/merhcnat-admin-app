@@ -53,8 +53,8 @@ export const homeSummarySchema = z.object({
   store: z.object({ normal: z.boolean() }).nullish(),
   /** 선택. 보이는 일반 공지 중 가장 최근 글(홈 "공지" 카드의 최근 공지 행). 없으면 보내지 않는다. */
   latestNotice: noticeRefSchema.nullish(),
-  /** 선택. 보이는 카드사 무이자 할부 안내 중 가장 최근 글(홈 "공지" 카드의 무이자 행). 없으면 보내지 않는다. */
-  installmentNotice: noticeRefSchema.nullish(),
+  /** 오늘 무이자 할부가 되는 카드사 수(홈 "공지" 카드의 무이자 행). 0은 없음, 필드 없음은 모르는 값이다. */
+  interestFreeCount: z.number().int().nonnegative().nullish(),
 });
 
 export type HomeSummary = z.infer<typeof homeSummarySchema>;

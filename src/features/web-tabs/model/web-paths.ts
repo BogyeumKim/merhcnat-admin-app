@@ -35,6 +35,8 @@ export const WEB_PATHS = {
   merchantInfoDetail: (mid: string) => `/menu/merchant-info/${encodeURIComponent(mid)}`,
   /** 알림함(토스식 받은 알림 목록, 홈 종 버튼). 전체메뉴 탭 카탈로그 안 경로(2026-12-06 사용자 결정, 웹 세션이 더미로 만든다). */
   notifications: '/menu/notifications',
+  /** 카드사 무이자 할부(홈 공지 카드의 무이자 행). 첫 화면이 오늘 진행 중인 행사다. */
+  interestFree: '/menu/interest-free',
   notices: '/menu/notices',
   notice: (id: string) => `/menu/notices/${encodeURIComponent(id)}`,
   faq: '/menu/faq',

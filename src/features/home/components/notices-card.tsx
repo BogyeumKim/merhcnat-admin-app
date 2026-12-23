@@ -18,15 +18,15 @@ export type NoticeRowView = {
   text?: string;
   /** 스크린 리더가 `text` 대신 읽을 문장("-" → "불러오지 못함"). */
   spoken?: string;
-  /** 공지가 있을 때만: 웹 전체메뉴 탭의 그 공지. 없으면 누를 수 없는 행(쉐브론 없음). */
+  /** 볼 것이 있을 때만: 웹 전체메뉴 탭의 그 화면. 없으면 누를 수 없는 행(쉐브론 없음). */
   onPress?: () => void;
 };
 
 /**
- * 홈 공지 배너: 공지 범주 색(amber)의 옅은 면 위에 이번 달 카드사 무이자 안내를 크게, 안쪽 흰 면에 최근 공지 한 줄(SOL 포인트 카드의 안쪽 카드).
+ * 홈 공지 배너: 공지 범주 색(amber)의 옅은 면 위에 오늘 무이자 할부가 되는 카드사 수를 크게, 안쪽 흰 면에 최근 공지 한 줄(SOL 포인트 카드의 안쪽 카드).
  * 모든 계정·데이터 상태에서 두 줄이 그대로다: 로딩은 제목 자리에 막대, 실패는 "-", 공지가 없으면 짧은 문구(누를 수 없음).
  */
-export function NoticesCard({ installment, latest }: { installment: NoticeRowView; latest: NoticeRowView }) {
+export function NoticesCard({ interestFree, latest }: { interestFree: NoticeRowView; latest: NoticeRowView }) {
   const { t } = useTranslation();
   const colors = useNativeColors();
 
@@ -35,7 +35,7 @@ export function NoticesCard({ installment, latest }: { installment: NoticeRowVie
       testID="home-notices"
       accessibilityLabel={t('home.noticesTitle')}
       style={{ borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', padding: spacing.sm, gap: spacing.xs, backgroundColor: colors.categoryAmberSurface }}>
-      <NoticeRow testID="home-notice-installment" row={installment} banner />
+      <NoticeRow testID="home-notice-interest-free" row={interestFree} banner />
       <View style={{ borderRadius: radius.sm, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.card }}>
         <NoticeRow testID="home-notice-general" row={latest} />
       </View>

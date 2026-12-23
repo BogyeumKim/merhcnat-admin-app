@@ -16,7 +16,7 @@
 }
 ```
 
-- 금액은 원 단위 정수. `approvalCount`·`cancellationCount`는 오늘 결제·취소 건수(정수, 없으면 0)로 오늘 매출 카드의 "결제 38건 · 취소 2건"에 쓴다(2026-12-22). `nextDeposit*`과 `deposits`의 뜻은 아래 "입금과 건수"(2026-12-23). `latestNotice`·`installmentNotice`는 선택(아래 표).
+- 금액은 원 단위 정수. `approvalCount`·`cancellationCount`는 오늘 결제·취소 건수(정수, 없으면 0)로 오늘 매출 카드의 "결제 38건 · 취소 2건"에 쓴다(2026-12-22). `nextDeposit*`과 `deposits`의 뜻은 아래 "입금과 건수"(2026-12-23). `latestNotice`·`interestFreeCount`는 선택(아래 표).
 - 홈에는 선지급 진입점이 없다(2026-12-22 사용자 결정, 바로가기 카드 삭제). 앱은 `prepayAvailable`을 읽지 않는다(보내도 무시).
 - 앱 쪽: `features/home/api/home-api.ts`(zod 검증), `queries/use-home-summary-data.ts`. 로딩/실패(재시도)/캐시 유지 상태가 있다.
 - 현재 서버 값은 더미(서버 세션이 알려 줌). 확인: 로컬 서버에 `1234` 계정으로 로그인 → 이 엔드포인트가 위 형태로 200을 준다.
@@ -29,7 +29,7 @@
 |---|---|---|---|
 | `merchantId` | string | 단일 가맹점 계정 홈 상단 상호를 누르면 웹 `/menu/merchant-info/:mid`(2026-12-07부터 화면에 글자로 보이지 않음) | `/menu/merchant-info` |
 | `latestNotice` | `{id, title, date}`: 보이는 일반 공지 중 가장 최근 글 | 홈 "공지" 카드의 최근 공지 행(누르면 웹 `/menu/notices/:id`) | 필드 생략. 행은 "새 공지가 없어요" |
-| `installmentNotice` | `{id, title, date}`: 보이는 카드사 무이자 할부 안내 중 가장 최근 글 | 홈 "공지" 카드의 무이자 행(누르면 웹 `/menu/notices/:id`) | 필드 생략. 행은 "이번 달 무이자 안내가 없어요" |
+| `interestFreeCount` | int, 오늘(한국 시간) 무이자 할부가 되는 카드사 수. 웹 무이자 할부 화면과 같은 기준 | 홈 "공지" 카드의 무이자 행(누르면 웹 `/menu/interest-free`) | 0이면 "오늘은 무이자 할부 카드사가 없어요", 없으면 "-" |
 | `merchantCount` | int | 여러 가맹점 계정 홈 상단 "전체 가맹점" 아래 "가맹점 N곳" | "전체 가맹점"만 |
 | `lastMonthSalesToDate` | int(원) | 이번 달 매출 타일의 "지난달 같은 날보다 N% 많아요/적어요" | "M월 1일부터 오늘까지" |
 | `yesterdaySalesToNow` | int(원) | 오늘 매출 카드의 "어제 이 시간보다 +N원"(어제 0시부터 지금 시각까지의 매출, 2026-12-06부터 차액) | 문구 생략 |
@@ -38,7 +38,7 @@
 | `paymentMix` | `{credit, debit, other}` int | "오늘 결제 수단" 카드(합 = `todaySales`, 취소가 더 많은 묶음은 음수, 카드 구분값으로만 나눠 간편결제도 값이 있으면 신용·체크, 없으면 `other`) | 없으면 "준비 중" |
 | `store` | `{ normal: boolean }` | `normal: false`면 "확인할 일"에 "가맹점 상태 확인 필요" 행(웹 가맹점 정보로 이동) | 행 없음 |
 
-- 2026-12-07 서버 계약 확정: 앱이 임시로 정했던 `notices:[{id,title,category}]`는 쓰지 않고 `latestNotice`·`installmentNotice` 두 필드로 받는다. 앱은 `date`를 쓰지 않는다.
+- 2026-12-07 서버 계약 확정: 앱이 임시로 정했던 `notices:[{id,title,category}]`는 쓰지 않고 `latestNotice`로 받는다(무이자는 2026-12-23부터 공지가 아니라 `interestFreeCount`). 앱은 `date`를 쓰지 않는다.
 - 2026-12-02부터 앱은 선택 필드가 없어도 카드를 숨기지 않는다(모든 계정 같은 틀).
 - **2026-12-06 홈 재구성으로 앱이 더 이상 읽지 않는 필드**: `paymentMethodSales`, `store`의 상태 외 항목(사업자번호·정산 주기·계좌·서비스 등). 보내도 무시한다(`docs/architecture/home-menu.md` "홈 재구성").
 - 단일/여러 가맹점 구분은 서버 필드가 아니라 앱의 계정 유형 capability(`storeInfo: 'list'`)로 정한다(`features/home/model/home-scope.ts`). 서버는 계정 유형과 상관없이 같은 형태로 보내면 된다.
