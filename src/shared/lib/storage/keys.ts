@@ -11,7 +11,7 @@ export const STORAGE_KEYS = {
   noticeAcknowledged: 'notices.acknowledged',
   /** 이 설치에서 이전 설치의 기기 값(SecureStore)을 정리했으면 '1'. 앱 삭제 때 함께 지워진다(`features/auth`). */
   installMarker: 'install.marker',
-  /** 로그인 후 생체 인증 등록 제안에서 "다시 보지 않기"를 골랐으면 '1'. 기기에만 두며 앱 삭제 때 함께 지워진다(`features/auth`). */
+  /** 로그인 후 생체 인증 등록 제안에서 "다시 보지 않기"를 고른 계정 구분값(해시). 기기에만 두며 앱 삭제 때 함께 지워진다(`features/auth`). */
   biometricOfferDeclined: 'auth.biometricOfferDeclined',
   /** 서버가 증명을 받아들인 iOS App Attest 키 ID(비밀 아님, Secure Enclave 키의 이름). 설치마다 새 키(앱 삭제 때 함께 지워진다, `features/auth`). */
   appAttestKeyId: 'integrity.appAttestKeyId',

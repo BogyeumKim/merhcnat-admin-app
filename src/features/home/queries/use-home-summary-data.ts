@@ -14,7 +14,7 @@ export function useHomeSummaryData() {
   // 언어를 바꾸면 새 키라 다시 받는 동안 로딩 카드가 보인다. 이전 데이터를 자리표시로 남기지 않는다(`dataUpdatedAt`이 0이라 날짜가 1970년이 됐다).
   return useQuery({
     queryKey: homeQueryKeys.summary(language),
-    queryFn: fetchHomeSummary,
+    queryFn: ({ signal }) => fetchHomeSummary(signal),
     staleTime: HOME_SUMMARY_STALE_MS,
   });
 }
