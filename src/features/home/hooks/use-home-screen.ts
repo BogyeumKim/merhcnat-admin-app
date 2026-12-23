@@ -4,7 +4,7 @@ import { useCapabilities } from '@/features/auth';
 import { openWebTab, WEB_PATHS } from '@/features/web-tabs';
 import { presentationOf } from '@/shared/api/error-presentation';
 import { asApiError } from '@/shared/api/errors';
-import { useTranslation } from '@/shared/i18n';
+import { useCurrentLanguage, useTranslation } from '@/shared/i18n';
 import { useRunOnce } from '@/shared/lib/use-run-once';
 import { useAmountsHidden, useSetAmountsHidden } from '@/shared/model/hide-amounts-store';
 import { icons } from '@/shared/ui/icons';
@@ -37,6 +37,7 @@ const REVEAL_MS = 400;
  */
 export function useHomeScreen() {
   const { t } = useTranslation();
+  const language = useCurrentLanguage();
   const { data: summary, isError, isRefetching, dataUpdatedAt, errorUpdatedAt, refetch } = useHomeSummaryData();
   // 새로고침 연타 잠금. `isRefetching`은 다시 렌더링된 뒤에야 바뀌고, `refetch()`는 기본값(`cancelRefetch: true`)이
   // 진행 중 요청을 취소하고 새로 보내므로 두 번째 탭이 요청을 또 만든다.
@@ -157,7 +158,7 @@ export function useHomeScreen() {
             ? t('home.nextDeposit')
             : depositDate === today
               ? t('home.depositToday')
-              : t('home.nextDepositOn', { date: formatMonthDay(depositDate) }),
+              : t('home.nextDepositOn', { date: formatMonthDay(depositDate, language) }),
           ...amount(summary?.nextDepositAmount),
         };
 
@@ -165,7 +166,7 @@ export function useHomeScreen() {
   const monthDelta = (current: number, previous: number | null | undefined): Delta => {
     const compare = compareSales(current, previous);
     if (!compare) {
-      const shown = t('home.monthSince', { date: formatMonthDay(`${today.slice(0, 8)}01`) });
+      const shown = t('home.monthSince', { date: formatMonthDay(`${today.slice(0, 8)}01`, language) });
       return { shown, spoken: shown };
     }
     const { direction } = compare;

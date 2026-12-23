@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { useTranslation } from '@/shared/i18n';
+import { useCurrentLanguage, useTranslation } from '@/shared/i18n';
 
 import type { Amount } from '../components/amount-text';
 import type { MonthCompareView } from '../components/month-compare';
@@ -30,6 +30,7 @@ const WEEK_LENGTH = 7;
  */
 export function useHomeCharts({ summary, preview, today, hidden, amount }: Input) {
   const { t } = useTranslation();
+  const language = useCurrentLanguage();
   const [selected, setSelected] = useState<string | null>(null);
 
   const weekly = summary?.weeklySales?.length === WEEK_LENGTH ? summary.weeklySales : null;
@@ -46,10 +47,10 @@ export function useHomeCharts({ summary, preview, today, hidden, amount }: Input
         ? t('home.week.hiddenA11y')
         : quiet
           ? t('home.week.emptyA11y')
-          : t('home.week.a11y', { total: amount(total).spoken, date: formatDay(best.date), amount: amount(best.amount).spoken }),
-    caption: picked ? formatDay(picked.date) : quiet && !hidden ? t('home.week.empty') : t('home.week.title'),
+          : t('home.week.a11y', { total: amount(total).spoken, date: formatDay(best.date, language), amount: amount(best.amount).spoken }),
+    caption: picked ? formatDay(picked.date, language) : quiet && !hidden ? t('home.week.empty') : t('home.week.title'),
     amount: amount(picked ? picked.amount : total),
-    days: days.map((day) => ({ date: day.date, weekday: formatWeekday(day.date), label: `${formatDay(day.date)}, ${amount(day.amount).spoken}` })),
+    days: days.map((day) => ({ date: day.date, weekday: formatWeekday(day.date, language), label: `${formatDay(day.date, language)}, ${amount(day.amount).spoken}` })),
     selected: picked?.date ?? null,
     onSelect: weekly ? (date) => setSelected((current) => (current === date ? null : date)) : undefined,
   };
@@ -68,15 +69,15 @@ export function useHomeCharts({ summary, preview, today, hidden, amount }: Input
       settlementTitle,
       ...deposits.map(({ date, amount: value }) =>
         value == null
-          ? `${formatDay(date)} ${t('home.settlementWeek.none')}`
-          : `${formatDay(date)} ${amount(value).spoken} ${t(date < today ? 'home.settlementWeek.done' : 'home.settlementWeek.due')}`,
+          ? `${formatDay(date, language)} ${t('home.settlementWeek.none')}`
+          : `${formatDay(date, language)} ${amount(value).spoken} ${t(date < today ? 'home.settlementWeek.done' : 'home.settlementWeek.due')}`,
       ),
     ].join(', '),
     days: deposits.map(({ date, amount: value }) => ({
       date,
-      weekday: date === today ? t('home.settlementWeek.today') : formatWeekday(date),
+      weekday: date === today ? t('home.settlementWeek.today') : formatWeekday(date, language),
       dayOfMonth: String(Number(date.slice(8))),
-      amount: value == null ? '-' : hidden ? '•••' : formatCompact(value),
+      amount: value == null ? '-' : hidden ? '•••' : formatCompact(value, language),
       today: date === today,
       next: date === next,
     })),
@@ -88,10 +89,10 @@ export function useHomeCharts({ summary, preview, today, hidden, amount }: Input
   const previousMonth = new Date(`${firstOfMonth}T00:00:00`);
   previousMonth.setMonth(previousMonth.getMonth() - 1);
   const monthRows = [
-    { key: 'current', label: formatMonth(firstOfMonth), ratio: summary && !hidden ? ratios.current : null },
+    { key: 'current', label: formatMonth(firstOfMonth, language), ratio: summary && !hidden ? ratios.current : null },
     {
       key: 'previous',
-      label: t('home.monthCompare.lastMonth', { month: formatMonth(`${previousMonth.getFullYear()}-${String(previousMonth.getMonth() + 1).padStart(2, '0')}-01`) }),
+      label: t('home.monthCompare.lastMonth', { month: formatMonth(`${previousMonth.getFullYear()}-${String(previousMonth.getMonth() + 1).padStart(2, '0')}-01`, language) }),
       amount: amount(lastMonth).shown,
       ratio: lastMonth != null && !hidden ? ratios.previous : null,
     },
