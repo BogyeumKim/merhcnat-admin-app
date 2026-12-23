@@ -43,6 +43,8 @@ type MethodChoiceProps = {
 
 const CARD_RING = 1.5;
 const TRAILING = DISCLOSURE_SIZE;
+/** 화살표 그림은 양옆에 여백이 있어, 간격이 16이면 SE에서 번호·이메일 안내가 두 줄로 꺾였다(2026-12-23 실측). */
+const CARD_GAP = spacing.sm + spacing.xxs;
 /** 발송 중 다른 카드: 눌리지 않음을 흐림으로 보인다(색만이 아니라 탭도 막는다). */
 const DIMMED = 0.5;
 
@@ -145,7 +147,7 @@ export function MethodChoice({ methods, recentMethod, sendingMethod, errorMessag
               {/* 폭은 퍼센트 대신 `FILL_ROW` 글 열이 채운다: iOS 버튼 라벨 안에서는 `'100%'`가 풀리지 않는다(`PressableBox`). */}
               <Row
                 alignment="center"
-                spacing={spacing.md}
+                spacing={CARD_GAP}
                 style={{ padding: spacing.md - CARD_RING, borderRadius: radius.card - CARD_RING, backgroundColor: colors.card }}>
                 <ChannelTile method={option.method} />
                 {/* 글 열이 남는 폭만 받아 줄바꿈된다: 긴 안내(영문 카카오톡 등)가 셰브런을 밀어내지 않게. */}
