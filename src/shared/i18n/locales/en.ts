@@ -358,8 +358,8 @@ export const en = {
     },
     quick: {
       title: 'Shortcuts',
-      transactions: 'Payment history',
-      settlementCalendar: 'Payout calendar',
+      transactions: 'Payments',
+      settlementCalendar: 'Payouts',
       salesReport: 'Sales report',
       depositReport: 'Deposit report',
       vatReport: 'VAT data',
