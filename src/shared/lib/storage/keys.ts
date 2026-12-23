@@ -1,6 +1,8 @@
 /** 저장되는 모든 설정 키는 여기에 둔다(평문 SQLite). 민감 값(기기 비밀키)은 expo-secure-store, 로그인 토큰은 저장하지 않는다(메모리 전용). */
 export const STORAGE_KEYS = {
   language: 'preferences.language',
+  /** 화면 모드 'auto' | 'light' | 'dark'. */
+  themePreference: 'preferences.theme',
   /** 홈 금액이 가려져 있으면 '1'(계산대에서의 프라이버시). */
   hideAmounts: 'home.hideAmounts',
   /** `{ date, ids }`: 오늘 하루 숨긴 로그인 공지(`features/notices`). */

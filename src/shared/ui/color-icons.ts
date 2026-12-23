@@ -19,6 +19,7 @@ export const colorIcons = {
   notice: require('@/assets/color-icons/megaphone-loud.svg'),
   // 설정
   language: require('@/assets/color-icons/globe.svg'),
+  theme: require('@/assets/color-icons/paint-brush.svg'),
   hideAmounts: require('@/assets/color-icons/lock-shield.svg'),
   notifications: require('@/assets/color-icons/alert.svg'),
   password: require('@/assets/color-icons/person-key.svg'),

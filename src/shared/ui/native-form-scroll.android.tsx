@@ -25,7 +25,7 @@ const FILL_COLUMN = [fillMaxWidth(), weight(1)];
  *  `bottomInset`(내비게이션 바)은 콘텐츠 안쪽 패딩이다: Host가 바 아래까지 확장되고(edge-to-edge)
  *  키보드가 닫혀 있으면 `imePadding()`은 0이다. 열려 있는 동안은 IME 인셋이 내비게이션 바 높이를 포함하므로, 고정 `footer`의
  *  아래 여백에서 바 높이를 뺀다(빼지 않으면 키보드 위로 3버튼 48dp만큼 더 떠 있었다, Pixel 실측). Compose 표준 해법
- *  (`navigationBarsPadding().imePadding()`로 인셋 소비)은 `@expo/ui` 58.1.0에도 modifier가 없어 쓸 수 없다(`imePadding`만 노출).
+ *  (`navigationBarsPadding().imePadding()`로 인셋 소비)은 `@expo/ui` 58.2.0에도 modifier가 없어 쓸 수 없다(`imePadding`만 노출).
  *  손쉬운 사용 글꼴(`isLargeText`)과 낮은 창의 전체 화면 폼(`fullWindow`)에서는 `footer`를 고정하지 않고 스크롤 맨 끝에 둔다(`native-form-scroll.types.ts`).
  */
 export function NativeFormScroll({ children, layout, bottomInset, footer, fullWindow = false }: NativeFormScrollProps) {

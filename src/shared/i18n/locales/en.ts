@@ -450,6 +450,8 @@ export const en = {
     general: 'General',
     hideAmounts: 'Hide amounts',
     language: 'Language',
+    theme: 'Appearance',
+    themeValue: { auto: 'System', light: 'Light', dark: 'Dark' },
     about: 'About',
     version: 'Version',
     security: 'Security',

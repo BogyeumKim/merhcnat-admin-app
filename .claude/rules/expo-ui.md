@@ -41,7 +41,7 @@ paths:
 - 키보드/스크롤은 네이티브가 맡는다 (`docs/architecture/responsive-ui.md`). iOS는 SwiftUI 키보드 세이프에어리어, Android는 `imePadding()` 또는 Host의 `useViewportSizeMeasurement`.
 - 플랫폼 전용 모디파이어(`@expo/ui/swift-ui/modifiers`, `@expo/ui/jetpack-compose/modifiers`)는 `*.ios.tsx`와 기본 파일 쌍으로 분리해 import한다.
 - Android 전용 Compose 모디파이어는 `*.android.tsx`에만 둔다 (기본 파일은 플랫폼 중립 폴백). `native-form-scroll`, `native-text`(iOS), `native-button`(iOS)이 이 패턴이다. 텍스트 줄바꿈은 플랫폼 기본이다: `lineBreak` preset, 줄 수 제한, 말줄임을 문구마다 주지 않는다(2026-12-07 사용자 결정, `docs/architecture/responsive-ui.md`).
-- `NativeText`의 `selectable`(길게 눌러 복사)·`tabular`(고정 폭 숫자)는 iOS `textSelection(true)`/`monospacedDigit()`. 58.1.0 Android에도 `SelectionContainer`·`fontFeatureSettings`가 노출되지 않아 무시된다(Roboto 숫자는 기본이 고정 폭).
+- `NativeText`의 `selectable`(길게 눌러 복사)·`tabular`(고정 폭 숫자)는 iOS `textSelection(true)`/`monospacedDigit()`. 58.2.0 Android에도 `SelectionContainer`·`fontFeatureSettings`가 노출되지 않아 무시된다(Roboto 숫자는 기본이 고정 폭).
 - 버튼은 `NativeButton`, 입력창은 `LabeledField`/`NativeField`, 문구는 `NativeText`를 쓴다. `@expo/ui`의 `Button`/`TextInput`/`Text`를 화면에서 직접 쓰지 않는다 (touch target, 라벨, 글꼴 크기 정책이 여기에 모여 있다).
 - **버튼 역할(한 화면에 주 버튼 하나)**: 진행·제출(주 행동)은 `filled`(action 빨강), 주가 아닌 긍정 행동(다시 시도 등)은 `secondary`(옅은 빨강 tonal: `actionSurface` 위 `actionText`, 대비 라이트 5.5·다크 7.5, Android `FilledTonalButton`, iOS borderedProminent + tint), 취소·닫기·나중에·뒤로 같은 보조 동작은 `tonal`(회색). 단 키보드 위에 고정되는 입력 폼 footer(비밀번호 변경 등)의 보조 동작은 `text`: 버튼 두 개를 꽉 찬 높이로 쌓으면 작은 화면(iPhone SE)에서 키보드가 올라올 때 입력란이 가려진다(실측). 차단 화면은 `BlockingScreenLayout`의 `primaryAction`으로만 넘긴다(기본 filled). 색 값을 직접 넘기지 않고 variant(역할 이름)로 고른다.
 - 폼 오류 UI: 필드 아래 오류는 `LabeledField error`, 폼 전체의 지속 오류는 `FormAlert`. 규칙은 `.claude/rules/feedback-ux.md`.
