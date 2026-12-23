@@ -5,7 +5,7 @@ import { Controller } from 'react-hook-form';
 import { useTranslation } from '@/shared/i18n';
 import { spacing, useNativeColors } from '@/shared/theme';
 import { FILL_ROW } from '@/shared/ui/fill-row';
-import { IconTile } from '@/shared/ui/icon-tile';
+import { IconBadgeHost } from '@/shared/ui/icon-badge';
 import { icons } from '@/shared/ui/icons';
 import { LabeledField } from '@/shared/ui/labeled-field';
 import { NativeButton } from '@/shared/ui/native-button';
@@ -85,7 +85,7 @@ export default function PasswordChangeScreen({ variant }: { variant: PasswordCha
       aside={
         voluntary ? (
           <Row alignment="center" spacing={spacing.sm + spacing.xs} style={{ width: '100%' }}>
-            <IconTile icon={icons.password} tone="violet" />
+            <IconBadgeHost icon="password" />
             <Column modifiers={FILL_ROW}>
               <NativeText tone="secondary">{t(BODY_KEY[copy])}</NativeText>
             </Column>

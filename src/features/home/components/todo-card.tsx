@@ -6,17 +6,16 @@ import { spacing, useNativeColors } from '@/shared/theme';
 import { AppIcon } from '@/shared/ui/app-icon';
 import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
-import type { DecorativeIconProps } from '@/shared/ui/decorative-icon.types';
+import type { ColorIconName } from '@/shared/ui/color-icons';
+import { IconBadge } from '@/shared/ui/icon-badge';
 import { icons } from '@/shared/ui/icons';
 import { DISCLOSURE_SIZE } from '@/shared/ui/list-row-metrics';
 
-import { CardTitle, HomeCard, IconBadge, ROW_PADDING, RowDivider, type IconTone } from './home-card';
+import { CardTitle, HomeCard, ROW_PADDING, RowDivider } from './home-card';
 
 export type TodoItem = {
   key: string;
-  icon: DecorativeIconProps['name'];
-  /** 배지 색조: `danger`는 실패처럼 바로 봐야 하는 일, 그 밖은 내용 범주(`IconTone`). */
-  category: IconTone;
+  icon: ColorIconName;
   label: string;
   /** 건수. 없으면 건수 없이 문구만(가맹점 상태 확인 필요). */
   count?: number;
@@ -49,7 +48,7 @@ export function TodoCard({ items, notice }: { items: readonly TodoItem[]; notice
               accessible
               accessibilityLabel={`${t('home.todoEmpty')}, ${t('home.todoEmptyHint')}`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm + spacing.xs, paddingVertical: ROW_PADDING }}>
-              <IconBadge icon={icons.emptyTodo} tone="green" size="lg" />
+              <IconBadge icon="done" size={48} />
               <View style={{ flex: 1, gap: spacing.xxs }}>
                 <AppText variant="label">{t('home.todoEmpty')}</AppText>
                 <AppText variant="subhead" tone="secondary">
@@ -71,7 +70,7 @@ export function TodoCard({ items, notice }: { items: readonly TodoItem[]; notice
               onPress={item.onPress}
               highlight
               style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm + spacing.xs, paddingVertical: ROW_PADDING }}>
-              <IconBadge icon={item.icon} tone={item.category} />
+              <IconBadge icon={item.icon} />
               {/* 문구 | 건수(목록 행 표준): 건수는 늘 오른쪽 끝·세로 가운데, 길면 문구만 줄바꿈한다(접힌 Duo 영어에서 건수가 아래 줄로 내려갔다). */}
               <AppText variant="body" style={{ flex: 1 }}>
                 {item.label}

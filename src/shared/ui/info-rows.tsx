@@ -1,14 +1,15 @@
-import { Column, Icon, Row } from '@expo/ui';
+import { Column, Row } from '@expo/ui';
 import type { PropsWithChildren } from 'react';
 
 import { radius, spacing, useNativeColors } from '@/shared/theme';
 
-import type { DecorativeIconProps } from './decorative-icon.types';
+import type { ColorIconName } from './color-icons';
+import { DecorativeIcon } from './decorative-icon';
 import { Divider } from './divider';
 import { FILL_REST, FILL_ROW } from './fill-row';
 import { FitRow } from './fit-row';
-import { ICON_TILE, IconTile } from './icon-tile';
-import { icons } from './icons';
+import { ICON_BADGE, IconBadgeHost } from './icon-badge';
+import { icons, type IconSource } from './icons';
 import { DISCLOSURE_SIZE, LIST_ROW_GAP, LIST_ROW_INSET, LIST_ROW_PADDING } from './list-row-metrics';
 import { MenuRow } from './menu-row';
 import type { MenuRowOption } from './menu-row.types';
@@ -16,7 +17,6 @@ import { NativeSwitch } from './native-switch';
 import { NativeText } from './native-text';
 import type { NativeTextTone } from './native-text.types';
 import { PressableRow } from './pressable-row';
-import type { Tone } from './tones';
 
 /**
  * `value`: 오른쪽 값(없으면 라벨만 있는 동작 행, 예: "비밀번호 변경").
@@ -25,10 +25,10 @@ import type { Tone } from './tones';
  * `action`: 화면 이동 없이 그 자리에서 동작하는 행(로그아웃 → 확인 대화상자). 쉐브론이 없다(iOS HIG·M3: 쉐브론은 하위 화면 이동 표시).
  * `menu`: 누르면 그 자리에 선택 메뉴가 열리는 행(설정 > 언어, `MenuRow`). 끝 표시는 위아래 chevron(iOS)·드롭다운 화살표(Android).
  * `toggle`: 라벨 + 스위치 행(`NativeSwitch`, 행 전체가 스위치). 값 글자는 쓰지 않는다(스위치가 상태).
- * `icon`: 행 앞 범주 색 배지(설정 목록). 한 묶음 안에서는 모두 넣거나 모두 뺀다(라벨 시작선이 맞게).
+ * `icon`: 행 앞 여러 색 그림(설정 목록). 한 묶음 안에서는 모두 넣거나 모두 뺀다(라벨 시작선이 맞게).
  */
 type InfoRow = {
-  icon?: { name: DecorativeIconProps['name']; tone: Tone };
+  icon?: ColorIconName;
   label: string;
   value?: string;
   tone?: NativeTextTone;
@@ -75,7 +75,7 @@ export function InfoRows({ rows, variant = 'status', title }: { rows: readonly I
         <Column key={row.label} style={{ width: '100%' }}>
           {index > 0 ? (
             // 배지가 있으면 구분선은 라벨 시작선부터(iOS 설정·M3 목록).
-            <Column style={{ width: '100%', paddingLeft: LIST_ROW_INSET + (row.icon ? ICON_TILE + ICON_GAP : 0), paddingRight: LIST_ROW_INSET }}>
+            <Column style={{ width: '100%', paddingLeft: LIST_ROW_INSET + (row.icon ? ICON_BADGE + ICON_GAP : 0), paddingRight: LIST_ROW_INSET }}>
               <Divider color={colors.hairline} />
             </Column>
           ) : null}
@@ -100,14 +100,14 @@ export function InfoRows({ rows, variant = 'status', title }: { rows: readonly I
               selected={row.menu.selected}
               onSelect={row.menu.onSelect}
               accessory={<Accessory icon={icons.menuDisclosure} />}>
-              {row.icon ? <IconTile icon={row.icon.name} tone={row.icon.tone} /> : null}
+              {row.icon ? <IconBadgeHost icon={row.icon} /> : null}
               <Column modifiers={FILL_ROW} style={row.icon ? AFTER_ICON : undefined}>
                 <LabelValue row={row} variant={variant} />
               </Column>
             </MenuRow>
           ) : row.onPress ? (
             <PressableRow testID={row.testID} onPress={row.onPress} label={row.label} value={row.value}>
-              {row.icon ? <IconTile icon={row.icon.name} tone={row.icon.tone} /> : null}
+              {row.icon ? <IconBadgeHost icon={row.icon} /> : null}
               <Column modifiers={FILL_ROW} style={row.icon ? AFTER_ICON : undefined}>
                 <LabelValue row={row} variant={variant} />
               </Column>
@@ -136,16 +136,16 @@ function WithIcon({ icon, children }: PropsWithChildren<Pick<InfoRow, 'icon'>>) 
   if (!icon) return children;
   return (
     <Row alignment="center" spacing={ICON_GAP} style={{ width: '100%' }}>
-      <IconTile icon={icon.name} tone={icon.tone} />
+      <IconBadgeHost icon={icon} />
       <Column modifiers={FILL_ROW}>{children}</Column>
     </Row>
   );
 }
 
 /** 행 끝 표시 아이콘(쉐브론·메뉴 표시, 장식). */
-function Accessory({ icon }: { icon: typeof icons.chevronRight }) {
+function Accessory({ icon }: { icon: IconSource }) {
   const colors = useNativeColors();
-  return <Icon name={icon} size={DISCLOSURE_SIZE} color={colors.secondaryText} />;
+  return <DecorativeIcon name={icon} size={DISCLOSURE_SIZE} color={colors.secondaryText} />;
 }
 
 /** 라벨(왼쪽)과 값(오른쪽 끝). 한 줄에 들어가지 않으면 라벨 아래에 값을 쌓는다. 값이 없으면 라벨만. */

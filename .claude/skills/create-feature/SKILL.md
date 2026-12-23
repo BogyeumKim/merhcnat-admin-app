@@ -93,8 +93,8 @@ Never: non-null `!`, `any`, `eslint-disable`, importing another feature's intern
 
 ## 2. Tab wiring (only with `--tab`)
 
-1. Add the entry to `TAB_ITEMS` in `src/core/navigation/app-tabs/config/tabs.ts` (`name` = route file name, `labelKey` = `tabs.<name>`, `sf` symbols).
-2. Set the Material Symbols name as `md` in `TAB_ITEMS` (Android icon for `NativeTabs`).
+1. Add the entry to `TAB_ITEMS` in `src/core/navigation/app-tabs/config/tabs.ts` (`name` = route file name, `labelKey` = `tabs.<name>`, `icon: { default, selected }`).
+2. Add the Fluent PNGs (`<icon>-regular`, `<icon>-filled`, @1x–@3x) to `assets/tab-icons/`.
 3. Route file under `src/app/(tabs)/<name>.tsx`.
 4. If tabs depend on user type, gate with capabilities (`.claude/rules/user-types.md`).
 

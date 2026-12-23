@@ -5,10 +5,11 @@ import { radius, spacing, useNativeColors } from '@/shared/theme';
 import { AppIcon } from '@/shared/ui/app-icon';
 import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
+import { IconBadge } from '@/shared/ui/icon-badge';
 import { icons } from '@/shared/ui/icons';
 import { DISCLOSURE_SIZE } from '@/shared/ui/list-row-metrics';
 
-import { CARD_INSET, IconBadge, ROW_PADDING } from './home-card';
+import { CARD_INSET, ROW_PADDING } from './home-card';
 
 export type NoticeRowView = {
   /** 위 범주 글자("카드사 무이자"). */
@@ -49,7 +50,7 @@ function NoticeRow({ row, testID, banner = false }: { row: NoticeRowView; testID
   const label = `${row.label}, ${loading ? t('home.loading') : (row.spoken ?? row.text)}`;
   const content = (
     <>
-      {banner ? <IconBadge icon={icons.notice} tone="amberSolid" size="lg" /> : null}
+      {banner ? <IconBadge icon="notice" size={48} onWash /> : null}
       <View style={{ flex: 1, gap: spacing.xxs }}>
         <AppText variant="caption" tone="secondary">
           {row.label}

@@ -30,7 +30,7 @@ export default function LoginHelpScreen() {
           <NativeText variant="title">{t('auth.help.title')}</NativeText>
           <NativeText tone="secondary">{t('auth.help.subtitle')}</NativeText>
         </Column>
-        <IconButton icon={icons.close} size={TOP_BAR_GLYPH} weight="medium" color={colors.text} testID="help-close" label={t('auth.verify.close')} onPress={close} />
+        <IconButton icon={icons.close} size={TOP_BAR_GLYPH} color={colors.text} testID="help-close" label={t('auth.verify.close')} onPress={close} />
       </Row>
       <Column style={{ width: '100%' }}>
         {HELP_ITEMS.map((id) => (

@@ -6,6 +6,8 @@ export const ko: typeof en = {
     slowLoading: '조금만 기다려 주세요',
     retry: '다시 시도',
     cancel: '취소',
+    /** 헤더 뒤로 화살표의 스크린 리더 이름. */
+    back: '뒤로',
     /** Android 뒤로가기 두 번 종료 안내. */
     pressBackAgainToExit: '한 번 더 누르면 종료돼요',
     /** 스크린 리더 상태 값(펼치는 행 등). */
@@ -348,8 +350,6 @@ export const ko: typeof en = {
       title: '오늘 결제 수단',
       credit: '신용카드',
       debit: '체크카드',
-      easyPay: '간편결제',
-      transfer: '계좌이체',
       other: '그 외',
       preparing: '결제 수단별 매출은 준비 중이에요',
       empty: '오늘은 아직 결제가 없어요',

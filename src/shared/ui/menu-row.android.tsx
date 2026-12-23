@@ -1,9 +1,10 @@
-import { Column, Icon, Row } from '@expo/ui';
+import { Column, Row } from '@expo/ui';
 import { DropdownMenu, DropdownMenuItem, Text } from '@expo/ui/jetpack-compose';
 import { useState } from 'react';
 
 import { useNativeColors } from '@/shared/theme';
 
+import { DecorativeIcon } from './decorative-icon';
 import { icons } from './icons';
 import { LIST_ROW_GAP, LIST_ROW_INSET, LIST_ROW_PADDING } from './list-row-metrics';
 import type { MenuRowProps } from './menu-row.types';
@@ -47,7 +48,7 @@ export function MenuRow({ label, value, options, selected, onSelect, testID, chi
             </DropdownMenuItem.Text>
             {option.value === selected ? (
               <DropdownMenuItem.TrailingIcon>
-                <Icon name={icons.selected} size={CHECK} color={colors.action} />
+                <DecorativeIcon name={icons.selected} size={CHECK} color={colors.action} />
               </DropdownMenuItem.TrailingIcon>
             ) : null}
           </DropdownMenuItem>

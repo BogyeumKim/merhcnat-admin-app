@@ -9,6 +9,7 @@ import { SHEET_CORNER_RADIUS, SHEET_DETENTS, useNativeColors, useWindowLayout } 
 
 import { tabLabelKey } from './app-tabs';
 import { useTrackCurrentPath } from './current-path';
+import { HEADER_BACK } from './header-back';
 
 /**
  * 모든 form sheet 공통: 둥근 모서리 28, 불투명 배경(iOS 26은 투명 시트를 Liquid Glass로 그려 뒤 화면이 글자 뒤로 비친다).
@@ -70,8 +71,8 @@ const REQUIRED_NOTICE: NativeStackNavigationOptions = { presentation: 'transpare
  * `light`(흰 아이콘)라 밝은 화면에서 보이지 않았다. iOS는 `UIViewControllerBasedStatusBarAppearance=true`라 RN `StatusBar`가 아니라
  * 화면(뷰 컨트롤러) 옵션이 결정한다. 루트 스택의 모든 화면(시트, NativeTabs를 담은 `(tabs)` 포함)이 이 기본값을 물려받는다.
  */
-const SCREEN_DEFAULTS_LIGHT: NativeStackNavigationOptions = { headerShown: false, statusBarStyle: 'dark' };
-const SCREEN_DEFAULTS_DARK: NativeStackNavigationOptions = { headerShown: false, statusBarStyle: 'light' };
+const SCREEN_DEFAULTS_LIGHT: NativeStackNavigationOptions = { headerShown: false, ...HEADER_BACK, statusBarStyle: 'dark' };
+const SCREEN_DEFAULTS_DARK: NativeStackNavigationOptions = { headerShown: false, ...HEADER_BACK, statusBarStyle: 'light' };
 
 type StateLike = { routes: readonly { name: string; key?: string; params?: object; state?: StateLike }[] };
 

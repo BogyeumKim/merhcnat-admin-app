@@ -3,6 +3,8 @@ export const en = {
     slowLoading: 'This is taking a little longer',
     retry: 'Try again',
     cancel: 'Cancel',
+    /** 헤더 뒤로 화살표의 스크린 리더 이름. */
+    back: 'Back',
     /** Android 뒤로가기 두 번 종료 안내. */
     pressBackAgainToExit: 'Press back again to exit',
     /** 스크린 리더 상태 값(펼치는 행 등). */
@@ -342,8 +344,6 @@ export const en = {
       title: "Today's payment methods",
       credit: 'Credit card',
       debit: 'Debit card',
-      easyPay: 'Mobile pay',
-      transfer: 'Bank transfer',
       other: 'Other',
       preparing: 'Sales by payment method are coming soon',
       empty: 'No payments yet today',

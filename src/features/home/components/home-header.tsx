@@ -6,11 +6,12 @@ import { AppIcon } from '@/shared/ui/app-icon';
 import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
 import { BrandLogo } from '@/shared/ui/brand-logo';
+import { IconBadge } from '@/shared/ui/icon-badge';
 import { ICON_BUTTON_TARGET } from '@/shared/ui/icon-button.types';
 import { icons } from '@/shared/ui/icons';
 import { DISCLOSURE_SIZE } from '@/shared/ui/list-row-metrics';
 
-import { CARD_INSET, IconBadge } from './home-card';
+import { CARD_INSET } from './home-card';
 
 type Props = {
   /** 이름표(상호 또는 "전체 가맹점"). 없으면(불러오는 중) 워드마크(누를 수 없음). */
@@ -74,7 +75,8 @@ export function HomeHeader({ title, subtitle, reserveSubtitle = false, onOpenTit
             borderCurve: 'continuous',
             overflow: 'hidden',
           }}>
-          <IconBadge icon={icons.storeStatus} tone="violet" />
+          {/* 카드가 아니라 canvas 바로 위라 회색 타일이 묻힌다: 흰 타일. */}
+          <IconBadge icon="store" onWash />
           <View style={{ flex: 1, gap: spacing.xxs }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
               <AppText variant="figure" style={{ flexShrink: 1 }}>

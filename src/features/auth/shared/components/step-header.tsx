@@ -1,14 +1,12 @@
-import { Column, type Icon } from '@expo/ui';
-import type { ComponentProps, ReactNode } from 'react';
+import { Column } from '@expo/ui';
+import type { ReactNode } from 'react';
 
 import { spacing } from '@/shared/theme';
-import { icons } from '@/shared/ui/icons';
+import { icons, type IconSource } from '@/shared/ui/icons';
 import { NativeText } from '@/shared/ui/native-text';
 import { StatusHeader } from '@/shared/ui/status-header';
 
 import { StepBars } from './step-bars';
-
-type IconName = ComponentProps<typeof Icon>['name'];
 
 /**
  * 인증 단계의 상단: 선택적 진행 막대, 선택적 아이콘 배지, 제목, 한 줄 설명.
@@ -23,12 +21,12 @@ export function StepHeader({
 }: {
   title: string;
   body: string;
-  icon?: IconName | 'shield';
+  icon?: IconSource | 'shield';
   step?: { current: number; total: number };
   /** 진행 막대 줄 끝 컨트롤(시트 닫기 X). `step`이 있을 때만 그린다. */
   trailing?: ReactNode;
 }) {
-  const resolved: IconName | undefined = icon === 'shield' ? icons.shieldLock : icon;
+  const resolved: IconSource | undefined = icon === 'shield' ? icons.shieldLock : icon;
   const bars = step ? <StepBars current={step.current} total={step.total} trailing={trailing} /> : null;
 
   if (!resolved) {

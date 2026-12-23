@@ -8,9 +8,9 @@ import type { PaymentMixView } from '../components/payment-mix-card';
 import type { SettlementWeekView } from '../components/settlement-week';
 import type { WeekView } from '../components/week-chart';
 import { businessWeek, emptyWeek, hiddenWeekBars, mixShares, pairRatios, weekBars } from '../model/charts';
-import { MIX_KEYS, type DashboardPreview } from '../model/dashboard-preview';
+import type { DashboardPreview } from '../model/dashboard-preview';
 import { formatCompact, formatDay, formatMonth, formatWeekday } from '../model/format';
-import type { HomeSummary } from '../model/schemas';
+import { MIX_KEYS, type HomeSummary } from '../model/schemas';
 
 type Input = {
   summary: HomeSummary | undefined;
@@ -102,11 +102,10 @@ export function useHomeCharts({ summary, preview, today, hidden, amount }: Input
     summary: `${monthRows[1].label}, ${amount(lastMonth).spoken}`,
   };
 
-  // 첫 로딩이 실패하면 미리보기 값도 보이지 않는다(다른 카드와 같은 "-").
-  const mix = summary ? preview.paymentMix : null;
-  const amounts = MIX_KEYS.map((key) => mix?.[key] ?? 0);
-  const shares = mixShares(amounts);
-  const paid = shares.some((share) => share > 0);
+  const mix = summary?.paymentMix;
+  const shares = mixShares(MIX_KEYS.map((key) => mix?.[key] ?? 0));
+  // 금액이 아니라 건수로 본다: 결제와 취소가 상쇄돼 0원인 날은 "결제가 없어요"가 아니다.
+  const noSales = !!summary && summary.approvalCount + summary.cancellationCount === 0;
   const mixRows = MIX_KEYS.map((key, index) => ({
     key,
     label: t(`home.mix.${key}`),
@@ -114,7 +113,9 @@ export function useHomeCharts({ summary, preview, today, hidden, amount }: Input
     percent: !mix ? '' : hidden ? t('home.hiddenPart') : t('home.mix.percent', { percent: shares[index] }),
     share: hidden ? 0 : (shares[index] ?? 0),
   }));
-  const mixHint = !summary || paid ? undefined : t(mix ? 'home.mix.empty' : 'home.mix.preparing');
+  // 숨긴 상태에서는 "결제가 없어요"도 보이지 않는다(0원이 드러난다).
+  const emptyHint = noSales && !hidden ? t('home.mix.empty') : undefined;
+  const mixHint = summary && !mix ? t('home.mix.preparing') : emptyHint;
   const paymentMix: PaymentMixView = {
     title: t('home.mix.title'),
     hint: mixHint,

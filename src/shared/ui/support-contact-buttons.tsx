@@ -1,34 +1,37 @@
-import { Column, Icon } from '@expo/ui';
+import { Column } from '@expo/ui';
 
 import { SUPPORT } from '@/shared/config/support';
 import { useTranslation } from '@/shared/i18n';
 import { openSupportChat, openSupportPhone } from '@/shared/lib/support-contact';
-import { spacing, useNativeColors } from '@/shared/theme';
+import { spacing } from '@/shared/theme';
 
+import { DecorativeIcon } from './decorative-icon';
 import { useEqualHeights } from './equal-heights';
 import { FitRow } from './fit-row';
-import { icons } from './icons';
+import { icons, type IconSource } from './icons';
 import { NativeButton } from './native-button';
 import { NativeText } from './native-text';
 
 /** Kakao 브랜드 고정 색(`assets/images/channel-kakao.svg`와 같은 값): 노란 원 + 진갈색 말풍선. 테마와 무관하다. */
 export const KAKAO_YELLOW = '#FAE100';
 export const KAKAO_BROWN = '#3C1E1E';
+/** 전화 마크 색(웹 고객센터 전화 버튼과 같은 값). 카카오 마크와 짝이라 테마와 무관하다. */
+const PHONE_GREEN = '#157A3A';
+const PHONE_WHITE = '#FFFFFF';
 /** 원 22pt = 글리프 12 + 위아래 5. 고정 크기 Column 안의 Icon은 Android에서 가운데 오지 않아 패딩으로 만든다. */
 const MARK_GLYPH = 12;
 const MARK_PADDING = 5;
-const MARK_STYLE = { padding: MARK_PADDING, borderRadius: (MARK_GLYPH + MARK_PADDING * 2) / 2, backgroundColor: KAKAO_YELLOW } as const;
-const PHONE_GLYPH = 20;
+const MARK_SHAPE = { padding: MARK_PADDING, borderRadius: (MARK_GLYPH + MARK_PADDING * 2) / 2 } as const;
 const FULL_WIDTH = { width: '100%' } as const;
 
 /**
- * 카카오 마크를 네이티브로 그린다(노란 원 + 말풍선 글리프). SVG(`expo-image`)는 `RNHostView`가 필요한데,
+ * 연락 수단 마크를 네이티브로 그린다(색 원 + 글리프, 카카오톡·전화가 같은 모양). SVG(`expo-image`)는 `RNHostView`가 필요한데,
  * SwiftUI `Button` 라벨 안의 RN 뷰는 그 자리의 탭을 가로챌 수 있어 버튼 안에는 네이티브 도형만 둔다.
  */
-function KakaoMark() {
+function ContactMark({ icon, fill, glyph }: { icon: IconSource; fill: string; glyph: string }) {
   return (
-    <Column style={MARK_STYLE}>
-      <Icon name={icons.kakaoTalk} size={MARK_GLYPH} color={KAKAO_BROWN} />
+    <Column style={{ ...MARK_SHAPE, backgroundColor: fill }}>
+      <DecorativeIcon name={icon} size={MARK_GLYPH} color={glyph} />
     </Column>
   );
 }
@@ -48,7 +51,6 @@ type SupportContactButtonsProps = {
  */
 export function SupportContactButtons({ header = false }: SupportContactButtonsProps) {
   const { t } = useTranslation();
-  const colors = useNativeColors();
   const equal = useEqualHeights();
 
   return (
@@ -76,7 +78,7 @@ export function SupportContactButtons({ header = false }: SupportContactButtonsP
             variant="tonal"
             label={t('support.kakao')}
             accessibilityLabel={t('support.kakaoA11y')}
-            leading={<KakaoMark />}
+            leading={<ContactMark icon={icons.kakaoTalk} fill={KAKAO_YELLOW} glyph={KAKAO_BROWN} />}
             equalHeight={equal.slot(0)}
             onPress={() => void openSupportChat()}
             testID="support-kakao"
@@ -87,13 +89,7 @@ export function SupportContactButtons({ header = false }: SupportContactButtonsP
             variant="tonal"
             label={t('support.phone')}
             accessibilityLabel={t('support.phoneA11y', { phone: SUPPORT.display })}
-            leading={
-              <Icon
-                name={icons.phone}
-                size={PHONE_GLYPH}
-                color={colors.text}
-              />
-            }
+            leading={<ContactMark icon={icons.phone} fill={PHONE_GREEN} glyph={PHONE_WHITE} />}
             equalHeight={equal.slot(1)}
             onPress={() => void openSupportPhone()}
             testID="support-phone"

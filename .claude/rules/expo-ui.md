@@ -20,8 +20,8 @@ paths:
 ## 아이콘 (중앙 맵)
 
 - 아이콘은 **`src/shared/ui/icons.ts`의 `icons.<의미 이름>`으로만** 쓴다 (한 feature만 쓰는 아이콘은 그 feature의 `model/icons.ts`에 이름으로 정의할 수 있지만, 기본은 공용 맵). 컴포넌트/화면에 `{ ios: ..., android: ... }`를 인라인으로 쓰거나 `@expo/material-symbols`·`assets/icons/*.xml`을 직접 import하지 않는다. 훅 `check-icon-map.sh`가 차단한다.
-- iOS SF Symbols(Apple HIG) + Android Material Symbols(Material 3)로 플랫폼별 세트가 다른 것은 의도된 선택이다. `@expo/ui` `Icon`은 두 플랫폼 공통 세트가 없다.
-- 맵 항목은 `Icon.select({ ios: '<SF Symbol>', android: import('@expo/material-symbols/<name>.xml') })` 형태(객체 리터럴 인자)를 지킨다. `@expo/ui` babel 플러그인이 플랫폼 값으로 치환해 다른 플랫폼 에셋이 번들에서 빠진다. 평범한 `{ ios, android }` 객체는 양쪽 에셋이 다 실린다.
+- 두 플랫폼 모두 Microsoft Fluent System Icons(MIT)의 같은 그림을 쓴다: 선은 `regular`, 채움은 `filled`(2026-12-23 사용자 결정, 토스·SOL·당근도 자기 모양을 쓴다). SF Symbols·Material Symbols는 쓰지 않는다. 색 있는 메뉴 그림은 `color-icons.ts`.
+- `icons.ts`는 Android 벡터 XML(`assets/icons/<fluent 이름>.xml` + 같은 이름 `.xml.d.ts`), `icons.ios.ts`는 같은 이름의 96px PNG data 주소다. 이름을 더하면 두 파일에 함께 넣는다(`__tests__/icons.test.ts`). 그리는 부품은 `DecorativeIcon`(`@expo/ui` 트리), `AppIcon`(RN 화면), `IconButton`(버튼)뿐이다: `@expo/ui` iOS `Icon`은 SF Symbol만 그린다.
 - 하단 탭 아이콘은 `NativeTabs` API(`sf`/`md` 이름 문자열)가 달라 `core/navigation/app-tabs/config/tabs.ts`에만 둔다.
 
 ## 성능
@@ -58,6 +58,7 @@ paths:
   - RN 화면 안에 `matchContents` `Host`를 두지 않는다: 창 폭이 바뀌면(접기·펼치기) 높이가 이전 측정값에 남을 수 있다.
 - **iOS 둥근 테두리 함정 (시뮬레이터로 확인)**: universal `borderWidth` + `borderRadius`는 둥근 모서리 쪽 테두리가 잘려 나간다. 입력창은 Korpay 디자인의 박스(56 높이, 둥근 16, 휴지 상태 `canvas` 채움, 포커스 흰색 + 1.5 잉크 링, 오류 흰색 + danger 링)다. iOS는 `native-field.ios.tsx`가 최소 높이 `frame` 뒤에 `background(shapes.roundedRectangle)` + `strokeBorder`를 modifier로 적용한다(링을 감싸는 Column은 최소 높이 프레임 때문에 두꺼운 띠로 보인다). Android는 링 색 `Column` 안에 채움 `Row`를 둔 이중 둥근 사각형이다(`native-field-base.tsx`).
 - 새 `.ios.tsx`/`.android.tsx` 파일을 추가한 직후 Metro가 기본 파일을 계속 쓰면, 그 파일을 import하는 쪽 파일을 한 번 저장(touch)하거나 `npx expo start --clear`.
+- 플랫폼 파일과 기본 파일은 확장자를 같게 둔다(`x.tsx` + `x.android.tsx`). 기본이 `.ts`이고 플랫폼 파일이 `.tsx`면 Metro가 기본 `.ts`를 먼저 골라 플랫폼 파일이 쓰이지 않는다.
 
 - **하단 고정 버튼**: `BrandedFormScreen`/`SheetFormScreen`의 `footer`로 넘긴다 (`NativeFormScroll`이 스크롤 영역 + footer를 한 `Host` 안의 `Column`으로 구성하고, 키보드 위에 둔다. Android는 스크롤에 `weight(1)`, 컬럼에 `imePadding()`). 손쉬운 사용 글꼴(`useWindowLayout().isLargeText`, 배율 ≥ 1.6)에서는 `footer`를 고정하지 않고 스크롤 맨 끝에 둔다: 고정하면 본문 스크롤이 한두 줄만 남고 버튼 글자가 잘렸다(접힌 iPhone Duo AX5 실측). iOS는 낮은 창(높이 < `PINNED_FOOTER_MIN_HEIGHT` 760pt: 펼친·접힌 iPhone Duo, iPhone SE, 가로, 분할 화면)에서도 스크롤 맨 끝에 둔다: iOS는 포커스된 입력란을 키보드 위 끝 기준으로만 보이게 스크롤해, 고정 `footer`가 그 칸을 가렸다(펼친 Duo에서 비밀번호 칸 절반, 실측). SwiftUI `safeAreaInset(edge: .bottom)`은 `@expo/ui` 58에 없다. Android 폼 시트는 고정 유지, Android 전체 화면 폼(`PlainFormScreen`, `fullWindow`)은 같은 낮은 창 규칙(펼친 Fold 616dp에서 포커스된 칸이 고정 버튼 뒤에 절반 가려짐, 2026-12-01 실측). 나란한 버튼 쌍(`SupportContactButtons`)은 글꼴 배율이 아니라 `FitRow`가 내용 폭으로 쌓는다(아래). Android `NativeButton`은 고정 `height(56)`이 아니라 `defaultMinSize(minHeight = 56)`(두 줄 라벨이 잘리지 않게).
 - **한 줄에 안 들어가면 쌓는 행은 `FitRow`**(`shared/ui/fit-row`, 로컬 모듈 `modules/fit-row`): iOS SwiftUI `ViewThatFits(HStack, VStack)`, Android 같은 판단의 Compose `Layout`(`Row`의 최대 고유 폭 ≤ 받은 폭이면 `Row`, 아니면 `Column`). `isLargeText`로 `Row`/`Column`을 바꾸거나 `const Line = isLargeText ? Column : Row` 같은 분기를 쓰지 않는다. 남는 폭을 채울 자식은 `Column modifiers={FILL_ROW}`, 짝 버튼은 `FitRow equalWidths` + 칸 `useEqualHeights().cellModifiers`(iOS는 같은 폭 스택 레이아웃이 반반 폭·같은 높이와 "넓은 칸 × 2가 들어가는가" 판단을 맡아 `EqualHeightRow`가 필요 없다). 두 후보가 같은 자식을 그리므로 자식에 `RNHostView`·퍼센트 크기를 두지 않는다. `@expo/ui` `FlowRow`는 `weight` 항목을 최소 고유 폭으로 줄바꿈해 큰 글꼴에서도 쌓이지 않아 쓰지 않는다(`docs/architecture/responsive-ui.md` 1-3). 네이티브 모듈이라 바꾸면 로컬 재빌드.
@@ -77,4 +78,4 @@ paths:
   - Host의 `seedColor`로 생성되는 Material 색 체계에서는 빨강 seed의 primary가 칙칙한 갈색이 된다. 브랜드 색 버튼은 `colors`를 명시한다 (`native-button.android.tsx`: `containerColor`/`contentColor`).
   - 고정 크기 아이콘 + 배지는 `Column`의 `padding`(아이콘 크기 + 균등 패딩)으로 만든다. 고정 크기 `Column` 안의 `Icon`은 가운데에 오지 않는다 (`step-header.tsx`).
   - form sheet에 **부분 높이 detent(0.7 등)를 쓰면 Android는 레이아웃이 전체 높이로 잡혀 하단 `footer`가 화면 밖에 있다.** Android는 `[1]`(전체 높이)로 한다 (`core/navigation/root-stack.tsx`). 위쪽 여백(M3 72/56dp)은 detent가 아니라 `SheetSurface` 카드가 그린다(`.claude/rules/adaptive-layout.md` 시트 높이). react-native-screens 4.30 Android는 detent가 1보다 작으면 키보드가 열릴 때 시트 자체를 위로 옮겨서(`SheetAnimationCoordinator.computeSheetOffsetYWithIMEPresent`) Compose `imePadding()`과 이중으로 반영될 수도 있다. 또한 Android에서는 `gestureEnabled: false`가 시트 스와이프 닫기를 막지 못했다 (취소 버튼이 아닌 스와이프로 닫히면 챌린지 토큰이 메모리에 남는다: 5분 뒤 자동 폐기).
-- **필드 끝 "지우기"**: `ClearButton`. 아이콘 하나(`icons.clear`: iOS SF Symbol `xmark.circle.fill`, Android는 채운 cancel 벡터 `assets/icons/cancel-filled.xml`)를 `IconButton`(44pt 터치 영역)으로 그린다. 도형을 겹쳐 직접 그리지 않는다. 아이콘은 에셋(SF Symbol/벡터)으로, 실무 표준. 비밀번호 칸은 값이 있을 때 `[지우기][눈]`.
+- **필드 끝 "지우기"**: `ClearButton`. 아이콘 하나(`icons.clear`, 채운 X 원)를 `IconButton`(44pt 터치 영역)으로 그린다. 도형을 겹쳐 직접 그리지 않는다. 비밀번호 칸은 값이 있을 때 `[지우기][눈]`.
