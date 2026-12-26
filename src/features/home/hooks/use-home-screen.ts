@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { useCapabilities } from '@/features/auth';
-import { openWebTab, WEB_PATHS } from '@/features/web-tabs';
+import { openWebTabFromHome, WEB_PATHS } from '@/features/web-tabs';
 import { presentationOf } from '@/shared/api/error-presentation';
 import { asApiError } from '@/shared/api/errors';
 import { useCurrentLanguage, useTranslation } from '@/shared/i18n';
@@ -94,13 +94,13 @@ export function useHomeScreen() {
           subtitle: summary?.merchantCount != null ? t('home.merchantCount', { count: summary.merchantCount, formatted: formatAmount(summary.merchantCount) }) : undefined,
           // 받기 전에는 "가맹점 N곳" 줄 자리를 비워 둔다: 받은 뒤 두 줄이 되며 아래 카드가 밀리지 않게.
           reserveSubtitle: summary === undefined && !failed,
-          onOpen: () => openWebTab(WEB_PATHS.merchantInfo),
+          onOpen: () => openWebTabFromHome(WEB_PATHS.merchantInfo),
         }
       : {
           title: summary?.storeName,
           subtitle: undefined,
           reserveSubtitle: false,
-          onOpen: () => openWebTab(summary?.merchantId ? WEB_PATHS.merchantInfoDetail(summary.merchantId) : WEB_PATHS.merchantInfo),
+          onOpen: () => openWebTabFromHome(summary?.merchantId ? WEB_PATHS.merchantInfoDetail(summary.merchantId) : WEB_PATHS.merchantInfo),
         };
 
   // "공지" 두 행(카드사 무이자, 최근 공지): 로딩은 막대, 받지 못했으면 "-", 없으면 빈 문구(누를 수 없음). 행은 늘 두 개다.
@@ -109,7 +109,7 @@ export function useHomeScreen() {
   const interestFree: NoticeRowView = {
     label: t('home.noticeLabel.interestFree'),
     ...(interestFreeCount
-      ? { text: t('home.interestFreeCards', { count: interestFreeCount }), onPress: () => openWebTab(WEB_PATHS.interestFree) }
+      ? { text: t('home.interestFreeCards', { count: interestFreeCount }), onPress: () => openWebTabFromHome(WEB_PATHS.interestFree) }
       : interestFreeCount === 0
         ? { text: t('home.noticeEmpty.interestFree') }
         : summary || failed
@@ -120,7 +120,7 @@ export function useHomeScreen() {
   const latest: NoticeRowView = {
     label: t('home.noticeLabel.general'),
     ...(notice
-      ? { text: notice.title, onPress: () => openWebTab(WEB_PATHS.notice(notice.id)) }
+      ? { text: notice.title, onPress: () => openWebTabFromHome(WEB_PATHS.notice(notice.id)) }
       : summary
         ? { text: t('home.noticeEmpty.general') }
         : failed
@@ -206,7 +206,7 @@ export function useHomeScreen() {
       { key: 'merchantInfo', icon: 'store', path: WEB_PATHS.merchantInfo },
       { key: 'faq', icon: 'faq', path: WEB_PATHS.faq },
     ] as const
-  ).map(({ path, ...item }) => ({ ...item, label: t(`home.quick.${item.key}`), onPress: () => openWebTab(path) }));
+  ).map(({ path, ...item }) => ({ ...item, label: t(`home.quick.${item.key}`), onPress: () => openWebTabFromHome(path) }));
 
   // "확인할 일": 0이 아닌 항목과 가맹점 상태 이상만. 첫 로딩 실패면 비운다(카드는 `todoNotice` 한 줄).
   const todos: TodoItem[] = failed
@@ -218,14 +218,14 @@ export function useHomeScreen() {
             icon: 'paymentFailed',
             label: t('home.todoFailed'),
             count: summary?.failedCount ?? 0,
-            onPress: () => openWebTab(WEB_PATHS.todayFailed),
+            onPress: () => openWebTabFromHome(WEB_PATHS.todayFailed),
           },
           {
             key: 'payout-holds',
             icon: 'payoutHold',
             label: t('home.todoPayoutHolds'),
             count: summary?.payoutHoldCount ?? 0,
-            onPress: () => openWebTab(WEB_PATHS.payoutHolds),
+            onPress: () => openWebTabFromHome(WEB_PATHS.payoutHolds),
           },
           ...(summary?.store?.normal === false
             ? [
@@ -233,7 +233,7 @@ export function useHomeScreen() {
                   key: 'store-status',
                   icon: 'store',
                   label: t('home.todoStoreCheck'),
-                  onPress: () => openWebTab(WEB_PATHS.merchantInfo),
+                  onPress: () => openWebTabFromHome(WEB_PATHS.merchantInfo),
                 } satisfies TodoItem,
               ]
             : []),
@@ -271,11 +271,11 @@ export function useHomeScreen() {
     amountsHidden,
     toggleAmounts: () => setAmountsHidden(!amountsHidden),
     // 홈 카드 → 웹 탭의 화면(`nav.open`, 경로는 `WEB_PATHS` 한 곳).
-    openTodaySales: () => openWebTab(WEB_PATHS.todaySales),
-    openSettlementHistory: () => openWebTab(WEB_PATHS.settlementHistory),
-    openSalesReport: () => openWebTab(WEB_PATHS.salesReport),
+    openTodaySales: () => openWebTabFromHome(WEB_PATHS.todaySales),
+    openSettlementHistory: () => openWebTabFromHome(WEB_PATHS.settlementHistory),
+    openSalesReport: () => openWebTabFromHome(WEB_PATHS.salesReport),
     /** 종 버튼 → 알림함(웹 전체메뉴 탭, 2026-12-06 사용자 결정: 공지가 아니라 받은 알림 목록). */
-    openNotifications: () => openWebTab(WEB_PATHS.notifications),
+    openNotifications: () => openWebTabFromHome(WEB_PATHS.notifications),
     /** 읽지 않은 알림이 있으면 종 위 빨간 점. 스크린 리더는 "알림, 읽지 않은 알림 N개". */
     unread: unreadCount > 0,
     notificationsLabel:
