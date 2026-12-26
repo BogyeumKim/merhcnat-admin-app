@@ -45,8 +45,11 @@ type InfoRow = {
  */
 type InfoRowsVariant = 'status' | 'settings';
 
-/** 스위치 행의 위아래 여백: 스위치 자체가 글자 줄보다 높아(Android 48dp 터치 영역, iOS 31pt) 글자 행보다 줄인다. */
-const TOGGLE_PADDING = process.env.EXPO_OS === 'ios' ? spacing.sm : spacing.xs;
+/**
+ * 스위치 행의 위아래 여백: 배지(36)가 있는 이웃 행과 높이(64)가 같게 한다. iOS 스위치(31pt)는 배지보다 낮아 같은 여백을 쓰고,
+ * Android 스위치(터치 영역 48dp)는 배지보다 높아 그만큼 줄인다.
+ */
+const TOGGLE_PADDING = process.env.EXPO_OS === 'ios' ? LIST_ROW_PADDING : spacing.sm;
 
 /**
  * 라벨/값 행을 둥근 그룹 하나에 헤어라인으로 나눠 담는다. 라벨은 왼쪽, 값은 오른쪽 끝.
