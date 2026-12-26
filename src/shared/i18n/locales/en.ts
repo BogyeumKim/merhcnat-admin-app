@@ -148,7 +148,8 @@ export const en = {
     },
     verify: {
       deviceChangedTitle: 'Change the registered device?',
-      deviceChangedBody:
+      deviceMovedBody: 'This ID is registered on another device. If you change it, **you have to verify again on the previous device** before you can sign in there.',
+      deviceOtherAccountBody:
         'One device can hold one ID. If you change it, **the previous ID has to verify again on this device** before it can sign in.',
       deviceCurrentLabel: 'Registered on this device',
       deviceNewLabel: 'ID to register',
@@ -353,7 +354,7 @@ export const en = {
       slots: { h0: '12–3 AM', h3: '3–6 AM', h6: '6–9 AM', h9: '9 AM–12 PM', h12: '12–3 PM', h15: '3–6 PM', h18: '6–9 PM', h21: '9 PM–12 AM' },
       average: 'Average payment',
       largest: 'Largest payment',
-      canceled: 'Cancelled',
+      canceled: 'Canceled',
       noPayment: 'no payments today',
     },
     quick: {
