@@ -51,7 +51,6 @@ const realAuthApi: AuthApi = {
           recentMethod: data.lastUsedChannel,
           deviceRegisteredToOtherAccount: data.deviceRegisteredToOtherAccount,
           challengeToken: data.challengeToken,
-          registeredUserIdMasked: data.registeredUserIdMasked,
           biometric: data.biometric ?? undefined,
         };
     }

@@ -200,7 +200,7 @@ export const mockAuthApi: AuthApi = {
       loginType: account.loginType,
       deviceState: account.deviceState,
       // 서버(96fb6d4)처럼 다른 계정 소유 기기면 그 계정 아이디를 주지 않는다.
-      ...(id === 'otherdevice' ? { deviceRegisteredToOtherAccount: true } : account.deviceState === 'CHANGED' ? { registeredUserIdMasked: 'mer*****01' } : {}),
+      ...(id === 'otherdevice' ? { deviceRegisteredToOtherAccount: true } : {}),
       methods,
       ...(id === 'kakao' ? { recentMethod: 'KAKAO' as const } : {}),
       ...(id === 'bio' && isMockBiometricEnrolled() ? { biometric: mockBiometricChallenge('LOGIN') } : {}),

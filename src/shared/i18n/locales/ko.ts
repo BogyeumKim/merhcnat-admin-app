@@ -152,7 +152,8 @@ export const ko: typeof en = {
     },
     verify: {
       deviceChangedTitle: '기기 등록을 변경할까요?',
-      deviceChangedBody:
+      deviceMovedBody: '이 아이디는 다른 기기에 등록돼 있어요. 변경하면 **이전 기기에서는 다시 인증해야** 로그인할 수 있어요.',
+      deviceOtherAccountBody:
         '한 기기에는 아이디 하나만 등록할 수 있어요. 변경하면 **기존 아이디는 이 기기에서 다시 인증해야** 로그인할 수 있어요.',
       deviceCurrentLabel: '현재 등록된 아이디',
       deviceNewLabel: '변경할 아이디',

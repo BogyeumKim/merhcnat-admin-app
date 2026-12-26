@@ -94,9 +94,7 @@ export const challengeRequiredSchema = z.object({
   methods: z.array(challengeOptionSchema),
   /** 이 사용자가 마지막으로 인증에 성공한 수단("최근 사용" 배지). 이력이 없으면 없다. */
   recentMethod: challengeMethodSchema.optional(),
-  /** `CHANGED`일 때 이 기기(또는 본인의 다른 기기)에 지금 등록된 아이디(서버 마스킹). 다른 계정 기기면 그 계정의 마스킹 아이디. `NONE`/`MATCH`는 없음. */
-  registeredUserIdMasked: z.string().optional(),
-  /** 이 기기가 다른 계정에 등록돼 있음. 이때 `registeredUserIdMasked`는 오지 않는다(그 계정 아이디는 마스킹해도 주지 않음, 2026-12-10). */
+  /** `CHANGED` 중 이 기기가 다른 계정에 등록된 경우(그 계정 아이디는 오지 않는다). 없으면 본인 아이디가 다른 기기에 등록된 경우다. */
   deviceRegisteredToOtherAccount: z.boolean().optional(),
   /** 서버가 아닌 앱이 설정: 사용자가 방금 입력한 ID(메모리 전용, 기기 변경 안내에 표시). */
   enteredUserId: z.string().optional(),
@@ -143,7 +141,6 @@ const serverMfaRequiredSchema = z.looseObject({
   channels: serverChannelsSchema.optional(),
   lastUsedChannel: challengeMethodSchema.optional(),
   challengeToken: z.string().min(1),
-  registeredUserIdMasked: z.string().optional(),
   deviceRegisteredToOtherAccount: z.boolean().optional(),
   /**
    * 메시지 코드 계정 + 기기 비밀키 일치 + 이 기기에 생체 등록일 때만 온다: 인증번호 대신 생체로 확인한다
