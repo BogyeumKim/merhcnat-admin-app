@@ -1,5 +1,5 @@
 import { useCapabilities } from '@/features/auth';
-import { openWebTab, WEB_PATHS } from '@/features/web-tabs';
+import { openWebTabFromHome, WEB_PATHS } from '@/features/web-tabs';
 import { useTranslation } from '@/shared/i18n';
 
 import { formatAmount } from '../model/format';
@@ -19,6 +19,6 @@ export function useStoreIdentity() {
   return {
     title: all ? t('home.scopeAll') : (summary?.storeName ?? '-'),
     subtitle: all && count != null ? t('home.merchantCount', { count, formatted: formatAmount(count) }) : t('home.openMerchantInfo'),
-    open: () => openWebTab(!all && summary?.merchantId ? WEB_PATHS.merchantInfoDetail(summary.merchantId) : WEB_PATHS.merchantInfo),
+    open: () => openWebTabFromHome(!all && summary?.merchantId ? WEB_PATHS.merchantInfoDetail(summary.merchantId) : WEB_PATHS.merchantInfo),
   };
 }

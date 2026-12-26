@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { registerSignOutHandler } from '@/features/auth';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
 
+import { resetScope } from './scope-store';
 import { webTabOf, type WebPath, type WebTab } from './web-paths';
 
 /** 탭마다 아직 웹에 전하지 못한 마지막 경로(웹도 준비 전에는 마지막 하나만 기억한다). 탭 WebView 훅(`useWebTab`)이 꺼내 간다. */
@@ -27,6 +28,15 @@ export function openWebTab(path: WebPath) {
     if (router.canDismiss()) router.dismissAll();
     router.navigate(`/${tab}`);
   });
+}
+
+/**
+ * 홈에서 연다. 홈의 숫자는 늘 계정 전체라, 웹 탭에서 고른 가맹점이 남아 있으면 누른 카드와 다른 금액이 열린다: 범위를 전체로 되돌리고 연다.
+ * 알림과 웹 탭 사이 이동은 `openWebTab`을 써서 고른 범위를 지킨다.
+ */
+export function openWebTabFromHome(path: WebPath) {
+  resetScope();
+  openWebTab(path);
 }
 
 /** 탭에 걸린 경로를 꺼낸다(꺼내면 지운다). 없으면 `null`. */

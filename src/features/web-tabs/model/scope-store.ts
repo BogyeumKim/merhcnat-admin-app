@@ -21,6 +21,11 @@ export function selectScope(path: ScopePath) {
   listeners.forEach((listener) => listener(path));
 }
 
+/** 고른 범위가 있으면 계정 전체로 되돌린다. */
+export function resetScope() {
+  if (current !== null) selectScope('all');
+}
+
 export function subscribeScope(listener: (path: ScopePath) => void): () => void {
   listeners.add(listener);
   return () => {
