@@ -19,7 +19,6 @@
 - 금액은 원 단위 정수. `approvalCount`·`cancellationCount`는 오늘 결제·취소 건수(정수, 없으면 0)로 오늘 매출 카드의 "결제 38건 · 취소 2건"에 쓴다(2026-12-22). `nextDeposit*`과 `deposits`의 뜻은 아래 "입금과 건수"(2026-12-23). `latestNotice`·`interestFreeCount`는 선택(아래 표).
 - 홈에는 선지급 진입점이 없다(2026-12-22 사용자 결정, 바로가기 카드 삭제). 앱은 `prepayAvailable`을 읽지 않는다(보내도 무시).
 - 앱 쪽: `features/home/api/home-api.ts`(zod 검증), `queries/use-home-summary-data.ts`. 로딩/실패(재시도)/캐시 유지 상태가 있다.
-- 현재 서버 값은 더미(서버 세션이 알려 줌). 확인: 로컬 서버에 `1234` 계정으로 로그인 → 이 엔드포인트가 위 형태로 200을 준다.
 
 ## 선택 필드 (앱이 이미 받을 준비가 됨, 2026-11-30 홈 개편)
 
