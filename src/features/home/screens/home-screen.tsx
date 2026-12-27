@@ -7,6 +7,7 @@ import { useTabBarInset } from '@/shared/lib/use-tab-bar-inset';
 import { CONTENT_WIDTHS, radius, spacing, useNativeColors, useSidePadding, useWindowLayout } from '@/shared/theme';
 import { AppPressable } from '@/shared/ui/app-pressable';
 import { AppText } from '@/shared/ui/app-text';
+import { FadeCover } from '@/shared/ui/fade-cover';
 import { ICON_BUTTON_TARGET } from '@/shared/ui/icon-button.types';
 
 import { AmountCard } from '../components/amount-card';
@@ -22,6 +23,8 @@ import { SummaryHero } from '../components/summary-hero';
 import { TodoCard } from '../components/todo-card';
 import { useHomeScreen } from '../hooks/use-home-screen';
 import { HOME_PANE_FLEX, type HomeCardId } from '../model/home-layout';
+
+const SKELETON_OVER_CARD = { position: 'absolute', top: 0, left: 0, right: 0 } as const;
 
 /**
  * 홈 화면(판매자 대시보드, 2026-12-23 재설계). RN View/Text로 직접 그린다.
@@ -47,7 +50,15 @@ export default function HomeScreen() {
   // 두 칸은 창 전체에 걸친 배치라 로그인 두 칸(`PlainFormScreen`)처럼 늘 양쪽을 같게 둔다(0): 펼친 Duo에서 카드가 한쪽으로 쏠려 보였다(사용자 지적).
   const sidePadding = useSidePadding(dashboardColumns > 1 ? 0 : maxWidth);
   // 요약에 기대는 카드: 받았거나 첫 로딩이 실패하면 실제 카드, 아니면 스켈레톤(로딩 문구는 대표 카드 스켈레톤 한 곳만 읽는다).
-  const loaded = (id: HomeCardId, node: ReactNode, label?: string) => (home.ready ? node : <HomeSkeletonCard id={id} label={label} />);
+  // 받는 순간 스켈레톤은 실제 카드 위로 겹쳐 옅어진다(카드가 번쩍 바뀌지 않게). 그 뒤 높이는 실제 카드가 정한다.
+  const loaded = (id: HomeCardId, node: ReactNode, label?: string) => (
+    <View>
+      {home.ready ? node : null}
+      <FadeCover visible={!home.ready} style={home.ready ? SKELETON_OVER_CARD : null}>
+        <HomeSkeletonCard id={id} label={label} />
+      </FadeCover>
+    </View>
+  );
 
   return (
     <View
