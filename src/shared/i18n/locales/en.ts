@@ -387,6 +387,7 @@ export const en = {
     monthSales: 'This month',
     loading: 'Loading…',
     noDeposit: 'None scheduled',
+    settlementPending: 'Settlement in progress',
     depositHoldNote: 'Some payouts are on hold, so the amount paid may differ',
     asOf: 'As of {{time}}',
     refresh: 'Refresh',
