@@ -156,3 +156,4 @@
 | 2026-12-27 | 기기 변경 안내를 두 경우로 나눈다: 본인이 새 기기로 옮길 때는 같은 아이디 두 줄과 "한 기기에는 아이디 하나만" 문구를 보이지 않고 "이전 기기에서는 다시 인증해야" 한다고 알린다. 이 기기의 계정이 바뀔 때의 안내는 그대로다 | `features/auth/login/components/device-notice.tsx`, `docs/architecture/login-ui.md` |
 | 2026-12-27 | 홈에서 웹 화면을 열면 가맹점 범위를 전체로 되돌린다. 홈은 항상 계정 전체(2026-11-29)인데 웹에서 고른 가맹점이 남아, 홈의 1,230,700원을 누르면 한 가맹점의 597,500원이 열렸다. 웹 탭끼리의 공유는 그대로다 | `features/web-tabs/model/open-web-tab.ts`, `docs/architecture/webview.md` |
 | 2026-12-27 | (사용자 승인) 홈 "이번 달 매출"의 [리포트]는 월간 리포트(`/transactions/sales-report?period=month`)를 연다: 주간이 먼저 열려 누른 금액과 달라 보였다. 바로가기의 매출 리포트는 그대로 주간부터. | `features/web-tabs/model/web-paths.ts` |
+| 2026-12-27 | (사용자 결정) 앱으로 돌아왔을 때 금액을 자동으로 새로 받지 않는다(홈 요약, 웹 매출 화면). 사용자가 당기거나 ↻를 눌러 새로고침하고, 받은 시각 "HH:mm 기준"을 보여 준다. 15분 넘게 쓰지 않으면 어차피 로그아웃돼 다시 받는다. 금액이 아닌 알림 점·권한 확인은 그대로 | `features/home/queries/use-home-summary-data.ts` |
