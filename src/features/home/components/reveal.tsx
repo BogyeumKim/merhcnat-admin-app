@@ -1,8 +1,10 @@
 import type { PropsWithChildren } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
-const TIMING = { animationDuration: '280ms', animationTimingFunction: cubicBezier(0.23, 1, 0.32, 1) } as const;
+import { EASE_OUT } from '@/shared/ui/motion';
+
+const TIMING = { animationDuration: '280ms', animationTimingFunction: EASE_OUT } as const;
 /** 세로 막대는 바닥에서, 가로 막대는 왼쪽에서 자란다. transform·opacity만 바꿔 배치 계산이 없다. */
 const GROW = {
   y: { ...TIMING, animationName: { from: { opacity: 0, transform: [{ scaleY: 0.6 }] } } },

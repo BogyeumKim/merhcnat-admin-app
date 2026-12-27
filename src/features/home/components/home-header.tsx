@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { useTranslation } from '@/shared/i18n';
 import { radius, spacing, useNativeColors, useWindowLayout } from '@/shared/theme';
@@ -10,6 +11,7 @@ import { IconBadge } from '@/shared/ui/icon-badge';
 import { ICON_BUTTON_TARGET } from '@/shared/ui/icon-button.types';
 import { icons } from '@/shared/ui/icons';
 import { DISCLOSURE_SIZE } from '@/shared/ui/list-row-metrics';
+import { EASE_OUT } from '@/shared/ui/motion';
 
 import { CARD_INSET } from './home-card';
 
@@ -29,6 +31,8 @@ type Props = {
 
 /** 읽지 않은 알림 점 지름. 종 글리프 오른쪽 위에 겹친다. */
 const DOT = 8;
+/** 점이 생길 때 한 번 커지며 나타난다. */
+const DOT_IN = { animationName: { from: { opacity: 0, transform: [{ scale: 0.6 }] } }, animationDuration: '200ms', animationTimingFunction: EASE_OUT } as const;
 
 /**
  * 홈 상단 이름표 + 알림 버튼. 스크롤 내용의 첫 행이라 본문과 함께 스크롤된다(탭 다시 누르기·탭 바 최소화가 스크롤 뷰를 찾도록
@@ -39,6 +43,7 @@ const DOT = 8;
 export function HomeHeader({ title, subtitle, reserveSubtitle = false, onOpenTitle, notificationsLabel, unread = false, onNotifications }: Props) {
   const { t } = useTranslation();
   const colors = useNativeColors();
+  const reduceMotion = useReducedMotion();
   // 제목 왼쪽 여백 = 페이지 여백 + 카드 안쪽 여백: 카드 안 글자와 같은 세로줄에 맞춘다.
   const { gutter } = useWindowLayout();
   const titleInset = gutter + CARD_INSET;
@@ -129,9 +134,9 @@ export function HomeHeader({ title, subtitle, reserveSubtitle = false, onOpenTit
         <View>
           <AppIcon name={icons.notifications} size={24} color={colors.ink} />
           {unread ? (
-            <View
+            <Animated.View
               testID="home-notifications-unread"
-              style={{
+              style={[reduceMotion ? null : DOT_IN, {
                 position: 'absolute',
                 top: 0,
                 right: 0,
@@ -141,7 +146,7 @@ export function HomeHeader({ title, subtitle, reserveSubtitle = false, onOpenTit
                 backgroundColor: colors.action,
                 borderWidth: 1.5,
                 borderColor: colors.canvas,
-              }}
+              }]}
             />
           ) : null}
         </View>

@@ -1,13 +1,20 @@
-import type { PropsWithChildren } from 'react';
+import { useState, type PropsWithChildren } from 'react';
 import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { useNativeColors } from '@/shared/theme';
 
+import { EASE_OUT } from './motion';
+
 /**
  * iOS 누름 표시(HIG: 하이라이트). Android는 M3 리플(`pressOverlay`)이라 바꾸지 않는다.
- * 작은 대상(아이콘 버튼·링크·버튼·타일)은 0.7 투명도, 카드·행(`highlight`)은 비쳐 보이지 않게 `tonal` 바탕(iOS 표 셀 하이라이트).
+ * 작은 대상(아이콘 버튼·링크·버튼·타일)은 0.7 투명도 + 살짝 눌림(0.97, "동작 줄이기"면 투명도만)을 120ms로 잇고,
+ * 카드·행(`highlight`)은 비쳐 보이지 않게 `tonal` 바탕을 바로 보인다(iOS 표 셀 하이라이트, 넓은 행은 줄어들면 화면이 눌려 보인다).
  */
 const PRESSED_OPACITY = 0.7;
+const PRESSED_SCALE = 0.97;
+const PRESS = { transitionProperty: ['opacity', 'transform'], transitionDuration: 120, transitionTimingFunction: EASE_OUT } as const;
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const IOS = process.env.EXPO_OS === 'ios';
 
 type AppPressableProps = PropsWithChildren<{
@@ -30,21 +37,29 @@ type AppPressableProps = PropsWithChildren<{
  */
 export function AppPressable({ onPress, label, testID, highlight = false, hitSlop, selected, style, children }: AppPressableProps) {
   const colors = useNativeColors();
+  const reduceMotion = useReducedMotion();
+  const [pressed, setPressed] = useState(false);
 
   return (
-    <Pressable
+    <AnimatedPressable
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress}
+      onPressIn={IOS ? () => setPressed(true) : undefined}
+      onPressOut={IOS ? () => setPressed(false) : undefined}
       hitSlop={hitSlop}
       android_ripple={{ color: colors.pressOverlay, foreground: true }}
-      style={({ pressed }) => [
+      style={[
         style,
-        IOS && pressed ? (highlight ? { backgroundColor: colors.tonal } : { opacity: PRESSED_OPACITY }) : null,
+        !IOS
+          ? null
+          : highlight
+            ? pressed && { backgroundColor: colors.tonal }
+            : [PRESS, { opacity: pressed ? PRESSED_OPACITY : 1, transform: [{ scale: pressed && !reduceMotion ? PRESSED_SCALE : 1 }] }],
       ]}>
       {children}
-    </Pressable>
+    </AnimatedPressable>
   );
 }

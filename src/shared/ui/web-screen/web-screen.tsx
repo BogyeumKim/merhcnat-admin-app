@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
@@ -9,6 +9,7 @@ import { useScreenTopInset } from '@/shared/lib/use-screen-top-inset';
 import { useTabBarInset } from '@/shared/lib/use-tab-bar-inset';
 import { useNativeColors, useSidePadding, useWindowLayout } from '@/shared/theme';
 
+import { FadeCover } from '../fade-cover';
 import { parseWebMessage, serializeAppMessage, type AppMessage, type WebMessage } from './bridge-messages';
 import { isExternalLink } from './external-link';
 import { isWebDocument, isWebOrigin, webUrl } from './web-origin';
@@ -203,7 +204,9 @@ export function WebScreen({ path, initialPath, initialQuery, onMessage, onReload
           onContentProcessDidTerminate={remount}
           onRenderProcessGone={remount}
         />
-        {phase === 'ready' ? null : <WebScreenStatus failure={phase === 'loading' ? null : phase} failureTitle={failureTitle} onRetry={remount} />}
+        <FadeCover visible={phase !== 'ready'} style={StyleSheet.absoluteFill}>
+          <WebScreenStatus failure={phase === 'loading' || phase === 'ready' ? null : phase} failureTitle={failureTitle} onRetry={remount} />
+        </FadeCover>
       </View>
     </View>
   );
