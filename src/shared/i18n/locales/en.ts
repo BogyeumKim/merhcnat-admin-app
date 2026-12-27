@@ -15,7 +15,6 @@ export const en = {
   },
   support: {
     title: 'Contact support',
-    weekdayHours: 'Weekdays {{open}}–{{close}}',
     kakao: 'KakaoTalk',
     phone: 'Call',
     kakaoA11y: 'Chat with support on KakaoTalk',

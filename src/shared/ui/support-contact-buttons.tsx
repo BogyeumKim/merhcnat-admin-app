@@ -1,6 +1,6 @@
 import { Column } from '@expo/ui';
 
-import { SUPPORT } from '@/shared/config/support';
+import type { SupportContact } from '@/shared/api/support-contact';
 import { useTranslation } from '@/shared/i18n';
 import { openSupportChat, openSupportPhone } from '@/shared/lib/support-contact';
 import { spacing } from '@/shared/theme';
@@ -37,7 +37,9 @@ function ContactMark({ icon, fill, glyph }: { icon: IconSource; fill: string; gl
 }
 
 type SupportContactButtonsProps = {
-  /** 위에 "고객센터 연락하기" + "평일 09:00~18:00"를 둔다(로그인 도움말 시트 하단, PDF p3). */
+  /** `useSupportContact()`의 값. `null`이면 부르는 쪽이 이 요소(와 푸터 자리)를 만들지 않는다. */
+  contact: SupportContact;
+  /** 위에 "고객센터 연락하기" + 운영 시간을 둔다(로그인 도움말 시트 하단, PDF p3). */
   header?: boolean;
 };
 
@@ -47,11 +49,13 @@ type SupportContactButtonsProps = {
  *  나란할 때 두 버튼 높이를 같게 맞춘다(`useEqualHeights`).
  *  반 폭에 라벨이 한 줄로 들어가지 않으면(큰 글꼴, 긴 언어, 좁은 창) `FitRow`가 위아래로 쌓는다: 반 폭에서는 라벨이 한 글자씩
  *  줄바꿈되어 버튼이 매우 높아지고, 시트 하단에서 잘렸다. 쌓이면 각 칸이 전체 폭이다.
+ *  서버가 주지 않은 수단의 버튼은 그리지 않는다(하나만 있으면 전체 폭).
  *  `@expo/ui` 요소이므로 `NativeHost`/폼 셸 안에서 쓴다. 연타와 실패 토스트는 `openSupportChat`/`openSupportPhone`이 처리한다.
  */
-export function SupportContactButtons({ header = false }: SupportContactButtonsProps) {
+export function SupportContactButtons({ contact, header = false }: SupportContactButtonsProps) {
   const { t } = useTranslation();
   const equal = useEqualHeights();
+  const { phone, kakaoChannelUrl } = contact;
 
   return (
     <Column
@@ -62,39 +66,45 @@ export function SupportContactButtons({ header = false }: SupportContactButtonsP
           spacing={spacing.xxs}
           style={FULL_WIDTH}>
           <NativeText variant="headline">{t('support.title')}</NativeText>
-          <NativeText
-            variant="subhead"
-            tone="secondary">
-            {t('support.weekdayHours', SUPPORT.hours)}
-          </NativeText>
+          {contact.hours ? (
+            <NativeText
+              variant="subhead"
+              tone="secondary">
+              {contact.hours}
+            </NativeText>
+          ) : null}
         </Column>
       ) : null}
       <FitRow
         equalWidths
         spacing={spacing.sm}
         stackedSpacing={spacing.sm}>
-        <Column modifiers={equal.cellModifiers}>
-          <NativeButton
-            variant="tonal"
-            label={t('support.kakao')}
-            accessibilityLabel={t('support.kakaoA11y')}
-            leading={<ContactMark icon={icons.kakaoTalk} fill={KAKAO_YELLOW} glyph={KAKAO_BROWN} />}
-            equalHeight={equal.slot(0)}
-            onPress={() => void openSupportChat()}
-            testID="support-kakao"
-          />
-        </Column>
-        <Column modifiers={equal.cellModifiers}>
-          <NativeButton
-            variant="tonal"
-            label={t('support.phone')}
-            accessibilityLabel={t('support.phoneA11y', { phone: SUPPORT.display })}
-            leading={<ContactMark icon={icons.phone} fill={PHONE_GREEN} glyph={PHONE_WHITE} />}
-            equalHeight={equal.slot(1)}
-            onPress={() => void openSupportPhone()}
-            testID="support-phone"
-          />
-        </Column>
+        {kakaoChannelUrl ? (
+          <Column modifiers={equal.cellModifiers}>
+            <NativeButton
+              variant="tonal"
+              label={t('support.kakao')}
+              accessibilityLabel={t('support.kakaoA11y')}
+              leading={<ContactMark icon={icons.kakaoTalk} fill={KAKAO_YELLOW} glyph={KAKAO_BROWN} />}
+              equalHeight={equal.slot(0)}
+              onPress={() => void openSupportChat(kakaoChannelUrl)}
+              testID="support-kakao"
+            />
+          </Column>
+        ) : null}
+        {phone ? (
+          <Column modifiers={equal.cellModifiers}>
+            <NativeButton
+              variant="tonal"
+              label={t('support.phone')}
+              accessibilityLabel={t('support.phoneA11y', { phone })}
+              leading={<ContactMark icon={icons.phone} fill={PHONE_GREEN} glyph={PHONE_WHITE} />}
+              equalHeight={equal.slot(1)}
+              onPress={() => void openSupportPhone(phone)}
+              testID="support-phone"
+            />
+          </Column>
+        ) : null}
       </FitRow>
     </Column>
   );

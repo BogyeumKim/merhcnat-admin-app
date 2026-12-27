@@ -1,5 +1,6 @@
 import { Column, Row } from '@expo/ui';
 
+import { useSupportContact } from '@/shared/api/support-contact';
 import { useTranslation } from '@/shared/i18n';
 import { spacing, useNativeColors } from '@/shared/theme';
 import { FILL_ROW } from '@/shared/ui/fill-row';
@@ -22,9 +23,10 @@ export default function LoginHelpScreen() {
   const { t } = useTranslation();
   const colors = useNativeColors();
   const { open, toggle, close } = useLoginHelp();
+  const contact = useSupportContact();
 
   return (
-    <SheetFormScreen grabber footer={<SupportContactButtons header />}>
+    <SheetFormScreen grabber footer={contact ? <SupportContactButtons header contact={contact} /> : undefined}>
       <Row alignment="start" style={{ width: '100%' }}>
         <Column spacing={spacing.xs} modifiers={FILL_ROW}>
           <NativeText variant="title">{t('auth.help.title')}</NativeText>

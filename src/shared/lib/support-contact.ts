@@ -1,6 +1,5 @@
 import { Linking } from 'react-native';
 
-import { SUPPORT } from '@/shared/config/support';
 import { translate } from '@/shared/i18n';
 import { showErrorToast } from '@/shared/ui/toast';
 
@@ -28,11 +27,11 @@ async function openExternal(url: string, failure: { id: string; title: () => str
 }
 
 /** 카카오톡 채널 채팅을 연다: 카카오톡이 있으면 앱(유니버설/앱 링크), 없으면 브라우저 웹 채팅. */
-export async function openSupportChat(): Promise<void> {
-  await openExternal(SUPPORT.kakaoChatUrl, { id: 'error:support-chat', title: () => translate('support.browserUnavailable') });
+export async function openSupportChat(url: string): Promise<void> {
+  await openExternal(url, { id: 'error:support-chat', title: () => translate('support.browserUnavailable') });
 }
 
 /** 전화 앱에 고객센터 번호를 채워 연다(바로 걸지 않는다). */
-export async function openSupportPhone(): Promise<void> {
-  await openExternal(`tel:${SUPPORT.phone}`, { id: 'error:support-phone', title: () => translate('support.dialerUnavailable') });
+export async function openSupportPhone(phone: string): Promise<void> {
+  await openExternal(`tel:${phone.replaceAll('-', '')}`, { id: 'error:support-phone', title: () => translate('support.dialerUnavailable') });
 }

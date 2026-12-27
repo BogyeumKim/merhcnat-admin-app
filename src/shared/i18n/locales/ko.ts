@@ -18,7 +18,6 @@ export const ko: typeof en = {
   },
   support: {
     title: '고객센터 연락하기',
-    weekdayHours: '평일 {{open}}~{{close}}',
     kakao: '카카오톡 상담',
     phone: '전화 상담',
     kakaoA11y: '카카오톡으로 고객센터 상담하기',
