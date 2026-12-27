@@ -155,3 +155,4 @@
 | 2026-12-23 | (사용자 요청) 서류 발급을 뺀다: 기존 앱에 없던 기능이고 서버에 발급 번호·도장·발급 기록의 근거가 없다. 홈 바로가기 자리에는 기존 앱 바로가기에도 있던 거래 실패 내역을 둔다. 부가세 자료 그림은 정부 건물이 성처럼 보여 표 그림으로 바꿨다(내용이 월별·결제수단별 금액표) | `docs/architecture/home-menu.md`, `shared/ui/color-icons.ts` |
 | 2026-12-27 | 기기 변경 안내를 두 경우로 나눈다: 본인이 새 기기로 옮길 때는 같은 아이디 두 줄과 "한 기기에는 아이디 하나만" 문구를 보이지 않고 "이전 기기에서는 다시 인증해야" 한다고 알린다. 이 기기의 계정이 바뀔 때의 안내는 그대로다 | `features/auth/login/components/device-notice.tsx`, `docs/architecture/login-ui.md` |
 | 2026-12-27 | 홈에서 웹 화면을 열면 가맹점 범위를 전체로 되돌린다. 홈은 항상 계정 전체(2026-11-29)인데 웹에서 고른 가맹점이 남아, 홈의 1,230,700원을 누르면 한 가맹점의 597,500원이 열렸다. 웹 탭끼리의 공유는 그대로다 | `features/web-tabs/model/open-web-tab.ts`, `docs/architecture/webview.md` |
+| 2026-12-27 | (사용자 승인) 홈 "이번 달 매출"의 [리포트]는 월간 리포트(`/transactions/sales-report?period=month`)를 연다: 주간이 먼저 열려 누른 금액과 달라 보였다. 바로가기의 매출 리포트는 그대로 주간부터. | `features/web-tabs/model/web-paths.ts` |

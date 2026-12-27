@@ -28,6 +28,8 @@ export const WEB_PATHS = {
   payoutHolds: '/settlement/payout-holds',
   /** 매출 리포트(전주 대비·시간대·요일). 웹 세션 확정 경로(2026-12-03). */
   salesReport: '/transactions/sales-report',
+  /** 홈 "이번 달 매출" 카드가 여는 월간 리포트: 누른 금액과 같은 기간이 열린다(쿼리가 없으면 웹이 주간부터 보인다). */
+  monthSalesReport: '/transactions/sales-report?period=month',
   depositReport: '/settlement/deposit-report',
   vatReport: '/settlement/vat-report',
   /** 가맹점 정보 첫 화면(1곳이면 웹이 바로 상세, 여러 곳이면 가맹점 목록). */
