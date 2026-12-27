@@ -110,7 +110,7 @@
   - 없거나 잘못된 값: 아무것도 열지 않는다(평소 시작 = 로그인 뒤 홈).
 - **탭 처리**(`features/web-tabs/hooks/use-push-tap-navigation.ts`, 루트 내비게이터에서 마운트): Expo Router 문서 방식대로 콜드 스타트는 `getLastNotificationResponse()`, 실행 중에는 `addNotificationResponseReceivedListener`. 처리한 응답은 `clearLastNotificationResponse()`로 지워 다시 처리하지 않는다. 로그인 전이면(콜드 스타트는 항상, 토큰이 메모리 전용) 검사한 경로를 메모리에만 두고 로그인이 끝나면 `openWebTab`으로 연다. 로그아웃하면 버린다. 딥링크 필터(`core/navigation/native-intent.ts`)와는 별개다.
 - **알림 아이콘(Android)**: `assets/images/notification-icon.png`(96×96, 흰 Korpay 심볼 + 투명 배경, 알파만 사용, 상태 표시줄 아이콘 안전 영역에 맞춰 8px 여백), 강조색 `#ff003a`(`app.config.ts` `expo-notifications` 플러그인 `icon`·`color`). `korpay-symbol.svg`의 두 path를 한 흰 path로 합쳐 래스터화(경계선 이음매 방지). iOS는 항상 앱 아이콘을 쓴다.
-- 알림 권한 프롬프트는 로그인 완료 때만(`device-push.ts`, 위 계약 그대로). 채널은 프롬프트 전에 반드시 만든다.
+- 알림 권한 프롬프트는 서버가 알림을 열었을 때(`/api/launch-features`의 `notifications`) 로그인 완료 때만(`device-push.ts`, 위 계약 그대로). 채널은 프롬프트 전에 반드시 만든다.
 
 ## 기기 무결성 (2026-11-29)
 

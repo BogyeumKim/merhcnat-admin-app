@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
 import { getExpoPushTokenAsync, getPermissionsAsync, requestPermissionsAsync } from 'expo-notifications';
 
+import { fetchLaunchFeatures } from '@/shared/api/launch-features';
 import { getSessionGeneration } from '@/shared/api/session-token';
 import { env } from '@/shared/config/env';
 import { setUpNotificationChannels } from '@/shared/lib/notification-channels';
@@ -50,14 +51,16 @@ async function syncDevicePush({ prompt, onlyIfChanged }: { prompt: boolean; only
   if (syncing && onlyIfChanged) return;
   syncing = true;
   try {
-    // Android 13+는 알림 채널이 있어야 권한 프롬프트를 띄운다(시작 때도 만들지만 순서를 보장한다).
-    if (prompt) await setUpNotificationChannels();
-
     let permission = await getPermissionsAsync();
+    if (onlyIfChanged && permission.granted === syncedGranted) return;
+    // 알림을 아직 열지 않았으면 권한을 묻지 않는다: 오지 않을 알림으로 한 번뿐인 요청을 써 버리지 않게.
+    if (!(await fetchLaunchFeatures()).notifications) return;
+
     if (prompt && !permission.granted && permission.canAskAgain) {
+      // Android 13+는 알림 채널이 있어야 권한 프롬프트를 띄운다(시작 때도 만들지만 순서를 보장한다).
+      await setUpNotificationChannels();
       permission = await requestPermissionsAsync();
     }
-    if (onlyIfChanged && permission.granted === syncedGranted) return;
 
     // 요청 중에 로그아웃했으면(세대 변경) 반영 값을 남기지 않는다. 토큰이 없는 요청은 서버가 401로 거부한다.
     const generation = getSessionGeneration();

@@ -4,6 +4,7 @@ import { useCapabilities } from '@/features/auth';
 import { openWebTabFromHome, WEB_PATHS } from '@/features/web-tabs';
 import { presentationOf } from '@/shared/api/error-presentation';
 import { asApiError } from '@/shared/api/errors';
+import { useNotificationsOpen } from '@/shared/api/launch-features';
 import { useCurrentLanguage, useTranslation } from '@/shared/i18n';
 import { useRunOnce } from '@/shared/lib/use-run-once';
 import { useAmountsHidden, useSetAmountsHidden } from '@/shared/model/hide-amounts-store';
@@ -35,7 +36,8 @@ export function useHomeScreen() {
   const { t } = useTranslation();
   const language = useCurrentLanguage();
   const { data: summary, isError, isRefetching, dataUpdatedAt, errorUpdatedAt, refetch } = useHomeSummaryData();
-  const { data: unreadCount = 0, refetch: refetchUnread } = useUnreadCountData();
+  const notificationsOpen = useNotificationsOpen();
+  const { data: unreadCount = 0, refetch: refetchUnread } = useUnreadCountData({ enabled: notificationsOpen });
   // 새로고침 연타 잠금. `isRefetching`은 다시 렌더링된 뒤에야 바뀌고, `refetch()`는 기본값(`cancelRefetch: true`)이
   // 진행 중 요청을 취소하고 새로 보내므로 두 번째 탭이 요청을 또 만든다.
   const runOnce = useRunOnce();
@@ -48,7 +50,7 @@ export function useHomeScreen() {
 
   const refresh = () =>
     runOnce((done) => {
-      void refetchUnread();
+      if (notificationsOpen) void refetchUnread();
       void refetch()
         .then((result) => {
           // 캐시가 없는 실패는 화면 자리표시("-", "불러오지 못했어요")가 지속 표시한다. 캐시가 있는 새로고침 실패만 일시 알림으로 알린다.
@@ -275,8 +277,8 @@ export function useHomeScreen() {
     openTodaySales: () => openWebTabFromHome(WEB_PATHS.todaySales),
     openSettlementHistory: () => openWebTabFromHome(WEB_PATHS.settlementHistory),
     openSalesReport: () => openWebTabFromHome(WEB_PATHS.monthSalesReport),
-    /** 종 버튼 → 알림함(웹 전체메뉴 탭, 2026-12-06 사용자 결정: 공지가 아니라 받은 알림 목록). */
-    openNotifications: () => openWebTabFromHome(WEB_PATHS.notifications),
+    /** 종 버튼 → 알림함(알림을 열지 않았으면 없음. 웹 전체메뉴 탭, 2026-12-06 사용자 결정: 공지가 아니라 받은 알림 목록). */
+    openNotifications: notificationsOpen ? () => openWebTabFromHome(WEB_PATHS.notifications) : undefined,
     /** 읽지 않은 알림이 있으면 종 위 빨간 점. 스크린 리더는 "알림, 읽지 않은 알림 N개". */
     unread: unreadCount > 0,
     notificationsLabel:

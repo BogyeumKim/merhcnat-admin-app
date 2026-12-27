@@ -26,7 +26,8 @@ type Props = {
   notificationsLabel: string;
   /** 읽지 않은 알림이 있다: 종 위 빨간 점(숫자 없이 점만, 토스 홈 종). */
   unread?: boolean;
-  onNotifications: () => void;
+  /** 없으면 종 버튼을 그리지 않는다(알림을 아직 열지 않음). */
+  onNotifications?: () => void;
 };
 
 /** 읽지 않은 알림 점 지름. 종 글리프 오른쪽 위에 겹친다. */
@@ -119,38 +120,40 @@ export function HomeHeader({ title, subtitle, reserveSubtitle = false, onOpenTit
           ) : null}
         </View>
       )}
-      <AppPressable
-        testID="home-notifications"
-        label={notificationsLabel}
-        onPress={onNotifications}
-        style={{
-          width: ICON_BUTTON_TARGET,
-          height: ICON_BUTTON_TARGET,
-          borderRadius: ICON_BUTTON_TARGET / 2,
-          overflow: 'hidden',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}>
-        <View>
-          <AppIcon name={icons.notifications} size={24} color={colors.ink} />
-          {unread ? (
-            <Animated.View
-              testID="home-notifications-unread"
-              style={[reduceMotion ? null : DOT_IN, {
-                position: 'absolute',
-                top: 0,
-                right: 0,
-                width: DOT,
-                height: DOT,
-                borderRadius: DOT / 2,
-                backgroundColor: colors.action,
-                borderWidth: 1.5,
-                borderColor: colors.canvas,
-              }]}
-            />
-          ) : null}
-        </View>
-      </AppPressable>
+      {onNotifications ? (
+        <AppPressable
+          testID="home-notifications"
+          label={notificationsLabel}
+          onPress={onNotifications}
+          style={{
+            width: ICON_BUTTON_TARGET,
+            height: ICON_BUTTON_TARGET,
+            borderRadius: ICON_BUTTON_TARGET / 2,
+            overflow: 'hidden',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          <View>
+            <AppIcon name={icons.notifications} size={24} color={colors.ink} />
+            {unread ? (
+              <Animated.View
+                testID="home-notifications-unread"
+                style={[reduceMotion ? null : DOT_IN, {
+                  position: 'absolute',
+                  top: 0,
+                  right: 0,
+                  width: DOT,
+                  height: DOT,
+                  borderRadius: DOT / 2,
+                  backgroundColor: colors.action,
+                  borderWidth: 1.5,
+                  borderColor: colors.canvas,
+                }]}
+              />
+            ) : null}
+          </View>
+        </AppPressable>
+      ) : null}
     </View>
   );
 }
