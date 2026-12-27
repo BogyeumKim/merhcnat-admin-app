@@ -1,5 +1,6 @@
 import { Column, Row } from '@expo/ui';
 
+import { useSupportContact } from '@/shared/api/support-contact';
 import { useTranslation } from '@/shared/i18n';
 import { radius, spacing, useInlineIconSize, useNativeColors } from '@/shared/theme';
 import { DecorativeIcon } from '@/shared/ui/decorative-icon';
@@ -22,11 +23,12 @@ export function NoContactNotice({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const colors = useNativeColors();
   const iconSize = useInlineIconSize(18);
+  const contact = useSupportContact();
 
   return (
     <SheetFormScreen
       grabber
-      footer={<SupportContactButtons />}>
+      footer={contact ? <SupportContactButtons contact={contact} /> : undefined}>
       {/* 닫기는 제목 줄 끝 X(도움말 시트와 같음): 하단은 고객센터 두 버튼만 남겨 다음 행동을 분명히 한다. */}
       <Row alignment="start" spacing={spacing.sm} style={{ width: '100%' }}>
         <Column modifiers={FILL_ROW}>

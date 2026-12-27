@@ -1,6 +1,7 @@
 import { Column } from '@expo/ui';
 import type { ReactNode } from 'react';
 
+import { useSupportContact, type SupportContact } from '@/shared/api/support-contact';
 import { spacing, useWindowLayout } from '@/shared/theme';
 
 import { useHeroAsideInset } from './brand-hero';
@@ -32,7 +33,7 @@ type BlockingScreenLayoutProps = {
   details?: ReactNode;
   /** 하단 고정 주 버튼(로그인 화면으로, 업데이트하기 등). 없으면 버튼 없음. */
   primaryAction?: BlockingAction;
-  /** 주 버튼 위에 고객센터 연락 버튼 한 쌍(`SupportContactButtons`)을 둔다. */
+  /** 주 버튼 위에 고객센터 연락 버튼 한 쌍(`SupportContactButtons`)을 둔다. 연락처를 받지 못했으면 나오지 않는다. */
   showSupport?: boolean;
 };
 
@@ -51,8 +52,10 @@ export function BlockingScreenLayout({ icon, tone, title, description, details, 
   const showLogo = !isShort || isLargeText;
   const { surface } = useToneColors(tone);
   const heroInset = useHeroAsideInset(0);
+  const supportContact = useSupportContact();
+  const contact = showSupport ? supportContact : null;
   // 푸터는 있는지 여부로 고정 영역을 만들므로, 버튼이 하나도 없으면 요소 자체를 넘기지 않는다.
-  const footer = primaryAction || showSupport ? <BlockingActions primaryAction={primaryAction} showSupport={showSupport} /> : undefined;
+  const footer = primaryAction || contact ? <BlockingActions primaryAction={primaryAction} contact={contact} /> : undefined;
 
   return (
     <PlainFormScreen
@@ -73,10 +76,10 @@ export function BlockingScreenLayout({ icon, tone, title, description, details, 
 }
 
 /** 하단 버튼: 고객센터 연락(선택)이 위, 주 버튼이 아래. */
-function BlockingActions({ primaryAction, showSupport }: Pick<BlockingScreenLayoutProps, 'primaryAction' | 'showSupport'>) {
+function BlockingActions({ primaryAction, contact }: Pick<BlockingScreenLayoutProps, 'primaryAction'> & { contact: SupportContact | null }) {
   return (
     <>
-      {showSupport ? <SupportContactButtons /> : null}
+      {contact ? <SupportContactButtons contact={contact} /> : null}
       {primaryAction ? <NativeButton variant="filled" {...primaryAction} /> : null}
     </>
   );
