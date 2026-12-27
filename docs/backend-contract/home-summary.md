@@ -57,4 +57,5 @@
 - 금액은 취소·수수료·부가세·선지급을 뺀 정산 금액이고 음수일 수 있다. 지급보류는 빠지지 않으므로 보류가 있으면 "실제 입금액과 다를 수 있어요"를 보인다.
 - 이체가 끝났는지는 서버도 모른다. "입금 완료"라고 쓰지 않는다.
 - 처리 중인 취소 요청 건수는 근거 데이터가 없어 홈에서 뺐다.
+- 출시 스위치: `GET /api/launch-features`(Bearer) → `{ notifications, … }`. 앱은 `notifications`만 본다: true일 때만 종 버튼, 로그인 뒤 알림 권한 요청, 설정의 알림 줄. 받기 전이거나 실패하면 숨긴다(`shared/api/launch-features.ts`). 나머지 값은 웹이 읽는다.
 - 읽지 않은 알림: `GET /api/notifications/unread-count` → `{ unreadCount }`. 홈이 보일 때마다 다시 받는다.

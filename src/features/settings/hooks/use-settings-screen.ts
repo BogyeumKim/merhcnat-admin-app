@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Linking } from 'react-native';
 
+import { useNotificationsOpen } from '@/shared/api/launch-features';
 import { setLanguage, SUPPORTED_LANGUAGES, useCurrentLanguage, useTranslation } from '@/shared/i18n';
 import { navigateOnce } from '@/shared/lib/navigation-lock';
 import { useAmountsHidden, useSetAmountsHidden } from '@/shared/model/hide-amounts-store';
@@ -16,6 +17,7 @@ export function useSettingsScreen() {
   const { t } = useTranslation();
   // 구독형: 언어를 바꾸면 피커 선택값도 다시 그려진다(`getCurrentLanguage()`는 렌더 시점 값만 읽는다).
   const language = useCurrentLanguage();
+  const notificationsOpen = useNotificationsOpen();
   const push = usePushPermissionData();
   const pushLabel = {
     checking: t('settings.pushUnknown'),
@@ -37,6 +39,8 @@ export function useSettingsScreen() {
       const preference = THEME_PREFERENCES.find((value) => value === next);
       if (preference) setThemePreference(preference);
     },
+    /** 알림을 아직 열지 않았으면 알림 줄과 안내를 숨긴다. */
+    notificationsOpen,
     pushLabel,
     openSystemSettings: () => void Linking.openSettings(),
     openChangePassword: () => navigateOnce(() => router.push('/settings-password')),

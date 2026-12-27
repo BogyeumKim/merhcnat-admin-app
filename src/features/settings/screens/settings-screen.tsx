@@ -62,20 +62,26 @@ export default function SettingsScreen() {
                 toggle: { value: settings.amountsHidden, onValueChange: settings.setAmountsHidden },
                 testID: 'settings-hide-amounts',
               },
-              {
-                icon: 'notifications',
-                label: t('settings.appNotifications'),
-                value: settings.pushLabel,
-                onPress: settings.openSystemSettings,
-                testID: 'settings-open-system',
-              },
+              ...(settings.notificationsOpen
+                ? [
+                    {
+                      icon: 'notifications' as const,
+                      label: t('settings.appNotifications'),
+                      value: settings.pushLabel,
+                      onPress: settings.openSystemSettings,
+                      testID: 'settings-open-system',
+                    },
+                  ]
+                : []),
             ]}
           />
-          <Column style={{ width: '100%', paddingHorizontal: LIST_ROW_INSET, paddingBottom: spacing.xs }}>
-            <NativeText variant="subhead" tone="secondary">
-              {t('settings.pushHint')}
-            </NativeText>
-          </Column>
+          {settings.notificationsOpen ? (
+            <Column style={{ width: '100%', paddingHorizontal: LIST_ROW_INSET, paddingBottom: spacing.xs }}>
+              <NativeText variant="subhead" tone="secondary">
+                {t('settings.pushHint')}
+              </NativeText>
+            </Column>
+          ) : null}
         </Column>
         <InfoRows
           variant="settings"
