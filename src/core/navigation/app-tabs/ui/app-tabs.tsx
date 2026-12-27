@@ -12,7 +12,7 @@ import { TAB_ITEMS, TAB_LABEL_FONT_SIZE } from '../config/tabs';
  *  - 두 플랫폼이 함께 읽는 색·글자 prop(`backgroundColor`·`iconColor`·`labelStyle`)은 iOS에 넘기면 glass가 사라지므로 Android에만 준다.
  *  선택 탭은 두 플랫폼 모두 행동색 `action`(브랜드 빨강 계열, 2026-12-06 사용자 승인): iOS는 `tintColor`(시스템 틴트라 glass 유지), Android는 선택 아이콘·라벨 색.
  *  Android(Material 3 내비게이션 바)는 기본값이 생성된 팔레트의 라벤더 틴트라 홈 카드와 같은 흰 표면, 나머지는 회색,
- *  선택 아이콘 뒤 M3 활성 인디케이터는 옅은 빨강 `actionSurface`, 누름 리플은 `pressOverlay`로 맞춘다. 라벨은 항상 보인다(M3 label-medium).
+ *  선택 아이콘 뒤 M3 활성 인디케이터와 누름 리플은 쓰지 않는다. 라벨은 항상 보인다(M3 label-medium).
  *  바 높이는 prop이 아니다(Material 최소 높이 + 시스템 내비게이션 인셋): `.claude/rules/bottom-tabs.md`.
  */
 /**
@@ -50,7 +50,8 @@ export default function AppTabs() {
       // iOS 18 이하: 스크롤 끝 판정은 화면의 첫 스크롤 뷰만 보므로 웹 탭(WKWebView)에서는 늘 "끝"이라 바가 투명해져 목록이 탭 라벨과 겹쳤다
       // (iPhone SE). 항상 불투명 바를 쓴다. iOS 26+(Liquid Glass)는 시스템이 그려 영향 없음.
       disableTransparentOnScrollEdge
-      rippleColor={colors.pressOverlay}
+      // 누를 때 퍼지는 원 없음(2026-12-27 사용자 결정). 끄는 prop이 없어 투명색을 준다.
+      rippleColor="transparent"
       {...androidAppearance}
     >
       {TAB_ITEMS.map(({ name, labelKey, icon, web }) => (
