@@ -46,7 +46,7 @@
 - **글꼴**: iOS·Android 모두 시스템 글꼴 배율을 `prefs.fontScale`로 보내고 웹이 루트 글꼴 크기로 적용한다(웹이 배율을 알아야 큰 글꼴에서 열 수를 줄인다. 웹 계약 ec5ebbd). 값은 웹 스키마 범위 0.5–3으로 맞춘다(iOS 접근성 최대 글꼴은 3을 넘고, 범위 밖이면 웹이 값을 버린다). Android WebView `textZoom`은 **100 고정**: 기본값은 시스템 배율을 따라 `prefs.fontScale`과 함께 두 번 커진다. iOS WKWebView는 Dynamic Type을 따르지 않는다.
 - **로딩**: 웹이 첫 `nav.state`(라우터가 화면을 그림)를 보낼 때까지 네이티브 스피너(iOS `ProgressView`, Android M3 `CircularProgressIndicator`, `shared/ui/spinner`)가 웹 위를 덮는다. 웹 화면 모양의 스켈레톤은 웹 배포와 어긋나므로 두지 않는다(목록 스켈레톤은 웹이 그린다).
 - **오류**: 연결 실패 `onError`, 문서 HTTP 오류 `onHttpError`(≥ 400), 문서는 왔지만 15초 안에 `nav.state`가 없음 → 네이티브 오류("화면을 불러오지 못했어요" + 다시 시도). 다시 시도는 `key`를 바꿔 WebView를 새로 만든다. 웹 프로세스 종료(iOS `onContentProcessDidTerminate`, Android `onRenderProcessGone`)는 빈 화면이 되므로 바로 다시 만든다. 오류 원인은 개발 빌드에서만 코드로 로그(주소·토큰 없음).
-- **당겨서 새로고침**: 넣지 않는다. 문서 전체를 다시 불러오면 웹 상태(목록 위치·필터)가 사라지고 토큰 왕복이 다시 일어난다. 목록 새로고침은 웹이 화면 안에서 한다.
+- **당겨서 새로고침**: 네이티브 `pullToRefreshEnabled`는 쓰지 않는다. 문서 전체를 다시 불러오면 웹 상태(목록 위치·필터)가 사라지고 토큰 왕복이 다시 일어난다. 거래·정산 탭의 당겨서 새로고침은 웹이 화면 안에서 조회만 다시 한다(2026-12-27 사용자 요청).
 
 ## 지연 마운트와 생명주기
 

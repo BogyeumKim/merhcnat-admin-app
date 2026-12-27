@@ -5,7 +5,7 @@ import { useCurrentLanguage } from '@/shared/i18n';
 import { homeQueryKeys } from './query-keys';
 import { fetchHomeSummary } from '../api/home-api';
 
-/** 홈 수치는 매장 운영 중 자주 바뀌므로 1분 뒤 오래된 것으로 본다. 앱이 포그라운드로 돌아오면(`focusManager`) 다시 가져온다. */
+/** 홈 수치는 매장 운영 중 자주 바뀌므로 1분 뒤 오래된 것으로 본다(화면을 새로 열 때 다시 받는 기준). */
 const HOME_SUMMARY_STALE_MS = 60 * 1000;
 
 /** 홈 수치 데이터. 갱신 중이거나 갱신이 실패해도 캐시된 데이터를 화면에 유지한다. */
@@ -16,5 +16,7 @@ export function useHomeSummaryData() {
     queryKey: homeQueryKeys.summary(language),
     queryFn: ({ signal }) => fetchHomeSummary(signal),
     staleTime: HOME_SUMMARY_STALE_MS,
+    // 앱으로 돌아와도 금액을 저절로 바꾸지 않는다(2026-12-27 사용자 결정): 받은 시각("HH:mm 기준")을 보고 사용자가 새로고침한다.
+    refetchOnWindowFocus: false,
   });
 }
