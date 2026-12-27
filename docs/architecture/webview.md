@@ -104,7 +104,7 @@
 | 있음, 웹 준비 전(`bridge.ready` 전) | 걸어 두고 `bridge.ready` 처리 끝(`auth.token` → `prefs` → `scope` 다음)에 `nav.open` |
 | 웹 준비됨 | 바로 `nav.open` |
 
-쿼리(웹 c97d80a): `nav.open`과 첫 주소는 `period`·`status`를 받는다. 매출 리포트는 `period=month`만 받는다(2026-12-27, 홈 "이번 달 매출"이 연다). 순서는 `?period=…&status=…`, `status` 모양은 `^[a-z][A-Za-z]{0,31}$`이고 목록이 모르는 값은 무시한다. 취소 요청 `status`는 `requested` | `processing` | `completed` | `rejected`이며 홈 "처리 중인 취소 요청"은 `/transactions/cancel-requests?status=processing`을 연다. 범위 ID는 URL 금지(아래 "가맹점 범위 공유").
+쿼리(웹 c97d80a): `nav.open`과 첫 주소는 `period`·`status`를 받는다. 매출 리포트는 `period=month`면 이번 달, 그 밖에는 이번 주를 연다(2026-12-27, 홈 "이번 달 매출"이 월간을 연다). 순서는 `?period=…&status=…`, `status` 모양은 `^[a-z][A-Za-z]{0,31}$`이고 목록이 모르는 값은 무시한다. 취소 요청 `status`는 `requested` | `processing` | `completed` | `rejected`이며 홈 "처리 중인 취소 요청"은 `/transactions/cancel-requests?status=processing`을 연다. 범위 ID는 URL 금지(아래 "가맹점 범위 공유").
 
 다시 시도·프로세스 종료로 WebView를 다시 만들면 탭 루트를 연다. 탭이 내려가면(로그아웃) 못 전한 경로를 버린다. 경로(거래·공지 id가 들어간다)는 로그에 남기지 않는다. 웹 라우트가 바뀌면 `WEB_PATHS`만 고친다.
 
