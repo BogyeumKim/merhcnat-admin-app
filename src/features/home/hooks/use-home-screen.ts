@@ -273,7 +273,7 @@ export function useHomeScreen() {
     // 홈 카드 → 웹 탭의 화면(`nav.open`, 경로는 `WEB_PATHS` 한 곳).
     openTodaySales: () => openWebTabFromHome(WEB_PATHS.todaySales),
     openSettlementHistory: () => openWebTabFromHome(WEB_PATHS.settlementHistory),
-    openSalesReport: () => openWebTabFromHome(WEB_PATHS.salesReport),
+    openSalesReport: () => openWebTabFromHome(WEB_PATHS.monthSalesReport),
     /** 종 버튼 → 알림함(웹 전체메뉴 탭, 2026-12-06 사용자 결정: 공지가 아니라 받은 알림 목록). */
     openNotifications: () => openWebTabFromHome(WEB_PATHS.notifications),
     /** 읽지 않은 알림이 있으면 종 위 빨간 점. 스크린 리더는 "알림, 읽지 않은 알림 N개". */
