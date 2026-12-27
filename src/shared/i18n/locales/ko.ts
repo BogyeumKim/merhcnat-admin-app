@@ -394,6 +394,7 @@ export const ko: typeof en = {
     monthSales: '이번 달 매출',
     loading: '불러오는 중이에요…',
     noDeposit: '예정 없음',
+    settlementPending: '정산 준비 중이에요',
     depositHoldNote: '지급보류가 있어 실제 입금액과 다를 수 있어요',
     asOf: '{{time}} 기준',
     refresh: '새로고침',

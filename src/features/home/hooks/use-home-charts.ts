@@ -9,7 +9,7 @@ import type { SettlementWeekView } from '../components/settlement-week';
 import type { WeekView } from '../components/week-chart';
 import { businessWeek, emptyWeek, hiddenWeekBars, HOUR_SLOTS, hourBars, pairRatios, peakSlot, slotSums, weekBars } from '../model/charts';
 import { formatCompact, formatDay, formatMonth, formatWeekday } from '../model/format';
-import { nextDepositOf, type HomeSummary } from '../model/schemas';
+import { nextDepositOf, settlementPending, type HomeSummary } from '../model/schemas';
 
 type Input = {
   summary: HomeSummary | undefined;
@@ -53,11 +53,13 @@ export function useHomeCharts({ summary, today, hidden, amount }: Input) {
     onSelect: weekly ? (date) => setSelected((current) => (current === date ? null : date)) : undefined,
   };
 
-  const next = summary && nextDepositOf(summary)?.date;
+  // 정산 전이면 오늘부터의 입금은 일부 금액일 수 있어 비운다. 지난 날은 이미 정해진 값이다.
+  const pending = summary !== undefined && settlementPending(summary);
+  const next = summary && !pending ? nextDepositOf(summary)?.date : undefined;
   const strip = businessWeek(today);
   const deposits = strip.days.map((date) => ({
     date,
-    amount: summary?.deposits?.find((deposit) => deposit.date === date)?.amount,
+    amount: pending && date >= today ? undefined : summary?.deposits?.find((deposit) => deposit.date === date)?.amount,
   }));
   const settlementTitle = t(strip.next ? 'home.settlementWeek.nextWeek' : 'home.settlementWeek.thisWeek');
   const settlementWeek: SettlementWeekView = {
@@ -66,7 +68,7 @@ export function useHomeCharts({ summary, today, hidden, amount }: Input) {
       settlementTitle,
       ...deposits.map(({ date, amount: value }) =>
         value == null
-          ? `${formatDay(date, language)} ${t(summary?.deposits ? 'home.settlementWeek.none' : 'home.settlementWeek.unknown')}`
+          ? `${formatDay(date, language)} ${t(pending && date >= today ? 'home.settlementPending' : summary?.deposits ? 'home.settlementWeek.none' : 'home.settlementWeek.unknown')}`
           : // 지난 날은 금액만 읽는다: 이체가 끝났는지는 서버도 모른다.
             [formatDay(date, language), amount(value).spoken, date < today ? '' : t('home.settlementWeek.due')].filter(Boolean).join(' '),
       ),

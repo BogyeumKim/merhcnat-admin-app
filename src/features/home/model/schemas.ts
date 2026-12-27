@@ -47,6 +47,8 @@ export const homeSummarySchema = z.object({
     .array(z.object({ date: z.iso.date(), amount: z.number().int() }))
     .nullish()
     .catch(undefined),
+  /** 정산에 반영된 마지막 거래일. 정산 자료는 자정이 지난 뒤 배치가 만들어, 그 전에는 어제 거래의 입금이 빠져 있다(`settlementPending`). */
+  salesThrough: z.iso.date().nullish().catch(undefined),
   /** 아래 건수는 조회에 실패하면 서버가 보내지 않는다(0과 다르다). */
   failedCount: z.number().int().nullish(),
   /** 보류 중인 지급 건수(웹 지급보류 목록과 같은 기준). */
@@ -65,6 +67,15 @@ export type HomeSummary = z.infer<typeof homeSummarySchema>;
 export function nextDepositOf({ deposits, nextDepositDate, nextDepositAmount }: HomeSummary) {
   if (deposits == null) return undefined;
   return nextDepositDate != null && nextDepositAmount != null ? { date: nextDepositDate, amount: nextDepositAmount } : null;
+}
+
+/**
+ * 어제 거래가 아직 정산에 반영되지 않았는지. 이때는 입금 금액이 있어도 일부이거나 오늘을 건너뛴 값이라 보이지 않는다.
+ * 어제는 기기 시계가 아니라 서버 기준(`weeklySales`의 마지막이 오늘)이다. 둘 중 하나라도 없으면 판단하지 않는다.
+ */
+export function settlementPending({ salesThrough, weeklySales }: HomeSummary) {
+  const yesterday = weeklySales?.at(-2)?.date;
+  return salesThrough != null && yesterday !== undefined && salesThrough < yesterday;
 }
 
 /** `GET /api/notifications/unread-count`: 홈 종 버튼의 빨간 점. */

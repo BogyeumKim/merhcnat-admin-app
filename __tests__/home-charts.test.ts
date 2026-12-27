@@ -1,7 +1,7 @@
 // 홈 차트 계산: 막대 높이·비율·날짜 칸. 빈 값, 모두 0, 취소가 결제보다 많은 날(음수)을 포함한다.
 import { businessWeek, emptyWeek, hiddenWeekBars, hourBars, pairRatios, peakSlot, slotSums, weekBars } from '@/features/home/model/charts';
 import { formatCompact } from '@/features/home/model/format';
-import { homeSummarySchema, nextDepositOf } from '@/features/home/model/schemas';
+import { homeSummarySchema, nextDepositOf, settlementPending } from '@/features/home/model/schemas';
 
 jest.mock('@/shared/lib/storage', () => ({ STORAGE_KEYS: {}, storage: { getString: () => 'ko' } }));
 
@@ -99,4 +99,15 @@ test('다음 입금: 예정 없음(null)과 조회 실패(undefined)를 구분�
   expect(next({ deposits: [{ date: 'x', amount: 1 }] })).toBeUndefined();
   expect(next({ deposits: [] })).toBeNull();
   expect(next({ deposits: [{ date: '2026-12-24', amount: -500 }], nextDepositDate: '2026-12-24', nextDepositAmount: -500 })).toEqual({ date: '2026-12-24', amount: -500 });
+});
+
+test('정산 준비 중: 서버의 어제 거래가 아직 반영되지 않았을 때만이고, 값이 없으면 판단하지 않는다', () => {
+  const summary = { storeName: '가', todaySales: 0, approvalCount: 0, cancellationCount: 0, monthSales: 0 };
+  const weeklySales = [{ date: '2026-12-31', amount: 0 }, { date: '2027-01-01', amount: 0 }];
+  const pending = (extra: object) => settlementPending(homeSummarySchema.parse({ ...summary, ...extra }));
+  expect(pending({ weeklySales, salesThrough: '2026-12-30' })).toBe(true);
+  expect(pending({ weeklySales, salesThrough: '2026-12-31' })).toBe(false);
+  expect(pending({ weeklySales, salesThrough: '2027-01-01' })).toBe(false);
+  expect(pending({ weeklySales })).toBe(false);
+  expect(pending({ salesThrough: '2026-12-30' })).toBe(false);
 });

@@ -20,7 +20,7 @@ import type { TodoItem } from '../components/todo-card';
 import { formatAmount, formatClock, formatMonthDay, todayIsoDate } from '../model/format';
 import { homeScopeOf } from '../model/home-scope';
 import { compareSales } from '../model/sales-math';
-import { nextDepositOf } from '../model/schemas';
+import { nextDepositOf, settlementPending } from '../model/schemas';
 import { useHomeSummaryData } from '../queries/use-home-summary-data';
 import { useUnreadCountData } from '../queries/use-unread-count-data';
 
@@ -159,11 +159,12 @@ export function useHomeScreen() {
     },
   };
 
-  // 다음 입금: 오늘이면 "오늘 입금 예정", 아니면 "다음 입금 12월 8일". 예정이 없으면 "예정 없음", 조회하지 못했으면 "-".
+  // 다음 입금: 어제 거래가 아직 정산되지 않았으면 "정산 준비 중이에요", 오늘이면 "오늘 입금 예정", 아니면 "다음 입금 12월 8일". 예정이 없으면 "예정 없음", 조회하지 못했으면 "-".
   const deposit = summary && nextDepositOf(summary);
+  const noAmount = summary && settlementPending(summary) ? t('home.settlementPending') : deposit === null ? t('home.noDeposit') : null;
   const settlement: AmountView =
-    deposit === null
-      ? { label: t('home.nextDeposit'), shown: t('home.noDeposit'), spoken: t('home.noDeposit') }
+    noAmount !== null
+      ? { label: t('home.nextDeposit'), shown: noAmount, spoken: noAmount }
       : {
           label: !deposit
             ? t('home.nextDeposit')
